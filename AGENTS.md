@@ -6,7 +6,9 @@ Guia curto para agentes (humanos ou IA) trabalhando neste repositório.
 - **Offline e zero permissões**: nada de rede, analytics ou permissões
   novas sem decisão explícita do dono. A CSP em `shared/www/index.html`
   bloqueia conexões de propósito.
-- **Dados só no aparelho**, num JSON interno com `.bak`. Toda mudança de
+- **Dados só no aparelho**, num JSON interno com `.bak` e uma cópia
+  dedicada pré-importação (`dados.pre-import.json`) que salvamentos
+  comuns nunca sobrescrevem. Toda mudança de
   formato precisa migrar os dados existentes (ver `sanitizeState` em
   `shared/www/logic.js`) e ter teste.
 - **Regras de negócio**: fechamento configurável (padrão 17, clamp em
@@ -23,7 +25,8 @@ Guia curto para agentes (humanos ou IA) trabalhando neste repositório.
   `logic.js` é puro e testável; `app.js` é DOM + ponte `PontoNative`;
   cores só via tokens de `themes.css` (nada de cor solta em `app.css`).
 - Ponte nativa: mesmo contrato nos dois sistemas (`loadData`,
-  `loadBackupData`, `saveData`, `copyText`, `shareText`,
+  `loadBackupData`, `saveData`, `savePreImportSnapshot`,
+  `loadPreImportSnapshot`, `copyText`, `shareText`,
   `exportBackup`, `importBackup`, `openPdf`, `sharePdf`, `savePdf`,
   `printPdf`, `setStatusBar`, `haptic`; callbacks `__onImport`,
   `__onImportError`, `__onExportDone`, `__onPdfSaved`). Mudou um lado,

@@ -11,6 +11,7 @@ final class DataStore {
     private let directory: URL
     private let dataURL: URL
     private let backupURL: URL
+    private let preImportURL: URL
 
     init() {
         let base = FileManager.default.urls(for: .applicationSupportDirectory,
@@ -19,6 +20,7 @@ final class DataStore {
         directory = base
         dataURL = base.appendingPathComponent("dados.json")
         backupURL = base.appendingPathComponent("dados.json.bak")
+        preImportURL = base.appendingPathComponent("dados.pre-import.json")
         try? FileManager.default.createDirectory(at: directory,
                                                  withIntermediateDirectories: true)
     }
@@ -62,6 +64,38 @@ final class DataStore {
                 try? fm.removeItem(at: tmpURL)
             }
         }
+    }
+
+    /// Cópia dedicada de antes da importação: arquivo próprio que os
+    /// salvamentos comuns nunca sobrescrevem. Síncrona e com retorno:
+    /// se falhar, quem chama não importa nada.
+    func savePreImportSnapshot(_ json: String) -> Bool {
+        queue.sync {
+            guard let data = json.data(using: .utf8), isValidJSON(data) else {
+                return false
+            }
+            let fm = FileManager.default
+            try? fm.createDirectory(at: directory, withIntermediateDirectories: true)
+            let tmpURL = directory.appendingPathComponent(
+                "dados.pre-import.json.tmp-\(UUID().uuidString)")
+            do {
+                try data.write(to: tmpURL)
+                if fm.fileExists(atPath: preImportURL.path) {
+                    _ = try fm.replaceItemAt(preImportURL, withItemAt: tmpURL)
+                } else {
+                    try fm.moveItem(at: tmpURL, to: preImportURL)
+                }
+                return true
+            } catch {
+                try? fm.removeItem(at: tmpURL)
+                return false
+            }
+        }
+    }
+
+    /// Conteúdo da cópia dedicada pré-importação, ou "" se não existe.
+    func loadPreImportSnapshot() -> String {
+        readString(at: preImportURL)
     }
 
     private func readString(at url: URL) -> String {

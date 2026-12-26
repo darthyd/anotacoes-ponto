@@ -86,6 +86,9 @@ public class MainActivity extends Activity {
         settings.setLoadWithOverviewMode(true);
         settings.setUseWideViewPort(true);
         settings.setBuiltInZoomControls(false);
+        // Fonte do sistema (até 200%) vale dentro do WebView.
+        float fontScale = getResources().getConfiguration().fontScale;
+        settings.setTextZoom(Math.round(fontScale * 100));
         settings.setSupportZoom(false);
 
         webView.setWebViewClient(new WebViewClient() {
@@ -130,6 +133,12 @@ public class MainActivity extends Activity {
 
     private File backupFile() {
         return new File(getFilesDir(), "dados.json.bak");
+    }
+
+    /* Cópia dedicada de antes da importação: arquivo próprio que os
+       salvamentos comuns (writeData/.bak) nunca sobrescrevem. */
+    private File preImportFile() {
+        return new File(getFilesDir(), "dados.pre-import.json");
     }
 
     private String readFile(File f) {
@@ -194,6 +203,42 @@ public class MainActivity extends Activity {
         }
         PontoWidgetProvider.requestUpdate(this);
         return true;
+    }
+
+    /** Grava a cópia dedicada pré-importação de forma atômica com fsync.
+     *  Retorna false em qualquer falha — quem chama não importa nada. */
+    private synchronized boolean writePreImportSnapshot(String json) {
+        if (json == null) return false;
+        try {
+            new JSONObject(json);
+        } catch (Exception e) {
+            return false;
+        }
+        File tmp = new File(getFilesDir(), "dados.pre-import.json.tmp");
+        try (FileOutputStream out = new FileOutputStream(tmp)) {
+            out.write(json.getBytes(StandardCharsets.UTF_8));
+            out.flush();
+            out.getFD().sync();
+        } catch (IOException e) {
+            return false;
+        }
+        try {
+            try {
+                Files.move(tmp.toPath(), preImportFile().toPath(),
+                        StandardCopyOption.ATOMIC_MOVE,
+                        StandardCopyOption.REPLACE_EXISTING);
+            } catch (IOException atomicFailed) {
+                Files.move(tmp.toPath(), preImportFile().toPath(),
+                        StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (IOException e) {
+            return false;
+        }
+        return true;
+    }
+
+    private synchronized String readPreImportSnapshot() {
+        return readFile(preImportFile());
     }
 
     private static byte[] readAll(InputStream in) throws IOException {
@@ -311,6 +356,16 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean saveData(String json) {
             return writeData(json);
+        }
+
+        @JavascriptInterface
+        public boolean savePreImportSnapshot(String json) {
+            return writePreImportSnapshot(json);
+        }
+
+        @JavascriptInterface
+        public String loadPreImportSnapshot() {
+            return readPreImportSnapshot();
         }
 
         @JavascriptInterface

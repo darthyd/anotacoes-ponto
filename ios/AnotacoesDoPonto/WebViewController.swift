@@ -35,7 +35,9 @@ private final class WeakScriptMessageHandler: NSObject, WKScriptMessageHandler {
 /// Contrato da ponte (compartilhado com o Android):
 /// - JS → nativo: loadData()/loadBackupData() síncronos (resolvidos com os
 ///   dados injetados na abertura), saveData, copyText, shareText,
-///   exportBackup, importBackup, openPdf, sharePdf, savePdf, printPdf,
+///   exportBackup, importBackup, savePreImportSnapshot (síncrono via
+///   prompt, para falhar antes de importar), loadPreImportSnapshot,
+///   openPdf, sharePdf, savePdf, printPdf,
 ///   setStatusBar, haptic — via postMessage {method, args} no handler
 ///   "pontoNative".
 /// - Nativo → JS: window.__onImport(text), __onImportError(msg),
@@ -127,10 +129,12 @@ final class WebViewController: UIViewController {
     private func bridgeScript() -> String {
         let initial = Self.jsStringLiteral(store.loadData())
         let backup = Self.jsStringLiteral(store.loadBackupData())
+        let preImport = Self.jsStringLiteral(store.loadPreImportSnapshot())
         return """
         (function () {
           window.__PONTO_INITIAL_DATA__ = \(initial);
           window.__PONTO_BACKUP_DATA__ = \(backup);
+          window.__PONTO_PRE_IMPORT_DATA__ = \(preImport);
           function post(method, args) {
             window.webkit.messageHandlers.pontoNative.postMessage(
               { method: method, args: args });
@@ -148,6 +152,14 @@ final class WebViewController: UIViewController {
               post("exportBackup", [json, suggestedName || ""]);
             },
             importBackup: function () { post("importBackup", []); },
+            savePreImportSnapshot: function (json) {
+              var r = window.prompt("pontoNative:savePreImportSnapshot", json);
+              if (r === "1") { window.__PONTO_PRE_IMPORT_DATA__ = json; return true; }
+              return false;
+            },
+            loadPreImportSnapshot: function () {
+              return window.__PONTO_PRE_IMPORT_DATA__ || "";
+            },
             openPdf: function (fileName, title) { post("openPdf", [fileName, title || ""]); },
             sharePdf: function (fileName, title) { post("sharePdf", [fileName, title || ""]); },
             savePdf: function (fileName) { post("savePdf", [fileName]); },
@@ -424,6 +436,23 @@ extension WebViewController: WKNavigationDelegate, WKUIDelegate {
             return
         }
         decisionHandler(.allow)
+    }
+
+    /// Ponte síncrona mínima: window.prompt com o marcador da cópia
+    /// pré-importação grava no DataStore e responde "1"/"0" na hora,
+    /// para a importação só acontecer se a cópia dedicada existir.
+    /// Qualquer outro prompt é recusado (retorna nil).
+    func webView(_ webView: WKWebView,
+                 runJavaScriptTextInputPanelWithPrompt prompt: String,
+                 defaultText: String?,
+                 initiatedByFrame frame: WKFrameInfo,
+                 completionHandler: @escaping (String?) -> Void) {
+        guard prompt == "pontoNative:savePreImportSnapshot" else {
+            completionHandler(nil)
+            return
+        }
+        let ok = store.savePreImportSnapshot(defaultText ?? "")
+        completionHandler(ok ? "1" : "0")
     }
 
     /// Sem janelas novas (window.open / target=_blank são ignorados).
