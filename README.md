@@ -46,8 +46,10 @@ recarregar, e a barra de status acompanha):
 - **Sistema** (segue o claro/escuro do aparelho), **Claro**, **Escuro**
 - **Liquid Glass claro** e **Liquid Glass escuro** — vidro translúcido
   com blur + saturação, highlight especular e gradiente mesh vivo,
-  inspirados no design atual da Apple (com fallback opaco onde
-  `backdrop-filter` não existe)
+  inspirados no design atual da Apple; topo, FAB "+ Nova anotação"
+  (tingido de âmbar) e a folha do formulário são do mesmo material, com
+  o gradiente aparecendo desfocado através deles (com fallback opaco
+  onde `backdrop-filter` não existe)
 - **AMOLED** (preto puro), **Alto contraste** e **Corinthians**
   (preto e branco)
 

@@ -144,12 +144,55 @@ try {
     'highlight especular pouco usado no app.css');
   for (const id of ['vidro-claro', 'vidro-escuro']) {
     const fab = parseColor(themes[id]['--fab-bg']);
-    const modal = parseColor(themes[id]['--surface-strong']);
-    assert.ok(fab[3] < 0.92, id + ': FAB quase opaco (' + fab[3] + ')');
-    assert.ok(modal[3] < 0.92, id + ': modal quase opaco (' + modal[3] + ')');
+    const modal = parseColor(themes[id]['--modal-bg']);
+    const header = parseColor(themes[id]['--header-bg']);
+    const backdrop = parseColor(themes[id]['--backdrop-bg']);
+    /* Rodada 3: FAB e modal do mesmo material do topo — translúcidos de
+       verdade (o gradiente aparece desfocado através), não placa opaca
+       tingida. Alfa do modal perto do alfa do topo; FAB ainda mais leve. */
+    assert.ok(fab[3] <= 0.45, id + ': FAB quase opaco (' + fab[3] + ')');
+    assert.ok(modal[3] <= 0.65, id + ': modal quase opaco (' + modal[3] + ')');
+    assert.ok(Math.abs(modal[3] - header[3]) <= 0.1,
+      id + ': modal fora do material do topo (alfa ' + modal[3] +
+      ' × topo ' + header[3] + ')');
+    assert.ok(backdrop[3] <= 0.4,
+      id + ': véu do modal escuro demais para o vidro (' + backdrop[3] + ')');
+    assert.ok(themes[id]['--fab-sheen'].includes('linear-gradient'),
+      id + ': FAB sem sheen especular');
+    assert.ok(themes[id]['--modal-sheen'].includes('linear-gradient'),
+      id + ': modal sem sheen especular na borda superior');
+    assert.ok(parseColor(themes[id]['--fab-border'])[3] >= 0.8,
+      id + ': FAB sem borda de highlight perceptível');
+    assert.ok(parseColor(themes[id]['--modal-border'])[3] >= 0.6,
+      id + ': modal sem borda de highlight perceptível');
     assert.ok(parseColor(themes[id]['--glass-highlight'])[3] >= 0.5,
       id + ': highlight fraco demais');
+    /* Leitura sobre o vidro de verdade: texto e texto secundário AA sobre
+       o modal composto sobre o véu sobre o fundo do tema. */
+    const bg = parseColor(themes[id]['--bg']);
+    const sheet = over(modal, over(backdrop, bg));
+    for (const fgKey of ['--text', '--muted']) {
+      const r = ratio(parseColor(themes[id][fgKey]), sheet);
+      assert.ok(r >= 4.5,
+        `${id}: ${fgKey} sobre o modal de vidro = ${r.toFixed(2)} (< 4.5)`);
+    }
   }
+  /* app.css consome os tokens novos (nada de cor solta) e o fallback sem
+     backdrop-filter volta a quase opaco. */
+  assert.ok(appCss.includes('background-color: var(--fab-bg)') &&
+    appCss.includes('var(--fab-sheen)') && appCss.includes('var(--fab-border)'),
+    'FAB não usa os tokens de vidro');
+  assert.ok(appCss.includes('background-color: var(--modal-bg)') &&
+    appCss.includes('var(--modal-sheen)') &&
+    appCss.includes('var(--modal-border)') &&
+    appCss.includes('background: var(--backdrop-bg)'),
+    'modal/véu não usam os tokens de vidro');
+  assert.ok((appCss.match(/background: var\(--modal-bg\)/g) || []).length >= 1,
+    'rodapé do modal fora do material da folha');
+  const fallback = css.slice(css.indexOf('@supports not'));
+  assert.ok((fallback.match(/--modal-bg: rgba\([^)]*\.9[0-9]\)/g) || []).length >= 2 &&
+    (fallback.match(/--fab-bg: rgba\([^)]*\.9[0-9]\)/g) || []).length >= 2,
+    'fallback sem backdrop-filter não volta a quase opaco');
   const borderClaro = parseColor(themes['vidro-claro']['--border']);
   assert.ok(!(borderClaro[0] > 0.9 && borderClaro[1] > 0.9 && borderClaro[2] > 0.9),
     'vidro-claro: borda branca sobre fundo claro voltou');

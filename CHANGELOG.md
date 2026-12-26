@@ -36,8 +36,13 @@ permissões ou formato de dados — vale igual para Android e iOS.
   ao sair com mudanças não salvas.
 - **Liquid Glass**: contorno perceptível e highlight especular de fato
   aplicado em cards/chips/notas/modal, estado selecionado óbvio (fundo
-  tingido + contorno forte + ✓), FAB e modal no mesmo vidro translúcido
-  do topo, texto secundário legível sobre o gradiente.
+  tingido + contorno forte + ✓), texto secundário legível sobre o
+  gradiente. FAB e modal no mesmo material do topo: superfície
+  translúcida tingida com o gradiente aparecendo desfocado através dela
+  (blur + saturação), sheen especular e borda de highlight — o FAB deixa
+  de ser placa marrom/laranja opaca e a folha do formulário deixa de ser
+  placa fosca quase opaca (véu atrás dela mais leve nos temas de vidro;
+  sem `backdrop-filter`, tudo volta a quase opaco).
 - **Resumo do período**: apresentação visual com títulos por tipo
   (cor + ícone), selo de pendente/resolvida e bloco de saldos, com
   Copiar/Compartilhar fixos no rodapé — o texto copiado não muda uma
