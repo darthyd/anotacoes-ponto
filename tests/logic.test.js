@@ -1,0 +1,201 @@
+/* Testes da lógica pura — rode com: node tests/logic.test.js */
+'use strict';
+const assert = require('assert');
+const L = require('../assets/www/logic.js');
+
+let passed = 0;
+function test(name, fn) {
+  try { fn(); passed++; console.log('ok -', name); }
+  catch (e) { console.error('FALHOU -', name, '\n ', e.message); process.exitCode = 1; }
+}
+
+/* ---------- Período com fechamento 17 ---------- */
+test('fechamento 17: 26/12/2026 pertence ao período jan/2027 (18/12 a 17/01)', () => {
+  const p = L.periodForDate('2026-12-26', 17);
+  assert.strictEqual(p.key, '2027-01');
+  assert.strictEqual(p.start, '2026-12-18');
+  assert.strictEqual(p.end, '2027-01-17');
+  assert.strictEqual(p.label, 'janeiro/2027');
+});
+test('fechamento 17: 17/12 fecha dezembro; 18/12 já é janeiro', () => {
+  assert.strictEqual(L.periodForDate('2026-12-17', 17).key, '2026-12');
+  assert.strictEqual(L.periodForDate('2026-12-18', 17).key, '2027-01');
+  const dez = L.periodByKey('2026-12', 17);
+  assert.strictEqual(dez.start, '2026-11-18');
+  assert.strictEqual(dez.end, '2026-12-17');
+});
+
+/* ---------- Fechamento 31 em fevereiro (clamp) ---------- */
+test('fechamento 31: fevereiro fecha no último dia (28 em 2027, 29 em 2028)', () => {
+  assert.strictEqual(L.effectiveClosing(2027, 2, 31), '2027-02-28');
+  assert.strictEqual(L.effectiveClosing(2028, 2, 31), '2028-02-29');
+  const fev = L.periodByKey('2027-02', 31);
+  assert.strictEqual(fev.start, '2027-02-01'); /* dia seguinte ao fechamento de jan (31/01) */
+  assert.strictEqual(fev.end, '2027-02-28');
+  const mar = L.periodByKey('2027-03', 31);
+  assert.strictEqual(mar.start, '2027-03-01'); /* dia seguinte ao fechamento efetivo de fev */
+  assert.strictEqual(mar.end, '2027-03-31');
+  assert.strictEqual(L.periodForDate('2027-02-28', 31).key, '2027-02');
+  assert.strictEqual(L.periodForDate('2027-03-01', 31).key, '2027-03');
+});
+test('fechamento 30 em fevereiro também faz clamp', () => {
+  assert.strictEqual(L.effectiveClosing(2027, 2, 30), '2027-02-28');
+  assert.strictEqual(L.periodByKey('2027-03', 30).start, '2027-03-01');
+});
+
+/* ---------- Fechamento dia 1 ---------- */
+test('fechamento dia 1: período vai do dia 2 ao dia 1 do mês seguinte', () => {
+  const p = L.periodByKey('2027-03', 1);
+  assert.strictEqual(p.start, '2027-02-02');
+  assert.strictEqual(p.end, '2027-03-01');
+  assert.strictEqual(L.periodForDate('2027-03-01', 1).key, '2027-03');
+  assert.strictEqual(L.periodForDate('2027-03-02', 1).key, '2027-04');
+  assert.strictEqual(L.periodForDate('2027-01-01', 1).key, '2027-01');
+});
+
+/* ---------- addMonths com clamp ---------- */
+test('addMonths: 31/01 + 2 meses = 31/03; 31/08 + 2 = 31/10; 31/01 + 1 = 28/02', () => {
+  assert.strictEqual(L.addMonthsClamp('2027-01-31', 2), '2027-03-31');
+  assert.strictEqual(L.addMonthsClamp('2026-08-31', 2), '2026-10-31');
+  assert.strictEqual(L.addMonthsClamp('2027-01-31', 1), '2027-02-28');
+  assert.strictEqual(L.addMonthsClamp('2027-12-15', 2), '2028-02-15');
+});
+
+/* ---------- Abonada por intervalo (último gozo) ---------- */
+function tempSettings(extra) {
+  return Object.assign(L.defaultSettings(), {
+    profile: 'temporario', justEnabled: false, abonadaMode: 'intervalo', intervalMonths: 2
+  }, extra || {});
+}
+test('intervalo: último gozo 10/11/2026 -> próximo direito 10/01/2027', () => {
+  const s = tempSettings({ lastTaken: '2026-11-10' });
+  const antes = L.abonadaIntervalStatus([], s, '2027-01-09');
+  assert.strictEqual(antes.available, false);
+  assert.strictEqual(antes.nextRight, '2027-01-10');
+  const noDia = L.abonadaIntervalStatus([], s, '2027-01-10');
+  assert.strictEqual(noDia.available, true);
+});
+test('intervalo: abonada registrada mais recente que o campo manda na contagem', () => {
+  const s = tempSettings({ lastTaken: '2026-09-01' });
+  const notes = [{ id: 'a', type: 'abonada', date: '2026-12-05', endDate: '2026-12-05' }];
+  const st = L.abonadaIntervalStatus(notes, s, '2026-12-26');
+  assert.strictEqual(st.reference, '2026-12-05');
+  assert.strictEqual(st.nextRight, '2027-02-05');
+  assert.strictEqual(st.available, false);
+});
+test('intervalo: campo mais recente que as anotações também manda', () => {
+  const s = tempSettings({ lastTaken: '2026-12-20' });
+  const notes = [{ id: 'a', type: 'abonada', date: '2026-10-01', endDate: '2026-10-01' }];
+  const st = L.abonadaIntervalStatus(notes, s, '2026-12-26');
+  assert.strictEqual(st.reference, '2026-12-20');
+  assert.strictEqual(st.nextRight, '2027-02-20');
+});
+test('intervalo: sem gozo, usa início da contagem + N meses', () => {
+  const s = tempSettings({ countStart: '2026-11-01' });
+  const st = L.abonadaIntervalStatus([], s, '2026-12-26');
+  assert.strictEqual(st.nextRight, '2027-01-01');
+  assert.strictEqual(st.available, false);
+  assert.strictEqual(L.abonadaIntervalStatus([], s, '2027-01-01').available, true);
+});
+test('intervalo: sem referência nem início -> disponível e pede configuração', () => {
+  const st = L.abonadaIntervalStatus([], tempSettings(), '2026-12-26');
+  assert.strictEqual(st.available, true);
+  assert.strictEqual(st.needsConfig, true);
+  assert.strictEqual(st.nextRight, null);
+});
+test('intervalo: direito não acumula — gozo tardio reinicia o relógio', () => {
+  /* direito desde 10/01, mas só gozou 20/03: próximo é 20/05, não 10/03 */
+  const s = tempSettings({ lastTaken: '2026-11-10' });
+  const notes = [{ id: 'a', type: 'abonada', date: '2027-03-20', endDate: '2027-03-20' }];
+  const st = L.abonadaIntervalStatus(notes, s, '2027-03-21');
+  assert.strictEqual(st.nextRight, '2027-05-20');
+});
+test('intervalo: excluir a própria nota ao editar (excludeId)', () => {
+  const s = tempSettings({ lastTaken: '2026-11-10' });
+  const notes = [{ id: 'a', type: 'abonada', date: '2027-01-10', endDate: '2027-01-10' }];
+  const st = L.abonadaIntervalStatus(notes, s, '2027-01-10', 'a');
+  assert.strictEqual(st.reference, '2026-11-10');
+  assert.strictEqual(st.available, true);
+});
+
+/* ---------- Cota anual com baseline e ano do período ---------- */
+test('cota anual: baseline 2026=6 zera 2026; período jan/2027 usa cota de 2027', () => {
+  const s = L.defaultSettings();
+  const notes = [
+    { id: '1', type: 'abonada', date: '2026-12-20', endDate: '2026-12-20' }, /* período jan/2027 */
+    { id: '2', type: 'justificada', date: '2026-06-10', endDate: '2026-06-11' } /* 2 dias, período jun/2026 */
+  ];
+  const ab2026 = L.quotaUsage(notes, s, 'abonada', 2026, 17);
+  assert.strictEqual(ab2026.used, 6); /* só o baseline; a nota de 20/12 é de 2027 */
+  const ab2027 = L.quotaUsage(notes, s, 'abonada', 2027, 17);
+  assert.strictEqual(ab2027.baseline, 0);
+  assert.strictEqual(ab2027.recorded, 1);
+  const ju2026 = L.quotaUsage(notes, s, 'justificada', 2026, 17);
+  assert.strictEqual(ju2026.used, 8); /* baseline 6 + 2 dias registrados */
+});
+
+/* ---------- Ordenação ---------- */
+test('ordenação: pendentes primeiro, cada grupo da mais recente para a mais antiga', () => {
+  const notes = [
+    { id: 'a', date: '2026-12-20', resolved: true, createdAt: 1 },
+    { id: 'b', date: '2026-12-19', resolved: false, createdAt: 2 },
+    { id: 'c', date: '2026-12-22', resolved: false, createdAt: 3 },
+    { id: 'd', date: '2026-12-25', resolved: true, createdAt: 4 },
+    { id: 'e', date: '2026-12-22', resolved: false, createdAt: 5 }
+  ];
+  assert.deepStrictEqual(L.sortNotes(notes).map(n => n.id), ['e', 'c', 'b', 'd', 'a']);
+});
+
+/* ---------- Horas com virada de noite ---------- */
+test('horas: 18:00-20:30 = 2h30; 22:00-02:00 vira a noite = 4h; igual = 0', () => {
+  assert.strictEqual(L.hoursMinutes('18:00', '20:30'), 150);
+  assert.strictEqual(L.hoursMinutes('22:00', '02:00'), 240);
+  assert.strictEqual(L.crossesMidnight('22:00', '02:00'), true);
+  assert.strictEqual(L.crossesMidnight('18:00', '20:30'), false);
+  assert.strictEqual(L.hoursMinutes('08:00', '08:00'), 0);
+  assert.strictEqual(L.formatMinutes(150), '2h30');
+  assert.strictEqual(L.formatMinutes(240), '4h');
+  assert.strictEqual(L.formatMinutes(45), '45min');
+});
+
+/* ---------- Nota de vários dias / período da data inicial ---------- */
+test('atestado de vários dias conta todos os dias no período da data inicial', () => {
+  const notes = [{ id: 'x', type: 'atestado', date: '2026-12-15', endDate: '2026-12-20' }];
+  assert.strictEqual(L.noteDays(notes[0]), 6);
+  const dez = L.periodByKey('2026-12', 17);
+  const jan = L.periodByKey('2027-01', 17);
+  assert.strictEqual(L.notesInPeriod(notes, dez, 17).length, 1);
+  assert.strictEqual(L.notesInPeriod(notes, jan, 17).length, 0);
+});
+
+/* ---------- Presets de perfil ---------- */
+test('presets: efetivo liga justificadas + cota anual; temporário desliga + intervalo', () => {
+  const ef = L.applyPreset(L.defaultSettings(), 'efetivo');
+  assert.strictEqual(ef.justEnabled, true);
+  assert.strictEqual(ef.abonadaMode, 'anual');
+  const tp = L.applyPreset(L.defaultSettings(), 'temporario');
+  assert.strictEqual(tp.justEnabled, false);
+  assert.strictEqual(tp.abonadaMode, 'intervalo');
+  assert.strictEqual(tp.intervalMonths, 2);
+  assert.strictEqual(tp.closingDay, 17); /* preset não mexe no fechamento */
+});
+
+/* ---------- Resumo copiado cronológico por tipo ---------- */
+test('resumo: cronológico por tipo, com totais e saldos', () => {
+  const s = L.defaultSettings();
+  const period = L.periodByKey('2027-01', 17);
+  const notes = [
+    { id: '1', type: 'hora_extra', date: '2027-01-10', startTime: '18:00', endTime: '20:00', resolved: false },
+    { id: '2', type: 'hora_extra', date: '2026-12-20', startTime: '22:00', endTime: '02:00', resolved: true },
+    { id: '3', type: 'digital', date: '2026-12-21', time: '07:55', moment: 'entrada', resolved: false }
+  ];
+  const txt = L.summaryText(period, notes, notes, s, '2026-12-26');
+  assert.ok(txt.indexOf('20/12/2026') < txt.indexOf('10/01/2027'), 'cronológico dentro do tipo');
+  assert.ok(txt.includes('total 6h'));
+  assert.ok(txt.includes('vira a noite'));
+  assert.ok(txt.includes('Abonadas 2027: restam 6 de 6'));
+  assert.ok(txt.includes('Faltas justificadas 2027: restam 6 de 6'));
+  assert.ok(txt.includes('Pendências: 2 de 3'));
+});
+
+console.log('\n' + passed + ' testes passaram' + (process.exitCode ? ' (com falhas acima)' : ''));

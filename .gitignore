@@ -1,0 +1,25 @@
+# Assinatura — NUNCA versionar
+signing/
+*.keystore
+*.jks
+password*.txt
+
+# Build Android
+build/
+android/build/
+android/assets/
+*.apk
+*.aab
+local.properties
+
+# iOS / macOS
+ios/**/DerivedData/
+ios/**/*.xcuserstate
+ios/**/xcuserdata/
+.DS_Store
+
+# Editores / sistema
+.idea/
+.vscode/
+*.swp
+*~
