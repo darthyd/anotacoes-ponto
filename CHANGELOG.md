@@ -1,5 +1,42 @@
 # Changelog
 
+## v0.3.11 — 2026-12-26
+
+Leva pendente acumulada e autorizada pelo dono, quatro itens:
+
+- **Barra Cancelar/Salvar condicional nos Ajustes**: só aparece se
+  houver alteração de verdade no rascunho (qualquer campo ou prévia
+  de tema); desfazer de volta ao valor salvo esconde de novo. Sem
+  alteração, o conteúdo usa o espaço e a navegação fica normal; com
+  alteração, a barra surge fundida à navegação como antes. Salvar
+  persiste e a barra some; Cancelar/voltar com rascunho sujo continua
+  pedindo confirmação de descarte. Primeiro acesso inalterado
+  ("Começar" sempre visível). Comparação normalizada em
+  `settingsChanged` (`logic.js`): baseline de ano ausente vale 0 e
+  `profile: "personalizado"` com controles iguais ao salvo não conta
+  como alteração.
+- **Filtros Status/Tipo como seletores** (protótipo aprovado): dois
+  campos lado a lado abaixo do Buscar, rótulo caixa-alta, valor +
+  chevron, Tipo mais largo; menu ancorado com opções, ícones e ✓ no
+  selecionado, respeitando o vínculo temporário sem Falta
+  justificada. Sem scroll horizontal. Tocar fora fecha, voltar do
+  Android fecha o menu antes de sair da tela, foco contido,
+  `listbox`/`option` e teclado (setas, Home/End, Escape, Tab).
+  Contagem "N de M" e Limpar preservados.
+- **Botão central mais pra baixo**: continua saltado e opaco, mas
+  mais pra dentro do que pra fora — 19px acima da linha da barra,
+  37px dentro (antes 28/28). Anel mantido; respiros/toast/rodapés
+  recalculados pela nova protrusão.
+- **Estado ativo da barra inferior mais claro**: aba atual com fundo
+  suave, anel reforçado de 2px, peso 800, cor de acento e indicador
+  embaixo; inativas em cor secundária. Sem virar turquesa sólido
+  competindo com o "+".
+
+Testes: 53 de lógica + 22 de temas, incluindo regressões dos quatro
+itens; smoke headless 390×844 com 14 checks de comportamento
+(barra surge/some ao alterar/desfazer/prévia de tema, menu com
+teclado/voltar/limpar, protrusão medida em 19px).
+
 ## v0.3.10 — 2026-12-26
 
 Renumeração da versão: o major volta para **0** porque as

@@ -23,7 +23,7 @@ variável embutida offline (`shared/www/fonts/`, licença OFL junto).
   guarda antes uma cópia dedicada do estado atual, restaurável em
   Ajustes → Backup e nunca sobrescrita pelos salvamentos do dia a dia. A data
   do último backup fica só no aparelho, fora do arquivo exportado.
-- Versão atual: **0.3.10** (Android versionCode 20 / iOS build 20),
+- Versão atual: **0.3.11** (Android versionCode 21 / iOS build 21),
   package/bundle `click.oliveira.anotacoesponto`. O major é 0
   enquanto as funcionalidades básicas estão em desenvolvimento;
   vira 1.0.0 quando estabilizarem. O versionCode/build sempre
@@ -88,8 +88,12 @@ e tocar em "Começar". Padrões: fechamento dia 17 (ciclo de 18 a 17),
 vínculo efetivo, 6 abonadas/ano (máx. 1 por vigência), 6 faltas
 justificadas/ano, saldo inicial de 2026 já zerado, tema Sistema.
 Ajustes é uma página única com seções (vínculo, vigência, cotas e saldo
-inicial, backup, tema, sobre) — decisão para preservar rascunho, prévia
-de tema e Salvar/Cancelar fixos, em vez de subpáginas. A seção
+inicial, backup, tema, sobre) — decisão para preservar rascunho e prévia
+de tema, em vez de subpáginas. A barra Cancelar/Salvar só aparece com
+alteração de verdade no rascunho (incluindo prévia de tema; desfazer de
+volta ao valor salvo esconde de novo — comparação normalizada em
+`settingsChanged`, `logic.js`); no primeiro acesso o "Começar" fica
+sempre visível. A seção
 **Sobre** (só leitura, fora do rascunho e do primeiro acesso) mostra a
 identidade visual do app (asset do pacote de ícones), a versão atual
 (constantes `APP_VERSION`/`APP_VERSION_CODE` em `logic.js`, atualizadas
@@ -136,7 +140,8 @@ vigências, card "Fecha em X dias" com barra de progresso, primeira
 pendência em destaque com "Marcar resolvida" (pendências antigas
 continuam alcançáveis), saldos lado a lado com número grande e bloco
 "Nesta vigência" tocável para filtrar a lista. Em Anotações, busca e
-chips de filtro (Status:/Tipo:) sempre visíveis, contagem "N de M",
+seletores de filtro Status/Tipo lado a lado (menu ancorado com ícones e
+✓ no selecionado, sem scroll horizontal), contagem "N de M",
 pendências primeiro e cada grupo da data mais recente para a mais
 antiga, com dia da semana, ícone por tipo (não depende só da cor) e
 status Pendente/Resolvida; tocar no card abre o detalhe, a ação primária
