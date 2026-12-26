@@ -1112,9 +1112,9 @@ try {
      + folga aniversário de um dia só. Trava os desvios de ritmo. */
   const appJs6 = fs.readFileSync('shared/www/app.js', 'utf8');
   const appCss6 = fs.readFileSync('shared/www/app.css', 'utf8');
-  /* 1/2: rótulos curtos nos pares de botões (não quebram/esticam). */
-  assert.ok(appJs6.includes("'Pendências (' + pending.length"),
-    'cartão de pendência sem rótulo curto');
+  /* 1/2: rótulos curtos nos pares de botões (não quebram/esticam).
+     O item 1 (cartão de pendência) foi superado na v0.6.2: o cartão
+     virou referência compacta clicável (teste v0.6.2 abaixo). */
   assert.ok(!appJs6.includes('Exportar backup</button>') &&
     appJs6.includes('id="cfg-export">Exportar</button>') &&
     appJs6.includes('id="cfg-import">Importar</button>'),
@@ -1217,6 +1217,52 @@ try {
   console.log('ok - v0.6.1: pílulas alinhadas em colunas fixas (Início e Faltas)');
 } catch (e) {
   console.error('FALHOU - v0.6.1\n ', e.message);
+  process.exitCode = 1;
+}
+
+try {
+  /* v0.6.2: cartão grande de pendência no Início vira referência
+     compacta clicável ("N pendências nesta vigência" + chevron) que
+     leva a Anotações filtrada por pendentes; sem pendências, some.
+     "Marcar resolvida" rápido sai do Início (fica na lista/detalhe).
+     Pendências de vigências anteriores seguem alcançáveis. */
+  const appJs62 = fs.readFileSync('shared/www/app.js', 'utf8');
+  const appCss62 = fs.readFileSync('shared/www/app.css', 'utf8');
+  assert.ok(appJs62.includes('class="panel pending-ref"') &&
+    appJs62.includes("L.plural(pending.length, 'pendência', 'pendências')") &&
+    appJs62.includes('nesta vigência') &&
+    appJs62.includes('pending-ref-chev'),
+    'referência compacta de pendências ausente no Início');
+  assert.ok(!appJs62.includes('hl-resolve') && !appJs62.includes('hl-all') &&
+    !appJs62.includes('pending-title') && !appJs62.includes('pending-detail'),
+    'cartão grande de pendência (Marcar resolvida/Pendências (N)) ainda existe');
+  const ref62 = appJs62.slice(appJs62.indexOf("$('pending-ref')"),
+    appJs62.indexOf("$('pending-ref')") + 260);
+  assert.ok(ref62.includes("filterStatus = 'pendentes'") &&
+    ref62.includes("filterType = 'todos'") &&
+    ref62.includes("showView('anotacoes')"),
+    'toque na referência não leva a Anotações filtrada por pendentes');
+  assert.ok(appJs62.includes('aria-label="Ver ') &&
+    appJs62.includes('em Anotações"'),
+    'referência sem rótulo acessível claro');
+  assert.ok(!appJs62.includes('Tudo resolvido nesta vigência') &&
+    !appJs62.includes('Nenhuma pendência nesta vigência'),
+    'sem pendências o cartão deveria sumir, não mostrar painel');
+  assert.ok(appCss62.includes('#pending-highlight:empty { display: none; }'),
+    'contêiner vazio continua ocupando respiro no Início');
+  const refCss62 = appCss62.match(/\n\.pending-ref \{[^}]*\}/)[0];
+  assert.ok(refCss62.includes('display: flex') &&
+    /min-height: (4[89]|5\d|\d{3})px/.test(refCss62) &&
+    refCss62.includes('border-color: var(--pending-border)') &&
+    refCss62.includes('width: 100%'),
+    'referência compacta sem alvo ≥48px/borda de pendência');
+  assert.ok(appJs62.includes('goto-older') &&
+    appJs62.includes('de vigências anteriores'),
+    'pendências antigas deixaram de ser alcançáveis pelo Início');
+  passed++;
+  console.log('ok - v0.6.2: referência compacta de pendências no Início');
+} catch (e) {
+  console.error('FALHOU - v0.6.2\n ', e.message);
   process.exitCode = 1;
 }
 

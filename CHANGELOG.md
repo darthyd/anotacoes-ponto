@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.6.2 — 2026-12-26
+
+O cartão grande de pendência do Início (primeira pendência + botões
+"Marcar resolvida"/"Pendências (N)") virou uma referência compacta
+clicável — "N pendências nesta vigência" com ponto de alerta e
+chevron — que leva a Anotações já filtrada por Status=Pendentes na
+vigência exibida. Resolver continua na lista e no detalhe. Sem
+pendências, a referência some (sem painel "tudo resolvido" nem
+respiro fantasma). Pendências de vigências anteriores seguem
+alcançáveis por uma segunda linha compacta, que abre a vigência da
+mais antiga filtrada por pendentes.
+
 ## v0.6.1 — 2026-12-26
 
 Pílulas "N pendente(s)" alinhadas de verdade no "Nesta vigência" do

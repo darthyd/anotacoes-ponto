@@ -9,7 +9,7 @@ abrir, compartilhar, salvar ou imprimir de onde estiver.
 
 Navegação inferior fixa (**Início · Anotações · + · Faltas ·
 Ajustes**): o Início mostra a vigência com progresso até o fechamento, a
-pendência em destaque, os saldos e o resumo da vigência; Faltas compila
+referência compacta de pendências, os saldos e o resumo da vigência; Faltas compila
 todas as faltas e o atestado, com cotas/intervalo; o botão redondo "+" abre a escolha de tipo. Fonte **Manrope**
 variável embutida offline (`shared/www/fonts/`, licença OFL junto).
 
@@ -144,9 +144,10 @@ da vigência e setas ‹ › de navegação sempre no mesmo lugar (tocar no
 subtítulo abre a roda seletora de mês — centralizada,
 sem contorno, selecionado maior no centro e vizinhos encolhendo/
 apagando ao rolar, com snap; começa em janeiro/2027 e vai 5 anos à
-frente, vigências anteriores só pelas setas ‹ ›), card "Fecha em X dias" com barra de progresso, primeira
-pendência em destaque com "Marcar resolvida" (pendências antigas
-continuam alcançáveis), saldos lado a lado com número grande e bloco
+frente, vigências anteriores só pelas setas ‹ ›), card "Fecha em X dias" com barra de progresso, referência
+compacta de pendências clicável ("N pendências nesta vigência",
+leva a Anotações filtrada por pendentes; some sem pendências;
+pendências antigas continuam alcançáveis), saldos lado a lado com número grande e bloco
 "Nesta vigência" tocável para filtrar a lista. Em Anotações, busca e
 seletores de filtro Status/Tipo lado a lado (menu ancorado com ícones e
 ✓ no selecionado, sem scroll horizontal), contagem "N de M",

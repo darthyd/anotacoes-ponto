@@ -387,57 +387,51 @@
       '<div class="progress-fill" style="width:' + progPct + '%"></div></div>' +
       '<div class="muted">' + esc(progSub) + '</div></div>';
 
-    /* ----- pendência em destaque ----- */
+    /* ----- referência compacta de pendências (v0.6.2) -----
+       O cartão grande (primeira pendência + "Marcar resolvida")
+       virou só uma referência: "N pendências nesta vigência" com
+       chevron; o toque leva a Anotações filtrada por pendentes.
+       Resolver continua na lista/detalhe. Sem pendências (nem
+       antigas), nada aparece. */
     var pending = L.sortNotes(periodNotes.filter(function (n) { return !n.resolved; }));
     var olderPending = state.notes.filter(function (n) {
       return !n.resolved && L.periodForDate(n.date, s.closingDay).key < currentKey;
     }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
-    var olderHTML = '';
+    var chevHTML = '<svg class="pending-ref-chev" viewBox="0 0 24 24" ' +
+      'fill="none" stroke="currentColor" stroke-width="2.4" ' +
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ' +
+      'focusable="false"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg>';
+    var pendHTML = '';
+    if (pending.length) {
+      pendHTML += '<button type="button" class="panel pending-ref" ' +
+        'id="pending-ref" aria-label="Ver ' +
+        esc(L.plural(pending.length, 'pendência', 'pendências')) +
+        ' nesta vigência em Anotações">' +
+        '<span class="pending-dot" aria-hidden="true"></span>' +
+        '<span class="pending-ref-text"><strong>' +
+        esc(L.plural(pending.length, 'pendência', 'pendências')) +
+        '</strong> nesta vigência</span>' + chevHTML + '</button>';
+    }
     if (olderPending.length && isCurrent) {
       var oldestPeriod = L.periodForDate(olderPending[0].date, s.closingDay);
-      olderHTML = '<span class="older">E ' +
-        L.plural(olderPending.length, 'pendência', 'pendências') +
-        ' de vigências anteriores. <button type="button" id="goto-older">' +
-        'Ver a mais antiga (' + esc(oldestPeriod.label) + ')</button></span>';
+      pendHTML += '<button type="button" class="panel pending-ref older-ref" ' +
+        'id="goto-older" aria-label="Ver ' +
+        esc(L.plural(olderPending.length, 'pendência', 'pendências')) +
+        ' de vigências anteriores em Anotações, a mais antiga de ' +
+        esc(oldestPeriod.label) + '">' +
+        '<span class="pending-dot" aria-hidden="true"></span>' +
+        '<span class="pending-ref-text"><strong>' +
+        esc(L.plural(olderPending.length, 'pendência', 'pendências')) +
+        '</strong> de vigências anteriores</span>' + chevHTML + '</button>';
     }
-    if (pending.length) {
-      var first = pending[0];
-      $('pending-highlight').innerHTML =
-        '<div class="panel pending-card">' +
-        '<span class="pending-title">' + esc(L.TYPES[first.type].label) +
-        ' · Pendente</span>' +
-        '<div class="pending-detail">' + esc(noteDetail(first)) +
-        (first.note ? '<br><span class="muted">' + esc(first.note) + '</span>' : '') +
-        '</div><div class="home-actions">' +
-        '<button type="button" class="btn secondary alert-border" id="hl-resolve">' +
-        'Marcar resolvida</button>' +
-        (pending.length > 1
-          ? '<button type="button" class="btn secondary" id="hl-all">' +
-            'Pendências (' + pending.length + ')</button>'
-          : '') +
-        '</div>' + olderHTML + '</div>';
-      $('hl-resolve').addEventListener('click', function () {
-        noteAction('toggle', first.id);
-      });
-      if ($('hl-all')) $('hl-all').addEventListener('click', function () {
-        filterStatus = 'pendentes'; filterType = 'todos';
-        render(); showView('anotacoes');
-      });
-    } else {
-      $('pending-highlight').innerHTML =
-        '<div class="panel"><strong>' +
-        (isCurrent ? 'Tudo resolvido nesta vigência' :
-          'Nenhuma pendência nesta vigência') + '</strong>' +
-        '<div class="muted">' +
-        (periodNotes.length
-          ? L.plural(periodNotes.length, 'anotação registrada', 'anotações registradas') +
-            ', nenhuma pendente.'
-          : 'Nenhuma anotação registrada ainda.') +
-        '</div>' + olderHTML + '</div>';
-    }
+    $('pending-highlight').innerHTML = pendHTML;
+    if ($('pending-ref')) $('pending-ref').addEventListener('click', function () {
+      filterStatus = 'pendentes'; filterType = 'todos';
+      render(); showView('anotacoes');
+    });
     if ($('goto-older')) $('goto-older').addEventListener('click', function () {
       viewPeriodKey = L.periodForDate(olderPending[0].date, s.closingDay).key;
-      filterStatus = 'pendentes';
+      filterStatus = 'pendentes'; filterType = 'todos';
       render(); showView('anotacoes');
     });
 
