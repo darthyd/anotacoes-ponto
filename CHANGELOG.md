@@ -1,5 +1,18 @@
 # Changelog
 
+## v2.3.10 — 2026-12-26
+
+Feedback de captura real no Liquid Glass escuro: a seta de voltar
+não se encaixava (glifo de fonte fino e desalinhado no círculo) e a
+barra Cancelar/Salvar destoava como faixa opaca com linha dura.
+Voltar, fechar, limpar busca e setas de vigência viram ícones SVG
+`currentColor` centrados, no material das superfícies. Os rodapés
+fixos (Ajustes, formulário/modal, primeiro acesso) perdem a linha
+dura: mesmo material da barra de navegação, conteúdo sumindo em
+fade sob eles e, com os Ajustes abertos, a divisória da barra some
+fundindo rodapé e navegação numa superfície só. Botão central "+"
+e respiros inalterados; teste de regressão trava SVG e material.
+
 ## v2.3.9 — 2026-12-26
 
 Espaçamento removido entre "Desenvolvido por Lucas Oliveira" e o
