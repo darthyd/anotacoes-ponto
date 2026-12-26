@@ -1,5 +1,29 @@
 # Changelog
 
+## v2.3.6 — 2026-12-26
+
+Seção **Sobre** nos Ajustes organizada, a pedido do dono: identidade,
+versão e isenção de responsabilidade num lugar só (antes era um texto
+solto com a versão escrita à mão).
+
+- **Identidade visual**: o asset do pacote de ícones (`splash.png`, o
+  mesmo da splash e do logo do Início) com o nome do app e uma linha
+  do que ele é: caderno pessoal offline para anotações do ponto
+  eletrônico.
+- **Versão**: exibida das constantes `APP_VERSION`/`APP_VERSION_CODE`
+  de `shared/www/logic.js`, que o bump de versão atualiza junto com
+  manifesto, `build.sh` e projeto iOS (documentado no `AGENTS.md`;
+  teste confere que não divergem).
+- **Isenção de responsabilidade**: texto curto deixando claro que o
+  app é um caderno pessoal, não é sistema oficial do empregador nem
+  substitui registro oficial, requerimentos ou prazos; saldos e
+  cotas são referência calculada do que foi configurado/registrado,
+  cabendo ao usuário conferir regras e prazos com o setor
+  responsável; dados só no aparelho e backup por conta do usuário.
+- A seção é só leitura, fora do rascunho dos Ajustes
+  (salvar/cancelar/sair inalterados), e não aparece no primeiro
+  acesso para não alongar o fluxo até o "Começar".
+
 ## v2.3.5 — 2026-12-26
 
 Splash de abertura realmente visível, a partir de observação do dono de

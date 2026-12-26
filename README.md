@@ -23,7 +23,7 @@ variável embutida offline (`shared/www/fonts/`, licença OFL junto).
   guarda antes uma cópia dedicada do estado atual, restaurável em
   Ajustes → Backup e nunca sobrescrita pelos salvamentos do dia a dia. A data
   do último backup fica só no aparelho, fora do arquivo exportado.
-- Versão atual: **2.3.5** (Android versionCode 14 / iOS build 14),
+- Versão atual: **2.3.6** (Android versionCode 15 / iOS build 15),
   package/bundle `click.oliveira.anotacoesponto`.
 
 ## Estrutura do repositório (monorepo)
@@ -85,7 +85,13 @@ vínculo efetivo, 6 abonadas/ano (máx. 1 por vigência), 6 faltas
 justificadas/ano, saldo inicial de 2026 já zerado, tema Sistema.
 Ajustes é uma página única com seções (vínculo, vigência, cotas e saldo
 inicial, backup, tema, sobre) — decisão para preservar rascunho, prévia
-de tema e Salvar/Cancelar fixos, em vez de subpáginas.
+de tema e Salvar/Cancelar fixos, em vez de subpáginas. A seção
+**Sobre** (só leitura, fora do rascunho e do primeiro acesso) mostra a
+identidade visual do app (asset do pacote de ícones), a versão atual
+(constantes `APP_VERSION`/`APP_VERSION_CODE` em `logic.js`, atualizadas
+no bump junto com manifesto/build.sh/iOS) e a isenção de
+responsabilidade: caderno pessoal, não sistema oficial, saldos como
+referência calculada e backup por conta do usuário.
 
 - **Dia de fechamento do ponto (1–31)**: a vigência vai do dia seguinte ao
   fechamento anterior até o fechamento do mês, nomeado pelo mês do
@@ -196,7 +202,7 @@ preservados; a v2 migra os dados da v1 automaticamente).
 
 ## Git e próximos passos (GitHub)
 
-O repositório local já está versionado (`v1.0.0` baseline até a `v2.3.5` atual; o ciclo 1 de melhoria foi
+O repositório local já está versionado (`v1.0.0` baseline até a `v2.3.6` atual; o ciclo 1 de melhoria foi
 aprovado na rodada 3 — ver `docs/melhorias/ciclo-01/avaliacao.md`; o
 aceite da v2.2.0 está em `docs/aceite-v2.2.0.md`). Os commits foram feitos com a identidade local genérica
 `Basílio (Muse) <muse@local>` — ajuste `git config user.name/email`
