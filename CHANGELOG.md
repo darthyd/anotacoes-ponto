@@ -1,5 +1,14 @@
 # Changelog
 
+## v2.3.8 — 2026-12-26
+
+Ordem da seção **Sobre** dos Ajustes ajustada a pedido do dono: o
+contato do desenvolvedor ("Desenvolvido por Lucas Oliveira" +
+`lucasoliveira.dev@pm.me`) saiu do fim da seção e ficou logo abaixo
+da linha da versão, antes da isenção de responsabilidade. Ordem
+final: identidade, versão, contato, isenção. Mailto, alvo de toque e
+acessibilidade inalterados; teste de regressão trava a ordem.
+
 ## v2.3.7 — 2026-12-26
 
 Contato do desenvolvedor na seção **Sobre** dos Ajustes, a pedido do
