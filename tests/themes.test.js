@@ -420,5 +420,40 @@ try {
 }
 
 
+/* v2.3.5: splash de abertura usa o asset do pacote de ícones sobre
+   #1A3044, sem flash branco (windowBackground nos dois styles). */
+try {
+  const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const index = read('shared/www/index.html');
+  const appCss = read('shared/www/app.css');
+  const appJs = read('shared/www/app.js');
+  assert.ok(index.includes('id="splash"') && index.includes('src="splash.png"'),
+    'splash do app sem o asset splash.png');
+  assert.ok(index.includes('aria-hidden="true"'), 'splash sem aria-hidden');
+  assert.ok(fs.existsSync(path.join(__dirname, '../shared/www/splash.png')),
+    'shared/www/splash.png ausente');
+  assert.ok(appCss.includes('background: var(--splash-bg)'),
+    'splash sem a cor fixa do pacote');
+  assert.ok(css.includes('--splash-bg: #1a3044'), 'token da splash fora de #1a3044');
+  assert.ok(appJs.includes('dismissSplash') &&
+    appJs.includes('prefers-reduced-motion'), 'splash sem dispensa/reduced-motion');
+  for (const f of ['android/res/values/styles.xml',
+                   'android/res/values-v31/styles.xml']) {
+    assert.ok(read(f).includes(
+      '<item name="android:windowBackground">#1A3044</item>'),
+      f + ' sem windowBackground da splash (flash branco)');
+  }
+  assert.ok(read('android/res/values-v31/styles.xml').includes(
+    'windowSplashScreenAnimatedIcon">@drawable/splash_icon'),
+    'splash do sistema sem o asset');
+  assert.ok(read('android/build.sh').includes('cp ../shared/www/splash.png'),
+    'build Android não copia splash.png');
+  passed++;
+  console.log('ok - v2.3.5: splash com asset do pacote, sem flash branco');
+} catch (e) {
+  console.error('FALHOU - v2.3.5\n ', e.message);
+  process.exitCode = 1;
+}
+
 console.log('\n' + passed + ' testes de tema passaram' +
   (process.exitCode ? ' (com falhas acima)' : ''));

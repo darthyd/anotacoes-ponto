@@ -9,18 +9,18 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
+<!-- Splash de abertura (só na abertura fria da página): asset do
+     pacote de ícones do dono (splash_icon), sobre a mesma cor da
+     splash do sistema. Decorativa, não prende foco nem toque. -->
+<div id="splash" aria-hidden="true">
+  <img src="splash.png" alt="" width="176" height="176">
+  <span class="splash-name">Anotações do Ponto</span>
+</div>
 <main id="main">
   <!-- Início -->
   <section id="view-inicio" class="view" aria-label="Início">
     <header class="home-head">
-      <span class="logo" aria-hidden="true">
-        <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke-linecap="round">
-          <circle cx="21" cy="22" r="15" class="logo-ring" stroke-width="4"></circle>
-          <path d="M15 18l6 4 8-7" class="logo-hands" stroke-width="2.5"></path>
-          <path d="M36 14c6 9-14 26-31 17" class="logo-orbit" stroke-width="2.5"></path>
-          <path d="M28 32l4 4 8-10" class="logo-check" stroke-width="4"></path>
-        </svg>
-      </span>
+      <span class="logo" aria-hidden="true"><img src="splash.png" alt="" width="44" height="44"></span>
       <div class="period-info" aria-live="polite">
         <h1 id="period-label"></h1>
         <span id="period-range" class="period-range"></span>

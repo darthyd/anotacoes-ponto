@@ -75,10 +75,7 @@ main {
 /* ---------- cabeçalhos com navegação de vigência ---------- */
 .home-head, .view-head { display: flex; gap: 10px; align-items: center; }
 .logo { flex: none; display: inline-flex; }
-.logo-ring { stroke: var(--muted); opacity: .65; }
-.logo-hands { stroke: var(--text); }
-.logo-orbit { stroke: var(--accent-fill); }
-.logo-check { stroke: var(--alert); }
+.logo img { display: block; }
 /* flex-basis + min-width: sem caber ao lado das setas, o bloco quebra de
    linha inteiro em vez de fragmentar as datas (ciclo 2, R9). */
 .period-info {
@@ -685,4 +682,21 @@ body.first-run #settings-back { display: none; }
   .period-info { order: -1; flex-basis: 100%; }
   .home-head, .view-head { flex-wrap: wrap; }
   .view h1 { font-size: 22px; }
+}
+
+/* Splash de abertura: cobre a tela sobre a cor do pacote de ícones e
+   sai com fade curto logo após o primeiro render (app.js). Não bloqueia
+   toque nem foco; com prefers-reduced-motion sai sem fade. */
+#splash {
+  position: fixed; inset: 0; z-index: 200;
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 18px;
+  background: var(--splash-bg); color: var(--splash-text);
+  pointer-events: none;
+  transition: opacity .28s ease;
+}
+#splash.splash-out { opacity: 0; }
+.splash-name { font-size: 20px; font-weight: 800; letter-spacing: .01em; }
+@media (prefers-reduced-motion: reduce) {
+  #splash { transition: none; }
 }

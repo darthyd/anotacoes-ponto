@@ -19,6 +19,7 @@ rm -rf assets "$BUILD"
 mkdir -p assets/www/fonts assets/documentos "$BUILD/res-compiled" "$BUILD/classes" "$BUILD/dex" "$BUILD/gen"
 cp ../shared/www/index.html ../shared/www/themes.css ../shared/www/app.css \
    ../shared/www/logic.js ../shared/www/app.js assets/www/
+cp ../shared/www/splash.png assets/www/
 cp ../shared/www/fonts/*.woff2 ../shared/www/fonts/OFL.txt assets/www/fonts/
 cp ../shared/documentos/*.pdf assets/documentos/
 
@@ -32,8 +33,8 @@ echo "== aapt2 link =="
   -A assets \
   --min-sdk-version 26 \
   --target-sdk-version 34 \
-  --version-code 13 \
-  --version-name 2.3.4 \
+  --version-code 14 \
+  --version-name 2.3.5 \
   --java "$BUILD/gen" \
   -o "$BUILD/unsigned.apk" \
   "$BUILD"/res-compiled/*.flat

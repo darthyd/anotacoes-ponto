@@ -1552,7 +1552,7 @@
       '</section>';
 
     html += '<section class="settings-section"><h3>Sobre</h3>' +
-      '<p>Anotações do Ponto v2.3.4 — app offline, sem conta e sem internet. ' +
+      '<p>Anotações do Ponto v2.3.5 — app offline, sem conta e sem internet. ' +
       'As anotações não saem do aparelho, exceto no backup que você exportar.</p></section>';
 
     $('settings-body').innerHTML = html;
@@ -1861,6 +1861,19 @@
   });
 
   render();
+  /* Splash de abertura: breve, só nesta abertura fria da página
+     (voltar de segundo plano não recarrega e não a mostra de novo).
+     Os dados já renderizaram por baixo; ela só sai de cena. */
+  (function dismissSplash() {
+    var el = $('splash');
+    if (!el) return;
+    var reduced = window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(function () {
+      el.classList.add('splash-out');
+      setTimeout(function () { el.remove(); }, reduced ? 0 : 300);
+    }, reduced ? 250 : 650);
+  })();
   if (!state.onboarded) openSettings(true);
   if (recoveredFromBackup) {
     toast('Recuperei suas anotações da cópia de segurança interna ✔');
