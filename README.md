@@ -23,7 +23,7 @@ variável embutida offline (`shared/www/fonts/`, licença OFL junto).
   guarda antes uma cópia dedicada do estado atual, restaurável em
   Ajustes → Backup e nunca sobrescrita pelos salvamentos do dia a dia. A data
   do último backup fica só no aparelho, fora do arquivo exportado.
-- Versão atual: **2.3.6** (Android versionCode 15 / iOS build 15),
+- Versão atual: **2.3.7** (Android versionCode 16 / iOS build 16),
   package/bundle `click.oliveira.anotacoesponto`.
 
 ## Estrutura do repositório (monorepo)
@@ -91,7 +91,11 @@ identidade visual do app (asset do pacote de ícones), a versão atual
 (constantes `APP_VERSION`/`APP_VERSION_CODE` em `logic.js`, atualizadas
 no bump junto com manifesto/build.sh/iOS) e a isenção de
 responsabilidade: caderno pessoal, não sistema oficial, saldos como
-referência calculada e backup por conta do usuário.
+referência calculada e backup por conta do usuário. Também traz o
+contato do desenvolvedor (Lucas Oliveira,
+`lucasoliveira.dev@pm.me`) tocável: é a única navegação externa do
+app — Android e iOS interceptam só esse `mailto:` e abrem o app de
+e-mail do aparelho, sem permissão nova e sem rede no app.
 
 - **Dia de fechamento do ponto (1–31)**: a vigência vai do dia seguinte ao
   fechamento anterior até o fechamento do mês, nomeado pelo mês do
@@ -202,7 +206,7 @@ preservados; a v2 migra os dados da v1 automaticamente).
 
 ## Git e próximos passos (GitHub)
 
-O repositório local já está versionado (`v1.0.0` baseline até a `v2.3.6` atual; o ciclo 1 de melhoria foi
+O repositório local já está versionado (`v1.0.0` baseline até a `v2.3.7` atual; o ciclo 1 de melhoria foi
 aprovado na rodada 3 — ver `docs/melhorias/ciclo-01/avaliacao.md`; o
 aceite da v2.2.0 está em `docs/aceite-v2.2.0.md`). Os commits foram feitos com a identidade local genérica
 `Basílio (Muse) <muse@local>` — ajuste `git config user.name/email`

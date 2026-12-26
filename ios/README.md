@@ -28,7 +28,7 @@ arquivos usados pelo Android — não há cópia duplicada no repositório.
 
 - Bundle ID: `click.oliveira.anotacoesponto`
 - iOS mínimo: **16.0** (iPhone e iPad, retrato e paisagem)
-- Versão: `MARKETING_VERSION 2.3.6`, build `CURRENT_PROJECT_VERSION 15`
+- Versão: `MARKETING_VERSION 2.3.7`, build `CURRENT_PROJECT_VERSION 16`
 - Sem permissões: o app não pede câmera, localização, contatos etc.
 
 ## Como a ponte nativa funciona
@@ -38,7 +38,11 @@ O JavaScript compartilhado conversa com o nativo por `window.PontoNative`
 `copyText`, `shareText`, `exportBackup`, `importBackup`, `openPdf`,
 `sharePdf`, `savePdf`, `printPdf`, `setStatusBar` e `haptic`. No sentido
 inverso, o nativo chama `window.__onImport`, `__onImportError`,
-`__onExportDone` e `__onPdfSaved`.
+`__onExportDone` e `__onPdfSaved`. Fora da ponte, a única navegação
+externa permitida é o `mailto:` do desenvolvedor na seção Sobre
+(Ajustes): o `WKNavigationDelegate` intercepta só esse endereço e
+abre o app de e-mail via `UIApplication.open`; o resto continua
+restrito ao bundle.
 
 Como os `WKScriptMessageHandler` são assíncronos, os métodos síncronos
 `loadData()`/`loadBackupData()` são resolvidos injetando um `WKUserScript`

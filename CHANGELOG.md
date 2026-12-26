@@ -1,5 +1,22 @@
 # Changelog
 
+## v2.3.7 — 2026-12-26
+
+Contato do desenvolvedor na seção **Sobre** dos Ajustes, a pedido do
+dono: "Desenvolvido por Lucas Oliveira" e o e-mail
+`lucasoliveira.dev@pm.me` por extenso e tocável, com assunto
+pré-preenchido ("Anotações do Ponto — contato", sem corpo nem dados).
+
+- O link é a única navegação externa do app: Android e iOS
+  interceptam **só esse endereço** e abrem o app de e-mail do
+  aparelho; qualquer outra navegação continua bloqueada. Sem
+  permissão nova (no Android, só uma entrada `<queries>` SENDTO/
+  mailto para visibilidade do app de e-mail) e sem rede no app.
+- Nome/e-mail/mailto vivem em constantes de `logic.js`
+  (`DEVELOPER_NAME`/`DEVELOPER_EMAIL`/`DEVELOPER_MAILTO`), com teste
+  de regressão; alvo de toque de 48px e quebra de linha sem
+  reticências em fonte grande.
+
 ## v2.3.6 — 2026-12-26
 
 Seção **Sobre** nos Ajustes organizada, a pedido do dono: identidade,
