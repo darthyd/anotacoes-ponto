@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.3.12 — 2026-12-26
+
+Correção visual a pedido do dono ao ver a v0.3.11 ("ficou ruim"):
+removida a borda/anel de seleção de 2px da aba ativa da barra
+inferior, em todos os temas. O restante do estado ativo fica —
+fundo suave, peso 800, cor de acento e indicador embaixo, inativas
+em cor secundária — e a aba atual continua lendo como ativa sem
+parecer uma caixa. O foco visível de teclado (`:focus-visible`) não
+é a borda de seleção e continua distinto. A regressão da v0.3.11
+que travava o anel foi atualizada para travar a ausência dele.
+
 ## v0.3.11 — 2026-12-26
 
 Leva pendente acumulada e autorizada pelo dono, quatro itens:

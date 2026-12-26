@@ -709,12 +709,21 @@ try {
   assert.ok(appJs.includes("(h + 35) + 'px'"),
     'respiro/toast não acompanham a nova protrusão');
 
-  /* 4) Aba ativa: peso maior, anel reforçado e indicador — sem
-     virar botão turquesa sólido competindo com o "+". */
+  /* 4) Aba ativa: peso maior, fundo suave e indicador — sem virar
+     botão turquesa sólido competindo com o "+". O anel de 2px
+     travado aqui na v0.3.11 foi supersedido na v0.3.12: o dono
+     achou a borda ruim e mandou tirar; agora a regressão trava a
+     AUSÊNCIA da borda/anel de seleção, mantendo fundo/peso/cor/
+     indicador. Foco visível (:focus-visible) segue distinto. */
   const active = css.match(/#bottom-nav button\[aria-current="page"\] \{[^}]*\}/)[0];
   assert.ok(active.includes('font-weight: 800'), 'aba ativa sem peso reforçado');
-  assert.ok(/inset 0 0 0 2px var\(--accent\)/.test(active),
-    'aba ativa sem anel reforçado');
+  assert.ok(active.includes('background: var(--accent-soft)') &&
+    active.includes('color: var(--accent)'),
+    'aba ativa sem fundo suave/cor de acento');
+  assert.ok(!/inset 0 0 0 \d+px/.test(active) && !/border/.test(active),
+    'aba ativa voltou a ter borda/anel de seleção');
+  assert.ok(css.includes(':focus-visible { outline:'),
+    'foco visível de teclado sumiu junto com a borda');
   assert.ok(!active.includes('var(--accent-fill)'),
     'aba ativa virou turquesa sólido (compete com o +)');
   assert.ok(css.includes('#bottom-nav button[aria-current="page"]::after'),

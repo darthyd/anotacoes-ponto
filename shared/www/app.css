@@ -215,14 +215,16 @@ button.saldo-card:active { transform: scale(.985); }
   font-size: 12px; font-weight: 700; padding: 4px 2px 12px;
   overflow-wrap: break-word; line-height: 1.2;
 }
-/* Aba atual lendo de imediato: fundo suave + anel reforçado + peso
-   máximo + indicador embaixo — sem virar turquesa sólido, que
-   competiria com o botão central "+". */
+/* Aba atual lendo de imediato: fundo suave + peso máximo + cor de
+   acento + indicador embaixo, sem borda/anel de seleção (o anel de
+   2px da v0.3.11 foi removido na v0.3.12 a pedido do dono — parecia
+   caixa) e sem virar turquesa sólido, que competiria com o botão
+   central "+". O foco de teclado (:focus-visible) é outra coisa e
+   continua distinto. */
 #bottom-nav button[aria-current="page"] {
   background: var(--accent-soft); color: var(--accent);
   font-weight: 800;
-  box-shadow: inset 0 0 0 2px var(--accent),
-    inset 0 1px 0 var(--glass-highlight);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
 }
 #bottom-nav button[aria-current="page"]::after {
   content: ""; position: absolute; left: 50%; bottom: 5px;
