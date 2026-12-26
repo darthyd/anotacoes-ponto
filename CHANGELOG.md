@@ -1,5 +1,24 @@
 # Changelog
 
+## v2.3.2 — 2026-12-26
+
+Botão central "+" da navegação inferior, a partir de duas capturas reais
+do dono, sem mudar comportamento, dados ou regras.
+
+- **Saltado da barra**: o botão de 56px agora fica com o centro sobre a
+  linha superior da barra — metade (28px) acima, metade dentro — com
+  anel de separação de 6px na cor do fundo recortando a barra atrás
+  dele. A elevação é fixa em relação ao topo da barra, então rótulos
+  quebrando com fonte grande não afundam o botão.
+- **Opaco em todos os temas**, inclusive Liquid Glass claro/escuro: sai
+  a translucidez âmbar com blur (a linha da barra vazava por trás do
+  botão); entra o turquesa sólido dos temas clean, sem sheen. O vidro
+  continua no resto da interface.
+- **Respiros recalculados**: fim das telas e toast incluem a protrusão
+  (28px + anel + folga), então nenhuma ação do último card fica
+  encoberta; o rodapé de Ajustes sobe Cancelar/Salvar para além do
+  botão saltado. Safe-area e gestos inalterados.
+
 ## v2.3.1 — 2026-12-26
 
 Correção de espaçamento vertical apontada em captura real, sem mudar
