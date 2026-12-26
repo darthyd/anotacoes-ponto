@@ -1227,7 +1227,7 @@
       '</section>';
 
     html += '<section class="settings-section"><h3>Sobre</h3>' +
-      '<p>Anotações do Ponto v2.2.0 — app offline, sem conta e sem internet. ' +
+      '<p>Anotações do Ponto v2.2.1 — app offline, sem conta e sem internet. ' +
       'As anotações não saem do aparelho, exceto no backup que você exportar.</p></section>';
 
     $('settings-body').innerHTML = html;

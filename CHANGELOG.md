@@ -1,5 +1,23 @@
 # Changelog
 
+## v2.2.1 — 2026-12-26
+
+Correções do ciclo 2 de melhorias, sem mudar regra de negócio,
+permissões ou formato de dados/backup.
+
+- **Descarte de formulário com confirmação corrigido**: descartar uma
+  anotação alterada volta a pedir confirmação (Cancelar, ✕, toque fora
+  e voltar); formulário sem alteração continua fechando direto.
+- **Mensagem de importação recusada legível**: sem jargão nem id
+  técnico, em linguagem simples, dizendo que nada foi alterado e com
+  tempo de leitura proporcional ao tamanho do aviso.
+- **Prévia de tema comunicada**: a seção Tema em Configurações diz que
+  a troca é só prévia e só fica ao salvar.
+- **Cabeçalho legível com fonte grande**: em largura efetiva estreita o
+  cabeçalho quebra entre blocos completos, sem mudar o layout normal.
+- **Card "Hora compensada"** exibido por inteiro.
+- **Botões de backup alinhados**, com o de restaurar em linha própria.
+
 ## v2.2.0 — 2026-12-26
 
 Escopo P0/P1 aprovado pelo dono (aceite em `docs/aceite-v2.2.0.md`), sem
