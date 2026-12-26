@@ -284,14 +284,16 @@
   }
 
   /* Respiro no fim das telas medido pela altura REAL da barra inferior
-     (com fonte grande os rótulos quebram e a barra cresce): nenhuma ação
-     do último card fica encoberta ao rolar até o fim. */
+     (com fonte grande os rótulos quebram e a barra cresce) mais a
+     protrusão do botão central saltado (28px acima da barra + anel de
+     6px + 10px de folga = 44px): nenhuma ação do último card fica
+     encoberta ao rolar até o fim, e o toast nasce acima do botão. */
   function syncNavSpace() {
     var nav = $('bottom-nav');
     if (!nav) return;
     var h = nav.offsetHeight || 68;
     document.documentElement.style.setProperty('--nav-height', h + 'px');
-    document.documentElement.style.setProperty('--nav-space', (h + 28) + 'px');
+    document.documentElement.style.setProperty('--nav-space', (h + 44) + 'px');
   }
   window.addEventListener('resize', syncNavSpace);
 
@@ -1551,7 +1553,7 @@
       '</section>';
 
     html += '<section class="settings-section"><h3>Sobre</h3>' +
-      '<p>Anotações do Ponto v2.3.1 — app offline, sem conta e sem internet. ' +
+      '<p>Anotações do Ponto v2.3.2 — app offline, sem conta e sem internet. ' +
       'As anotações não saem do aparelho, exceto no backup que você exportar.</p></section>';
 
     $('settings-body').innerHTML = html;

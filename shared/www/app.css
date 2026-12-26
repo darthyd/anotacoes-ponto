@@ -26,7 +26,15 @@
     U+A720-A7FF;
 }
 
-:root { --gap: 14px; }
+:root {
+  --gap: 14px;
+  /* Geometria do botão central "+": 56px com metade (28px) acima da
+     linha da barra e anel de separação de 6px na cor do fundo. */
+  --nav-pad-top: 10px;
+  --nav-nova-size: 56px;
+  --nav-nova-raise: 28px;
+  --nav-nova-ring: 6px;
+}
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; padding: 0; }
 body {
@@ -182,7 +190,7 @@ button.saldo-card:active { transform: scale(.985); }
 #bottom-nav {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 36;
   display: flex; gap: 4px;
-  padding: 10px max(8px, env(safe-area-inset-right, 0px))
+  padding: var(--nav-pad-top) max(8px, env(safe-area-inset-right, 0px))
            calc(10px + env(safe-area-inset-bottom, 0px))
            max(8px, env(safe-area-inset-left, 0px));
   background: var(--nav-bg);
@@ -202,33 +210,42 @@ button.saldo-card:active { transform: scale(.985); }
   background: var(--accent-soft); color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);
 }
-/* Botão central redondo só com "+" (v2.3.1): ação primária no mesmo
-   material do antigo FAB, inclusive vidro translúcido com sheen nos
-   temas Liquid Glass. Elevado sobre a barra; a altura real da
-   barra é medida (syncNavSpace), então respiro e toast acompanham e
-   nenhum conteúdo fica encoberto. */
+/* Botão central redondo só com "+" (v2.3.1, saltado na v2.3.2): ação
+   primária no mesmo material do antigo FAB, inclusive vidro
+   translúcido com sheen nos temas Liquid Glass. O centro do botão
+   fica sobre a linha da barra — metade acima, metade dentro — com
+   anel na cor do fundo recortando a barra atrás dele. align-self no
+   topo + deslocamento fixo: a elevação não depende da altura da
+   barra (rótulos quebrando com fonte grande não afundam o botão).
+   Respiro e toast são medidos com a protrusão incluída
+   (syncNavSpace), então nenhum conteúdo fica encoberto. */
 #bottom-nav button.nav-nova {
-  flex: none; width: 56px; height: 56px; min-width: 56px; min-height: 56px;
-  align-self: center; border-radius: 50%; padding: 0;
+  flex: none; width: var(--nav-nova-size); height: var(--nav-nova-size);
+  min-width: var(--nav-nova-size); min-height: var(--nav-nova-size);
+  align-self: flex-start; border-radius: 50%; padding: 0;
   font-size: 30px; font-weight: 800; line-height: 1;
   display: grid; place-items: center;
-  transform: translateY(-16px);
+  transform: translateY(calc(-1 * (var(--nav-nova-raise) + var(--nav-pad-top) + var(--border-width))));
   background-color: var(--fab-bg); background-image: var(--fab-sheen);
   color: var(--fab-text);
   border: var(--border-width) solid var(--fab-border);
-  box-shadow: var(--shadow-lg), inset 0 1px 0 var(--glass-highlight);
-  -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--saturate));
-  backdrop-filter: blur(var(--blur)) saturate(var(--saturate));
+  box-shadow: 0 0 0 var(--nav-nova-ring) var(--bg), var(--shadow-lg),
+    inset 0 1px 0 var(--glass-highlight);
+  /* Opaco em todos os temas, inclusive Liquid Glass: sem blur nem
+     translucidez, a linha superior da barra não vaza por trás dele —
+     ela para no anel de separação. */
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 :root[data-theme^="vidro"] #bottom-nav button.nav-nova {
   border-width: 1.5px;
-  box-shadow: var(--shadow-lg), inset 0 1px 0 var(--glass-highlight),
-    inset 0 -1px 0 var(--border);
+  box-shadow: 0 0 0 var(--nav-nova-ring) var(--bg), var(--shadow-lg),
+    inset 0 1px 0 var(--glass-highlight), inset 0 -1px 0 var(--border);
 }
 body.first-run #bottom-nav { display: none; }
 /* Respiro medido pela altura REAL da barra (JS): nenhuma ação do último
    card fica encoberta ao rolar até o fim, mesmo com fonte ampliada. */
-.bottom-space { height: calc(var(--nav-space, 104px) + env(safe-area-inset-bottom, 0px)); }
+.bottom-space { height: calc(var(--nav-space, 120px) + env(safe-area-inset-bottom, 0px)); }
 
 /* ---------- busca e filtros ---------- */
 .search-row { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
@@ -530,6 +547,7 @@ body.first-run #bottom-nav { display: none; }
   background-attachment: fixed; background-size: cover; color: var(--text);
 }
 body.first-run .settings-page { bottom: 0; }
+body.first-run .settings-foot { padding-bottom: 14px; }
 body.first-run #settings-back { display: none; }
 .settings-head {
   display: flex; align-items: center; gap: 12px; flex: none;
@@ -547,7 +565,10 @@ body.first-run #settings-back { display: none; }
 }
 .settings-foot {
   flex: none; display: flex; gap: 10px; flex-wrap: wrap;
-  padding: 10px max(20px, env(safe-area-inset-right, 0px)) 14px
+  /* Rodapé de Ajustes fica acima da barra: o padding inferior sobe
+     Cancelar/Salvar para além do botão central saltado e seu anel. */
+  padding: 10px max(20px, env(safe-area-inset-right, 0px))
+           calc(var(--nav-nova-raise) + var(--nav-nova-ring) + 6px)
            max(20px, env(safe-area-inset-left, 0px));
   width: 100%; max-width: 640px; margin: 0 auto;
   border-top: var(--border-width) solid var(--border);
@@ -636,7 +657,7 @@ body.first-run #settings-back { display: none; }
 /* ---------- toast acima da barra inferior ---------- */
 #toast {
   position: fixed; left: 50%; transform: translateX(-50%);
-  bottom: calc(var(--nav-space, 104px) + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--nav-space, 120px) + env(safe-area-inset-bottom, 0px));
   z-index: 60;
   background: var(--toast-bg); color: var(--toast-text);
   border-radius: 18px; padding: 10px 16px; min-height: 52px;

@@ -149,22 +149,22 @@ try {
     const modal = parseColor(themes[id]['--modal-bg']);
     const header = parseColor(themes[id]['--header-bg']);
     const backdrop = parseColor(themes[id]['--backdrop-bg']);
-    /* Rodada 3: FAB e modal do mesmo material do topo — translúcidos de
-       verdade (o gradiente aparece desfocado através), não placa opaca
-       tingida. Alfa do modal perto do alfa do topo; FAB ainda mais leve. */
-    assert.ok(fab[3] <= 0.45, id + ': FAB quase opaco (' + fab[3] + ')');
+    /* Modal do mesmo material do topo, translúcido de verdade. O botão
+       central é a exceção desde a v2.3.2: OPACO também no vidro, para a
+       linha superior da barra não vazar por trás dele (captura do dono). */
+    assert.strictEqual(fab[3], 1, id + ': botão central translúcido (' + fab[3] + ')');
     assert.ok(modal[3] <= 0.65, id + ': modal quase opaco (' + modal[3] + ')');
     assert.ok(Math.abs(modal[3] - header[3]) <= 0.1,
       id + ': modal fora do material do topo (alfa ' + modal[3] +
       ' × topo ' + header[3] + ')');
     assert.ok(backdrop[3] <= 0.4,
       id + ': véu do modal escuro demais para o vidro (' + backdrop[3] + ')');
-    assert.ok(themes[id]['--fab-sheen'].includes('linear-gradient'),
-      id + ': FAB sem sheen especular');
+    assert.strictEqual(themes[id]['--fab-sheen'], 'none',
+      id + ': botão central com sheen translúcido');
     assert.ok(themes[id]['--modal-sheen'].includes('linear-gradient'),
       id + ': modal sem sheen especular na borda superior');
     assert.ok(parseColor(themes[id]['--fab-border'])[3] >= 0.8,
-      id + ': FAB sem borda de highlight perceptível');
+      id + ': botão central sem borda de highlight perceptível');
     assert.ok(parseColor(themes[id]['--modal-border'])[3] >= 0.6,
       id + ': modal sem borda de highlight perceptível');
     assert.ok(parseColor(themes[id]['--glass-highlight'])[3] >= 0.5,
@@ -183,7 +183,7 @@ try {
      backdrop-filter volta a quase opaco. */
   assert.ok(appCss.includes('background-color: var(--fab-bg)') &&
     appCss.includes('var(--fab-sheen)') && appCss.includes('var(--fab-border)'),
-    'botão + não usa os tokens de vidro');
+    'botão + não usa os tokens do tema');
   assert.ok(appCss.includes('background-color: var(--modal-bg)') &&
     appCss.includes('var(--modal-sheen)') &&
     appCss.includes('var(--modal-border)') &&
@@ -193,8 +193,8 @@ try {
     'rodapé do modal fora do material da folha');
   const fallback = css.slice(css.indexOf('@supports not'));
   assert.ok((fallback.match(/--modal-bg: rgba\([^)]*\.9[0-9]\)/g) || []).length >= 2 &&
-    (fallback.match(/--fab-bg: rgba\([^)]*\.9[0-9]\)/g) || []).length >= 2,
-    'fallback sem backdrop-filter não volta a quase opaco');
+    !fallback.includes('--fab-bg'),
+    'fallback sem backdrop-filter não volta a quase opaco (ou mexe no botão opaco)');
   const borderClaro = parseColor(themes['vidro-claro']['--border']);
   assert.ok(!(borderClaro[0] > 0.9 && borderClaro[1] > 0.9 && borderClaro[2] > 0.9),
     'vidro-claro: borda branca sobre fundo claro voltou');
@@ -303,7 +303,9 @@ try {
     'botão central não é só "+" com aria-label');
   const navNova = appCss.match(/#bottom-nav button\.nav-nova \{[^}]*\}/)[0];
   assert.ok(navNova.includes('border-radius: 50%') &&
-    navNova.includes('width: 56px') && navNova.includes('height: 56px'),
+    navNova.includes('width: var(--nav-nova-size)') &&
+    navNova.includes('height: var(--nav-nova-size)') &&
+    appCss.includes('--nav-nova-size: 56px'),
     'botão central não é redondo de 56px');
   assert.ok(appCss.includes('#saldos-body > * + *'),
     'Saldos fora da regra de gap entre blocos');
@@ -321,6 +323,42 @@ try {
   console.log('ok - v2.3.0: barra inferior, Manrope offline e telas do design');
 } catch (e) {
   console.error('FALHOU - v2.3.0\n ', e.message);
+  process.exitCode = 1;
+}
+
+
+/* v2.3.2: botão central claramente saltado — metade acima da barra,
+   anel de separação, respiro/toast e rodapé de Ajustes acompanhando. */
+try {
+  const appCss = fs.readFileSync(path.join(__dirname, '../shared/www/app.css'), 'utf8');
+  const appJs = fs.readFileSync(path.join(__dirname, '../shared/www/app.js'), 'utf8');
+  const px = name => Number(appCss.match(new RegExp(name + ': (\\d+)px'))[1]);
+  assert.strictEqual(px('--nav-nova-size'), 56, 'botão central fora dos 56px');
+  assert.strictEqual(px('--nav-nova-raise'), px('--nav-nova-size') / 2,
+    'elevação não é metade do botão acima da barra');
+  const navNova = appCss.match(/#bottom-nav button\.nav-nova \{[^}]*\}/)[0];
+  assert.ok(navNova.includes('align-self: flex-start') &&
+    navNova.includes('translateY(calc(-1 * (var(--nav-nova-raise) + var(--nav-pad-top) + var(--border-width))))'),
+    'elevação depende da altura da barra (fonte grande afunda o botão)');
+  assert.ok(navNova.includes('0 0 0 var(--nav-nova-ring) var(--bg)'),
+    'sem anel de separação na cor do fundo');
+  const glassNova = appCss.match(/data-theme\^="vidro"\] #bottom-nav button\.nav-nova \{[^}]*\}/)[0];
+  assert.ok(glassNova.includes('0 0 0 var(--nav-nova-ring) var(--bg)'),
+    'Liquid Glass sem o anel de separação');
+  /* Respiro/toast: barra + protrusão (28) + anel (6) + folga (10). */
+  assert.ok(appJs.includes("(h + 44) + 'px'"),
+    'respiro/toast não incluem a protrusão do botão saltado');
+  assert.ok(appCss.includes('calc(var(--nav-nova-raise) + var(--nav-nova-ring) + 6px)'),
+    'rodapé de Ajustes não sobe além do botão saltado');
+  /* Opaco em todos os temas: nenhum --fab-bg com alfa, sem blur no botão. */
+  assert.ok(!/--fab-bg:\s*rgba/.test(fs.readFileSync(path.join(__dirname, '../shared/www/themes.css'), 'utf8')),
+    'algum tema voltou a deixar o botão central translúcido');
+  assert.ok(navNova.includes('backdrop-filter: none'),
+    'botão central com blur (linha da barra vazando por trás)');
+  passed++;
+  console.log('ok - v2.3.2: botão central saltado com anel e respiro recalculado');
+} catch (e) {
+  console.error('FALHOU - v2.3.2\n ', e.message);
   process.exitCode = 1;
 }
 

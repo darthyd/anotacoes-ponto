@@ -157,14 +157,13 @@
   --header-bg: rgba(255, 255, 255, .62);
   --header-text: #0f2a36;
   --header-chip: rgba(255, 255, 255, .60);
-  /* FAB de vidro tingido: alfa baixo de propósito — o gradiente aparece
-     desfocado através dele, como no topo (.62 de branco). O tom quente
-     mantém a identidade do botão sem virar placa marrom opaca; o texto
-     escuro continua AA sobre qualquer cor clara do mesh. */
-  --fab-bg: rgba(255, 176, 92, .38);
-  --fab-text: #40200a;
-  --fab-border: rgba(255, 255, 255, .95);
-  --fab-sheen: linear-gradient(135deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, .08) 45%, rgba(255, 160, 60, .18));
+  /* Botão central OPACO também no vidro (v2.3.2, captura do dono):
+     translúcido, a linha superior da barra vazava por trás dele.
+     Turquesa sólido, igual aos temas clean; o vidro fica no resto. */
+  --fab-bg: #3fd0c4;
+  --fab-text: #06222a;
+  --fab-border: #ffffff;
+  --fab-sheen: none;
   /* Modal no mesmo vidro do topo: translúcido de verdade (alfa perto do
      .62 do topo, não .88) sobre um véu mais leve, para o fundo colorido
      aparecer desfocado através da folha. Campos e opções têm superfície
@@ -232,12 +231,11 @@
   --header-bg: rgba(20, 32, 48, .68);
   --header-text: #f2f7fb;
   --header-chip: rgba(255, 255, 255, .18);
-  /* FAB de vidro tingido (idem claro): alfa baixo, gradiente desfocado
-     aparecendo através, texto claro AA sobre o âmbar translúcido. */
-  --fab-bg: rgba(255, 170, 80, .34);
-  --fab-text: #fff7ec;
-  --fab-border: rgba(255, 235, 210, .85);
-  --fab-sheen: linear-gradient(135deg, rgba(255, 255, 255, .38), rgba(255, 255, 255, .06) 45%, rgba(255, 140, 50, .16));
+  /* Botão central OPACO também no vidro (v2.3.2, idem claro). */
+  --fab-bg: #3fd0c4;
+  --fab-text: #06222a;
+  --fab-border: #dff6f3;
+  --fab-sheen: none;
   /* Modal no mesmo vidro do topo (alfa perto do .68 do topo) sobre véu
      mais leve: o mesh aparece desfocado através da folha. */
   --modal-bg: rgba(26, 40, 60, .60);
@@ -440,8 +438,8 @@
     --surface: rgba(255, 255, 255, .94);
     --header-bg: rgba(255, 255, 255, .96);
     --chip-bg: rgba(255, 255, 255, .94);
-    /* Sem blur, FAB/modal translúcidos perderiam leitura: quase opacos. */
-    --fab-bg: rgba(255, 205, 150, .97);
+    /* Sem blur, modal translúcido perderia leitura: quase opaco.
+       (O botão central já é opaco em qualquer caso.) */
     --modal-bg: rgba(255, 255, 255, .96);
     --backdrop-bg: rgba(8, 18, 24, .5);
   }
@@ -449,7 +447,6 @@
     --surface: rgba(24, 36, 52, .96);
     --header-bg: rgba(20, 32, 48, .97);
     --chip-bg: rgba(28, 42, 60, .96);
-    --fab-bg: rgba(146, 74, 18, .97);
     --modal-bg: rgba(24, 36, 52, .97);
     --backdrop-bg: rgba(8, 18, 24, .5);
   }
