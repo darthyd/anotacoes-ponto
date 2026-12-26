@@ -47,8 +47,7 @@
   var ICON_PATHS = {
     digital: '<path d="M12 11a3 3 0 0 1 3 3c0 2.5-.5 5-1.5 7"/><path d="M9.2 12.6c.3 3-.3 6-1.7 8.4"/><path d="M5.6 10.5A7 7 0 0 1 19 12c0 2-.2 4-.6 5.6"/><path d="M12 5a7 7 0 0 0-6.9 6.6c.3 3-.2 5.4-1.1 7.4"/><path d="M12 14v3c0 1.7-.2 3.4-.6 5"/>',
     atestado: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M12.5 11v6M9.5 14h6"/>',
-    abonada: '<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/><path d="m9.5 15.5 2 2 3.5-4"/>',
-    justificada: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 13h5M10 16.5h5"/><circle cx="16.5" cy="17.5" r="3.2" fill="var(--surface)"/><path d="m15.3 17.5 1 1 1.8-2"/>',
+    falta: '<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/><path d="m9.5 15.5 2 2 3.5-4"/>',
     hora_extra: '<circle cx="11" cy="13" r="7.5"/><path d="M11 9.5V13l2.5 1.8"/><path d="M18.5 3.5v5M16 6h5"/>',
     hora_compensada: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8v4l2.8 2"/><path d="M18.8 5.2A9.5 9.5 0 0 0 5.5 4.6M5.2 18.8a9.5 9.5 0 0 0 13.3.6"/>',
     resumo: '<path d="M8.5 6h11M8.5 12h11M8.5 18h11"/><circle cx="4.8" cy="6" r="1.1" fill="currentColor"/><circle cx="4.8" cy="12" r="1.1" fill="currentColor"/><circle cx="4.8" cy="18" r="1.1" fill="currentColor"/>',
@@ -305,7 +304,7 @@
   function showView(name) {
     closeFilterMenu(false);
     currentView = name;
-    ['inicio', 'anotacoes', 'saldos'].forEach(function (v) {
+    ['inicio', 'anotacoes', 'faltas'].forEach(function (v) {
       $('view-' + v).hidden = v !== name;
     });
     Array.prototype.forEach.call(
@@ -336,6 +335,11 @@
     function ofType(t) { return periodNotes.filter(function (n) { return n.type === t; }); }
     function daysOf(t) {
       return ofType(t).reduce(function (sum, n) { return sum + L.noteDays(n); }, 0);
+    }
+    function daysOfKind(kind) {
+      return periodNotes.filter(function (n) {
+        return L.absenceKindOf(n) === kind;
+      }).reduce(function (sum, n) { return sum + L.noteDays(n); }, 0);
     }
     function hoursOf(t) {
       return ofType(t).reduce(function (sum, n) {
@@ -459,7 +463,7 @@
         (r.pending ? ', ' + L.plural(r.pending, 'pendente', 'pendentes') : '') +
         '">' +
         '<span class="v-label">' + iconHTML(r.type) +
-        esc(L.TYPES[r.type].label) + '</span>' +
+        esc(r.label) + '</span>' +
         (r.pending
           ? '<span class="v-pending">' +
             L.plural(r.pending, 'pendente', 'pendentes') + '</span>'
@@ -503,7 +507,7 @@
       });
     });
 
-    renderSaldos(period, daysOf, hoursOf);
+    renderFaltas(period, daysOf, hoursOf);
     renderList(period, periodNotes);
     syncNavSpace();
   }
@@ -533,7 +537,7 @@
         '<span class="saldo-label">Abonada</span>' +
         '<span class="saldo-big small">' + esc(big) + '</span>' +
         '<span class="saldo-sub">' + esc(sub) + '</span>',
-        'Abonada: ' + big + '. ' + sub + '. Abrir Saldos');
+        'Abonada: ' + big + '. ' + sub + '. Abrir Faltas');
     } else {
       var balA = L.quotaBalance(state.notes, s, 'abonada', period.year, s.closingDay);
       html += wrap(
@@ -546,7 +550,7 @@
         '</span>' +
         (asButtons ? '' : quotaMarkersHTML(balA)),
         'Abonadas: restam ' + balA.remaining + ' de ' + balA.quota + ' em ' +
-        period.year + '. Abrir Saldos');
+        period.year + '. Abrir Faltas');
     }
     if (s.justEnabled) {
       var balJ = L.quotaBalance(state.notes, s, 'justificada', period.year, s.closingDay);
@@ -560,7 +564,7 @@
         '</span>' +
         (asButtons ? '' : quotaMarkersHTML(balJ)),
         'Faltas justificadas: restam ' + balJ.remaining + ' de ' + balJ.quota +
-        ' em ' + period.year + '. Abrir Saldos');
+        ' em ' + period.year + '. Abrir Faltas');
     }
     /* Sem justificadas no vínculo (temporário): nenhum card — o de
        abonada ocupa a linha inteira sozinho (flex). */
@@ -568,16 +572,25 @@
   }
   function bindSaldoCards() {
     Array.prototype.forEach.call(document.querySelectorAll('[data-saldo-card]'), function (el) {
-      el.addEventListener('click', function () { showView('saldos'); });
+      el.addEventListener('click', function () { showView('faltas'); });
     });
   }
 
-  function renderSaldos(period, daysOf, hoursOf) {
+  /* Aba Faltas (v0.5.0, antiga Saldos): compila todas as faltas —
+     abonada, justificada, folga aniversário, licença, outra e
+     atestado — com saldos/cotas e priorização. */
+  function renderFaltas(period, daysOf, hoursOf) {
     var s = settings();
     var today = todayISO();
-    var html = '<header class="saldos-head"><h1>Saldos' +
+    var periodNotes = L.notesInPeriod(state.notes, period, s.closingDay);
+    function daysOfKind(kind) {
+      return periodNotes.filter(function (n) {
+        return L.absenceKindOf(n) === kind;
+      }).reduce(function (sum, n) { return sum + L.noteDays(n); }, 0);
+    }
+    var html = '<header class="saldos-head"><h1>Faltas' +
       (s.abonadaMode === 'anual' ? ' ' + period.year : '') + '</h1>' +
-      '<button type="button" id="saldos-period-btn" class="period-range-btn" ' +
+      '<button type="button" id="faltas-period-btn" class="period-range-btn" ' +
       'aria-haspopup="dialog" aria-label="Escolher o mês de referência">' +
       '<span class="muted">' + esc(profileLabel()) + ' · vigência de ' +
       esc(period.label) + ' (' + L.formatDateBR(period.start) + ' a ' +
@@ -613,25 +626,25 @@
         L.plural(s.abonadaMaxPerPeriod, 'abonada', 'abonadas') + '</span></div>' +
         '<div class="kv-row"><span>Nesta vigência</span>' +
         '<span class="kv-value">' +
-        L.plural(daysOf('abonada'), 'dia', 'dias') + ' de abonada' +
+        L.plural(daysOfKind('abonada'), 'dia', 'dias') + ' de abonada' +
         (s.justEnabled
-          ? ' · ' + L.plural(daysOf('justificada'), 'dia', 'dias') + ' de justificada'
+          ? ' · ' + L.plural(daysOfKind('justificada'), 'dia', 'dias') + ' de justificada'
           : '') + '</span></div>' +
         '<p class="muted"><strong>Ano da cota:</strong> é o ano do mês em que ' +
         'a vigência termina (a vigência de janeiro/2027 já usa a cota de 2027). ' +
         'Passar do limite só gera aviso, não bloqueia.</p></div>';
     }
 
-    /* Mesmo resumo dinâmico do Início: pendência > ocorrência >
-       zerado (zerados numa linha discreta, sem vitrine fixa). */
-    var summary = L.vigenciaSummary(state.notes, period, s);
+    /* Compilado por tipo de falta + atestado, mesma priorização do
+       "Nesta vigência": pendência > ocorrência > zerado discreto. */
+    var summary = L.faltasSummary(state.notes, period, s);
     var activeRows = summary.filter(function (r) { return r.priority < 2; });
     var zeroRows = summary.filter(function (r) { return r.priority === 2; });
     html += '<div class="panel"><h2>Nesta vigência</h2>' +
       (activeRows.length
         ? activeRows.map(function (r) {
             return '<div class="kv-row"><span>' +
-              esc(L.TYPES[r.type].label) +
+              esc(r.label) +
               (r.pending
                 ? ' · <span class="v-pending">' +
                   L.plural(r.pending, 'pendente', 'pendentes') + '</span>'
@@ -639,21 +652,21 @@
               '</span><span class="kv-value">' + esc(r.value) +
               '</span></div>';
           }).join('')
-        : '<p class="vigencia-empty">Nenhuma ocorrência nesta vigência ainda.</p>') +
+        : '<p class="vigencia-empty">Nenhuma falta nesta vigência ainda.</p>') +
       (zeroRows.length
         ? '<p class="muted">Zerados: ' + zeroRows.map(function (r) {
-            return esc(L.TYPES[r.type].label.toLowerCase());
+            return esc(r.label.toLowerCase());
           }).join(', ') + '.</p>'
         : '') +
       '</div>' +
       '<div class="home-actions">' +
-      '<button type="button" class="btn secondary" id="saldos-resumo">Resumo</button>' +
-      '<button type="button" class="btn secondary" id="saldos-documentos">Documentos</button>' +
+      '<button type="button" class="btn secondary" id="faltas-resumo">Resumo</button>' +
+      '<button type="button" class="btn secondary" id="faltas-documentos">Documentos</button>' +
       '</div>';
-    $('saldos-body').innerHTML = html;
-    $('saldos-period-btn').addEventListener('click', openMonthPicker);
-    $('saldos-resumo').addEventListener('click', openSummary);
-    $('saldos-documentos').addEventListener('click', openDocs);
+    $('faltas-body').innerHTML = html;
+    $('faltas-period-btn').addEventListener('click', openMonthPicker);
+    $('faltas-resumo').addEventListener('click', openSummary);
+    $('faltas-documentos').addEventListener('click', openDocs);
   }
 
   /* Filtros Status/Tipo como seletores lado a lado com menu ancorado
@@ -670,10 +683,6 @@
     }
     var opts = [{ id: 'todos', label: 'Todos os tipos' }];
     L.TYPE_ORDER.forEach(function (t) {
-      /* Temporário sem justificada: a opção some (anotação antiga do
-         tipo mantém a opção, para continuar filtrável). */
-      if (t === 'justificada' && !settings().justEnabled &&
-          !state.notes.some(function (n) { return n.type === 'justificada'; })) return;
       opts.push({ id: t, label: L.TYPES[t].label });
     });
     return opts;
@@ -871,11 +880,17 @@
         (L.REASONS[n.reason] ? ' · ' + L.REASONS[n.reason] : '');
     }
     if (L.RANGE_TYPES[n.type]) {
-      if (n.endDate && n.endDate !== n.date) {
-        return L.formatRangeWeekday(n.date, n.endDate) +
-          ' · ' + L.noteDays(n) + ' dias';
+      var base = (n.endDate && n.endDate !== n.date)
+        ? L.formatRangeWeekday(n.date, n.endDate) +
+          ' · ' + L.noteDays(n) + ' dias'
+        : L.formatDateWeekday(n.date);
+      if (n.type === 'falta' && L.absenceKindLabel(n)) {
+        base += ' · ' + L.absenceKindLabel(n);
       }
-      return L.formatDateWeekday(n.date);
+      if (n.type === 'atestado' && L.atestadoPeriodOf(n) !== 'dia') {
+        base += ' · ' + L.atestadoPeriodLabel(n);
+      }
+      return base;
     }
     return L.formatDateWeekday(n.date) + ' · ' + n.startTime + ' às ' + n.endTime +
       (L.crossesMidnight(n.startTime, n.endTime) ? ' (vira a noite)' : '') +
@@ -885,7 +900,9 @@
   function openNoteDetail(note) {
     var period = L.periodForDate(note.date, settings().closingDay);
     openModal('Detalhe da anotação',
-      '<div class="detail-title">' + esc(L.TYPES[note.type].label) +
+      '<div class="detail-title">' + esc(note.type === 'falta'
+        ? 'Falta — ' + L.absenceKindLabel(note)
+        : L.TYPES[note.type].label) +
       '<span class="pill ' + (note.resolved ? 'resolved' : 'pending') + '">' +
       (note.resolved ? 'Resolvida' : 'Pendente') + '</span></div>' +
       '<div class="detail-line">' + esc(noteDetail(note)) + '</div>' +
@@ -894,6 +911,10 @@
       (L.REASONS[note.reason]
         ? '<div class="detail-kv"><span class="k">Motivo</span>' +
           '<span class="v">' + esc(L.REASONS[note.reason]) + '</span></div>'
+        : '') +
+      (note.type === 'atestado'
+        ? '<div class="detail-kv"><span class="k">Período</span>' +
+          '<span class="v">' + esc(L.atestadoPeriodLabel(note)) + '</span></div>'
         : '') +
       '<div class="detail-kv"><span class="k">Observação</span>' +
       '<span class="v">' + esc(note.note || 'Sem observação.') + '</span></div>' +
@@ -978,9 +999,14 @@
 
   /* ---------------- formulário de anotação ---------------- */
   function availableTypes(editingNote) {
-    return L.TYPE_ORDER.filter(function (t) {
-      if (t === 'justificada' && !settings().justEnabled) {
-        return editingNote && editingNote.type === 'justificada';
+    return L.TYPE_ORDER.slice();
+  }
+  /* Subtipos de falta do formulário: temporário sem justificada
+     (editar uma justificada antiga mantém a opção). */
+  function availableAbsenceKinds(editingNote) {
+    return L.ABSENCE_KIND_ORDER.filter(function (k) {
+      if (k === 'justificada' && !settings().justEnabled) {
+        return editingNote && L.absenceKindOf(editingNote) === 'justificada';
       }
       return true;
     });
@@ -988,7 +1014,8 @@
 
   var TYPE_DESCRIPTIONS = {
     digital: 'Esquecimento, trabalho externo, falta de energia…',
-    atestado: 'Um ou vários dias',
+    atestado: 'Dia inteiro, período ou faixa de horário',
+    falta: 'Abonada, justificada, folga, licença ou outra',
     hora_extra: 'Início e fim — registre o que já foi feito',
     hora_compensada: 'Início e fim — folga feita ou planejada'
   };
@@ -1031,10 +1058,14 @@
       id: null, type: presetType || 'digital',
       date: L.defaultDateForPeriod(period, todayISO()),
       endDate: '', time: '', moment: 'entrada', reason: '',
+      absenceKind: 'abonada', absenceReason: '', atestadoPeriod: 'dia',
       startTime: '', endTime: '', note: '', resolved: false
     };
     if (!draft.endDate) draft.endDate = draft.date;
     if (!draft.reason) draft.reason = '';
+    if (!draft.absenceKind) draft.absenceKind = 'abonada';
+    if (!draft.absenceReason) draft.absenceReason = '';
+    if (!draft.atestadoPeriod) draft.atestadoPeriod = 'dia';
     /* Um dia por padrão: intervalo só quando "Vários dias" está ligado.
        Editar anotação de vários dias já abre com o controle ligado. */
     draft.multiDay = !!(existing && draft.endDate && draft.endDate > draft.date);
@@ -1076,6 +1107,9 @@
         type: draft.type, date: draft.date, endDate: draft.endDate,
         multiDay: !!draft.multiDay, time: draft.time, moment: draft.moment,
         reason: draft.reason || '',
+        absenceKind: draft.absenceKind || '',
+        absenceReason: draft.absenceReason || '',
+        atestadoPeriod: draft.atestadoPeriod || '',
         startTime: draft.startTime, endTime: draft.endTime, note: draft.note
       });
     }
@@ -1158,7 +1192,35 @@
             }), draft.reason) +
           '<div class="hint">Toque de novo no motivo para desmarcar.</div>';
       } else if (L.RANGE_TYPES[draft.type]) {
-        html = (draft.multiDay
+        var head = '';
+        if (draft.type === 'falta') {
+          head = choiceChipsHTML('f-absence-kind', 'Tipo da falta',
+            availableAbsenceKinds(existing).map(function (k) {
+              return { value: k, label: L.ABSENCE_KINDS[k] };
+            }), draft.absenceKind) +
+            (draft.absenceKind === 'outra'
+              ? '<div class="field"><label for="f-absence-reason">' +
+                'Qual é o tipo dessa falta?</label>' +
+                '<input id="f-absence-reason" type="text" maxlength="120" ' +
+                'placeholder="Ex.: injustificada, doação de sangue…" ' +
+                'aria-describedby="err-f-absence-reason">' +
+                '<div class="field-error" id="err-f-absence-reason" hidden></div></div>'
+              : '');
+        } else if (draft.type === 'atestado') {
+          head = choiceChipsHTML('f-atestado-period', 'Período',
+            L.ATESTADO_PERIOD_ORDER.map(function (k) {
+              return { value: k, label: L.ATESTADO_PERIODS[k] };
+            }), draft.atestadoPeriod) +
+            (draft.atestadoPeriod === 'faixa'
+              ? '<div class="field-row">' +
+                fieldHTML('f-start', 'Início', 'time') +
+                fieldHTML('f-end', 'Fim', 'time') + '</div>' +
+                '<div class="hint">Fim menor que o início conta como ' +
+                'virada de noite (atestado noturno).</div>' +
+                '<div class="total-preview" id="f-total" aria-live="polite"></div>'
+              : '');
+        }
+        html = head + (draft.multiDay
           ? '<div class="field-row">' +
             fieldHTML('f-date', 'De', 'date') +
             fieldHTML('f-enddate', 'Até', 'date') + '</div>'
@@ -1184,6 +1246,12 @@
       if ($('f-date')) $('f-date').value = draft.date || '';
       if ($('f-enddate')) $('f-enddate').value = draft.endDate || draft.date || '';
       if ($('f-time')) $('f-time').value = draft.time || '';
+      if ($('f-absence-reason')) {
+        $('f-absence-reason').value = draft.absenceReason || '';
+        $('f-absence-reason').addEventListener('input', function () {
+          clearError('f-absence-reason');
+        });
+      }
       if ($('f-start')) $('f-start').value = draft.startTime || '';
       if ($('f-end')) $('f-end').value = draft.endTime || '';
       ['f-date', 'f-enddate', 'f-start', 'f-end', 'f-time'].forEach(function (id) {
@@ -1196,6 +1264,12 @@
             if (el.dataset.choice === 'f-moment') {
               draft.moment = el.dataset.value;
               clearError('f-moment');
+            } else if (el.dataset.choice === 'f-absence-kind') {
+              draft.absenceKind = el.dataset.value;
+              clearError('f-absence-kind');
+            } else if (el.dataset.choice === 'f-atestado-period') {
+              draft.atestadoPeriod = el.dataset.value;
+              clearError('f-atestado-period');
             } else {
               /* Motivo é opcional: tocar no escolhido desmarca. */
               draft.reason = draft.reason === el.dataset.value ? '' : el.dataset.value;
@@ -1271,11 +1345,11 @@
         var year = L.isValidISO(draft.date)
           ? L.periodForDate(draft.date, s.closingDay).year
           : period.year;
-        if (draft.type === 'abonada' && s.abonadaMode === 'anual') {
+        if (L.absenceKindOf(draft) === 'abonada' && s.abonadaMode === 'anual') {
           var balA = L.quotaBalance(state.notes, s, 'abonada', year, s.closingDay);
           balance.textContent = 'Saldo de ' + year + ': restam ' +
             balA.remaining + ' de ' + balA.quota + ' abonadas.';
-        } else if (draft.type === 'abonada') {
+        } else if (L.absenceKindOf(draft) === 'abonada') {
           var st = L.abonadaIntervalStatus(state.notes, s, todayISO(),
             existing ? existing.id : null);
           balance.textContent = st.needsConfig
@@ -1283,11 +1357,13 @@
             : st.available
               ? 'Abonada disponível desde ' + L.formatDateBR(st.nextRight) + '.'
               : 'Próxima abonada a partir de ' + L.formatDateBR(st.nextRight) + '.';
-        } else if (draft.type === 'justificada') {
+        } else if (L.absenceKindOf(draft) === 'justificada') {
           var balJ = L.quotaBalance(state.notes, s, 'justificada', year, s.closingDay);
           balance.textContent = 'Saldo de ' + year + ': restam ' +
             balJ.remaining + ' de ' + balJ.quota +
             ' faltas justificadas. Disponível para efetivos.';
+        } else if (draft.type === 'falta') {
+          balance.textContent = 'Sem cota: é só registro no seu caderno.';
         } else if (draft.type === 'atestado') {
           balance.textContent = 'Não pedimos diagnóstico nem CID.';
         } else {
@@ -1299,10 +1375,10 @@
       var warnBox = $('f-warnings');
       var warnings = [];
       if (warnBox) {
-        if (L.isValidISO(draft.date) &&
-            (draft.type === 'abonada' || draft.type === 'justificada')) {
+        if (L.isValidISO(draft.date) && draft.type === 'falta') {
           warnings = L.noteWarnings(state.notes, settings(), {
             id: existing ? existing.id : null, type: draft.type,
+            absenceKind: draft.absenceKind,
             date: draft.date,
             endDate: L.RANGE_TYPES[draft.type] ? draft.endDate : draft.date
           });
@@ -1327,12 +1403,18 @@
       if ($('f-time')) draft.time = $('f-time').value;
       if ($('f-start')) draft.startTime = $('f-start').value;
       if ($('f-end')) draft.endTime = $('f-end').value;
+      if ($('f-absence-reason')) {
+        draft.absenceReason = $('f-absence-reason').value.trim();
+      }
       if ($('f-note')) draft.note = $('f-note').value.trim();
     }
     draft._read = readFields;
     draft._showErrors = function (errors) {
       var map = { date: 'f-date', endDate: 'f-enddate', time: 'f-time',
                   moment: 'f-moment', reason: 'f-reason',
+                  absenceKind: 'f-absence-kind',
+                  absenceReason: 'f-absence-reason',
+                  atestadoPeriod: 'f-atestado-period',
                   startTime: 'f-start', endTime: 'f-end' };
       var first = null;
       Object.keys(errors).forEach(function (key) {
@@ -1365,7 +1447,21 @@
       time: draft.type === 'digital' ? draft.time : '',
       moment: draft.type === 'digital' ? draft.moment : '',
       reason: draft.type === 'digital' ? (draft.reason || '') : '',
-      startTime: draft.startTime || '', endTime: draft.endTime || '',
+      absenceKind: draft.type === 'falta' ? draft.absenceKind : '',
+      absenceReason: draft.type === 'falta' && draft.absenceKind === 'outra'
+        ? (draft.absenceReason || '') : '',
+      atestadoPeriod: draft.type === 'atestado'
+        ? (draft.atestadoPeriod || 'dia') : '',
+      startTime: (draft.type === 'hora_extra' ||
+                  draft.type === 'hora_compensada' ||
+                  (draft.type === 'atestado' &&
+                   draft.atestadoPeriod === 'faixa'))
+        ? (draft.startTime || '') : '',
+      endTime: (draft.type === 'hora_extra' ||
+                draft.type === 'hora_compensada' ||
+                (draft.type === 'atestado' &&
+                 draft.atestadoPeriod === 'faixa'))
+        ? (draft.endTime || '') : '',
       note: draft.note || '',
       resolved: existing ? !!existing.resolved : false,
       createdAt: existing ? existing.createdAt : Date.now()

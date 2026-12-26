@@ -1,15 +1,16 @@
 # Anotações do Ponto
 
 App **offline** (Android e iOS) para anotar as ocorrências do ponto
-eletrônico — registro de digital, atestado, abonada, falta justificada,
-hora extra e hora compensada — organizado pela **vigência de fechamento
+eletrônico — registro de digital, atestado, faltas (abonada,
+justificada, folga aniversário, licença ou outra), hora extra e
+hora compensada — organizado pela **vigência de fechamento
 do ponto**, com as folhas de requerimento (PDFs em branco) embutidas para
 abrir, compartilhar, salvar ou imprimir de onde estiver.
 
-Navegação inferior fixa (**Início · Anotações · + · Saldos ·
+Navegação inferior fixa (**Início · Anotações · + · Faltas ·
 Ajustes**): o Início mostra a vigência com progresso até o fechamento, a
-pendência em destaque, os saldos e o resumo da vigência; Saldos detalha
-cotas/intervalo; o botão redondo "+" abre a escolha de tipo. Fonte **Manrope**
+pendência em destaque, os saldos e o resumo da vigência; Faltas compila
+todas as faltas e o atestado, com cotas/intervalo; o botão redondo "+" abre a escolha de tipo. Fonte **Manrope**
 variável embutida offline (`shared/www/fonts/`, licença OFL junto).
 
 - **100% offline, zero permissões**: nem INTERNET o app pede. Os dados
@@ -23,7 +24,7 @@ variável embutida offline (`shared/www/fonts/`, licença OFL junto).
   guarda antes uma cópia dedicada do estado atual, restaurável em
   Ajustes → Backup e nunca sobrescrita pelos salvamentos do dia a dia. A data
   do último backup fica só no aparelho, fora do arquivo exportado.
-- Versão atual: **0.4.1** (Android versionCode 25 / iOS build 25),
+- Versão atual: **0.5.0** (Android versionCode 26 / iOS build 26),
   package/bundle `click.oliveira.anotacoesponto`. O major é 0
   enquanto as funcionalidades básicas estão em desenvolvimento;
   vira 1.0.0 quando estabilizarem. O versionCode/build sempre

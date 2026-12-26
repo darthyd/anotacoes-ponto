@@ -71,8 +71,7 @@
   --toast-text: #ffffff;
   --type-digital: #9a4300;
   --type-atestado: #17618f;
-  --type-abonada: #176b34;
-  --type-justificada: #6e3487;
+  --type-falta: #176b34;
   --type-hora_extra: #9c2b1f;
   --type-hora_compensada: #0a6050;
   --type-resumo: #0b6f68;
@@ -122,8 +121,7 @@
   --shadow-lg: 0 10px 30px rgba(0, 0, 0, .5);
   --type-digital: #ff9a4a;
   --type-atestado: #82c8f5;
-  --type-abonada: #72e39a;
-  --type-justificada: #d6a8ee;
+  --type-falta: #72e39a;
   --type-hora_extra: #ffad9f;
   --type-hora_compensada: #62e0c8;
   --type-resumo: #3fd0c4;
@@ -200,8 +198,7 @@
   --shadow-lg: 0 18px 44px rgba(31, 78, 102, .28), inset 0 1px 0 rgba(255, 255, 255, .85);
   --type-digital: #9c4a06;
   --type-atestado: #17618f;
-  --type-abonada: #176b34;
-  --type-justificada: #6e3487;
+  --type-falta: #176b34;
   --type-hora_extra: #9c2b1f;
   --type-hora_compensada: #0a6050;
   --type-resumo: #0a5a70;
@@ -270,8 +267,7 @@
   --shadow-lg: 0 20px 48px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .32);
   --type-digital: #f5b073;
   --type-atestado: #82c8f2;
-  --type-abonada: #72e29b;
-  --type-justificada: #d3abec;
+  --type-falta: #72e29b;
   --type-hora_extra: #ffb0a3;
   --type-hora_compensada: #63dec4;
   --type-resumo: #7fd4e8;
@@ -321,8 +317,7 @@
   --shadow-lg: 0 10px 30px rgba(0, 0, 0, .8);
   --type-digital: #f0a35e;
   --type-atestado: #6db9e8;
-  --type-abonada: #5fd68a;
-  --type-justificada: #c79ae0;
+  --type-falta: #5fd68a;
   --type-hora_extra: #ff9d8f;
   --type-hora_compensada: #4fd1b5;
   --type-resumo: #3fd0c4;
@@ -375,8 +370,7 @@
   --shadow-lg: 0 0 0 2px #000000;
   --type-digital: #8a3d00;
   --type-atestado: #004d80;
-  --type-abonada: #00591f;
-  --type-justificada: #5b1a86;
+  --type-falta: #00591f;
   --type-hora_extra: #b3001b;
   --type-hora_compensada: #00594c;
   --type-resumo: #0033cc;
@@ -432,8 +426,7 @@
      identidade do pacote e não recolore, como nos outros temas. */
   --type-digital: #ffffff;
   --type-atestado: #e8e8e8;
-  --type-abonada: #cfcfcf;
-  --type-justificada: #bdbdbd;
+  --type-falta: #cfcfcf;
   --type-hora_extra: #f5f5f5;
   --type-hora_compensada: #d6d6d6;
   --type-resumo: #ffffff;

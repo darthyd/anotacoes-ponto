@@ -371,9 +371,10 @@ test('futuro bloqueado em digital e hora extra; planejamento aceita', () => {
   assert.ok(L.validateNote({ type: 'digital', date: '2026-12-27', time: '07:00', moment: 'entrada' }, hoje).date);
   assert.ok(L.validateNote({ type: 'hora_extra', date: '2026-12-27', startTime: '18:00', endTime: '20:00' }, hoje).date);
   assert.deepStrictEqual(L.validateNote({ type: 'digital', date: hoje, time: '07:00', moment: 'entrada' }, hoje), {});
-  ['atestado', 'abonada', 'justificada'].forEach(t => {
+  ['atestado', 'falta'].forEach(t => {
     assert.deepStrictEqual(
-      L.validateNote({ type: t, date: '2027-01-10', endDate: '2027-01-10' }, hoje), {}, t);
+      L.validateNote({ type: t, date: '2027-01-10', endDate: '2027-01-10',
+        absenceKind: 'abonada' }, hoje), {}, t);
   });
   assert.deepStrictEqual(L.validateNote(
     { type: 'hora_compensada', date: '2027-01-10', startTime: '08:00', endTime: '12:00' }, hoje), {});
@@ -410,9 +411,12 @@ test('importação: backup v2.2.x válido importa igual (reason entra vazio)', (
   const raw = backupV210();
   const r = L.validateBackup(JSON.parse(JSON.stringify(raw)));
   assert.strictEqual(r.ok, true);
-  /* v2.3.0: o motivo opcional migra para '' nas anotações antigas. */
-  assert.deepStrictEqual(r.state.notes,
-    raw.notes.map(n => Object.assign({ reason: '' }, n)));
+  /* v2.3.0: motivo migra para ''. v0.5.0: abonada antiga migra para
+     Falta com subtipo abonada; campos novos entram vazios/dia. */
+  assert.strictEqual(r.state.notes[0].reason, '');
+  assert.strictEqual(r.state.notes[1].type, 'falta');
+  assert.strictEqual(r.state.notes[1].absenceKind, 'abonada');
+  assert.strictEqual(r.state.notes[1].note, 'planejada');
   assert.deepStrictEqual(r.state.settings, raw.settings);
 });
 test('importação: digital futura antiga é aceita (sem regra nova de cadastro)', () => {
@@ -747,36 +751,128 @@ test('v0.4.0: vigenciaSummary — priorização e valores por tipo', () => {
   const s = L.defaultSettings();
   const period = L.periodByKey('2027-01', s.closingDay);
   const notes = [
-    { type: 'justificada', date: '2026-12-26', endDate: '2026-12-26', resolved: false },
+    { type: 'falta', absenceKind: 'justificada', date: '2026-12-26', endDate: '2026-12-26', resolved: false },
     { type: 'digital', date: '2026-12-23', resolved: false },
     { type: 'digital', date: '2026-12-22', resolved: true },
     { type: 'hora_extra', date: '2026-12-20', startTime: '17:00', endTime: '18:30', resolved: true },
     { type: 'atestado', date: '2026-12-21', endDate: '2026-12-22', resolved: true },
-    { type: 'abonada', date: '2026-11-20', endDate: '2026-11-20', resolved: false }
+    { type: 'falta', absenceKind: 'abonada', date: '2026-11-20', endDate: '2026-11-20', resolved: false }
   ];
   const rows = L.vigenciaSummary(notes, period, s);
   assert.deepStrictEqual(rows.map(r => r.type),
-    ['digital', 'justificada', 'atestado', 'hora_extra', 'abonada', 'hora_compensada']);
+    ['digital', 'falta', 'atestado', 'hora_extra', 'hora_compensada']);
   const by = {}; rows.forEach(r => { by[r.type] = r; });
   assert.strictEqual(by.digital.pending, 1);
   assert.strictEqual(by.digital.value, '2 registros');
-  assert.strictEqual(by.justificada.value, '1 dia');
+  assert.strictEqual(by.falta.value, '1 dia');
   assert.strictEqual(by.atestado.value, '2 dias');
   assert.strictEqual(by.hora_extra.value, '1h30');
-  assert.strictEqual(by.abonada.priority, 2);
   assert.strictEqual(by.hora_compensada.value, '0 min');
 });
-test('v0.4.0: vigenciaSummary — temporário sem justificada; antiga com ocorrência aparece', () => {
+test('v0.5.0: faltasSummary — temporário sem justificada; antiga com ocorrência aparece', () => {
   const s = L.defaultSettings();
   s.profile = 'temporario'; s.justEnabled = false; s.abonadaMode = 'intervalo';
   const period = L.periodByKey('2027-01', s.closingDay);
-  const vazia = L.vigenciaSummary([], period, s);
-  assert.ok(!vazia.some(r => r.type === 'justificada'));
+  const vazia = L.faltasSummary([], period, s);
+  assert.ok(!vazia.some(r => r.kind === 'justificada'));
+  assert.ok(vazia.some(r => r.kind === 'abonada'));
+  assert.ok(vazia.some(r => r.kind === 'atestado'));
   assert.ok(vazia.every(r => r.priority === 2 && r.count === 0));
-  const antiga = L.vigenciaSummary(
+  const antiga = L.faltasSummary(
     [{ type: 'justificada', date: '2026-12-26', endDate: '2026-12-26', resolved: true }],
     period, s);
-  assert.ok(antiga.some(r => r.type === 'justificada' && r.count === 1));
+  assert.ok(antiga.some(r => r.kind === 'justificada' && r.count === 1));
+});
+
+
+
+/* ---------- v0.5.0: remodelagem de faltas ---------- */
+test('v0.5.0: migração — abonada/justificada antigas viram Falta com subtipo e contam na cota', () => {
+  const st = L.sanitizeState({ settings: L.defaultSettings(), notes: [
+    { id: 'a', type: 'abonada', date: '2026-12-21', endDate: '2026-12-21' },
+    { id: 'j', type: 'justificada', date: '2026-12-22', endDate: '2026-12-23' },
+    { id: 't', type: 'atestado', date: '2026-12-24', endDate: '2026-12-24' }
+  ] });
+  assert.strictEqual(st.notes[0].type, 'falta');
+  assert.strictEqual(st.notes[0].absenceKind, 'abonada');
+  assert.strictEqual(st.notes[1].absenceKind, 'justificada');
+  assert.strictEqual(st.notes[2].atestadoPeriod, 'dia');
+  assert.strictEqual(L.quotaUsage(st.notes, st.settings, 'abonada', 2027, 17).recorded, 1);
+  assert.strictEqual(L.quotaUsage(st.notes, st.settings, 'justificada', 2027, 17).recorded, 2);
+});
+test('v0.5.0: falta outra exige motivo; folga/licença sem cota nem aviso', () => {
+  const hoje = '2026-12-26';
+  assert.ok(L.validateNote({ type: 'falta', absenceKind: 'outra',
+    date: '2027-01-10', endDate: '2027-01-10' }, hoje).absenceReason);
+  assert.deepStrictEqual(L.validateNote({ type: 'falta', absenceKind: 'outra',
+    absenceReason: 'injustificada', date: '2027-01-10',
+    endDate: '2027-01-10' }, hoje), {});
+  assert.ok(L.validateNote({ type: 'falta', date: '2027-01-10',
+    endDate: '2027-01-10' }, hoje).absenceKind);
+  const s = L.defaultSettings();
+  ['folga_aniversario', 'licenca', 'outra'].forEach(k => {
+    assert.deepStrictEqual(L.noteWarnings([], s,
+      { type: 'falta', absenceKind: k, date: '2027-01-10',
+        endDate: '2027-01-12' }), [], k);
+  });
+});
+test('v0.5.0: atestado com período e faixa (igual erro, menor vira a noite)', () => {
+  const hoje = '2026-12-26';
+  assert.deepStrictEqual(L.validateNote({ type: 'atestado',
+    atestadoPeriod: 'manha', date: '2027-01-10', endDate: '2027-01-10' },
+    hoje), {});
+  assert.ok(L.validateNote({ type: 'atestado', atestadoPeriod: 'faixa',
+    date: '2027-01-10', endDate: '2027-01-10',
+    startTime: '08:00', endTime: '08:00' }, hoje).endTime);
+  assert.deepStrictEqual(L.validateNote({ type: 'atestado',
+    atestadoPeriod: 'faixa', date: '2027-01-10', endDate: '2027-01-10',
+    startTime: '22:00', endTime: '02:00' }, hoje), {});
+  assert.strictEqual(L.atestadoPeriodLabel({ atestadoPeriod: 'faixa',
+    startTime: '22:00', endTime: '02:00' }), '22:00 às 02:00 (vira a noite)');
+  assert.strictEqual(L.atestadoPeriodLabel({}), 'Dia inteiro');
+});
+test('v0.5.0: importação valida subtipo/período nomeando a anotação; antigo importa', () => {
+  const base = { app: 'anotacoes-do-ponto', version: 2,
+    settings: L.defaultSettings(), notes: [] };
+  const ruim = JSON.parse(JSON.stringify(base));
+  ruim.notes = [{ id: 'x', type: 'falta', absenceKind: 'injustificada',
+    date: '2027-01-10', endDate: '2027-01-10' }];
+  const r1 = L.validateBackup(ruim);
+  assert.strictEqual(r1.ok, false);
+  assert.ok(r1.error.includes('anotação 1'), r1.error);
+  const ruim2 = JSON.parse(JSON.stringify(base));
+  ruim2.notes = [{ id: 'y', type: 'atestado', atestadoPeriod: 'madrugada',
+    date: '2027-01-10', endDate: '2027-01-10' }];
+  assert.strictEqual(L.validateBackup(ruim2).ok, false);
+  const bom = JSON.parse(JSON.stringify(base));
+  bom.notes = [
+    { id: 'a', type: 'falta', absenceKind: 'outra',
+      absenceReason: 'injustificada', date: '2027-01-10',
+      endDate: '2027-01-10' },
+    { id: 'b', type: 'atestado', atestadoPeriod: 'tarde',
+      date: '2027-01-11', endDate: '2027-01-11' },
+    { id: 'c', type: 'abonada', date: '2027-01-12', endDate: '2027-01-12' }
+  ];
+  const r3 = L.validateBackup(bom);
+  assert.strictEqual(r3.ok, true, r3.error);
+  assert.strictEqual(r3.state.notes[2].absenceKind, 'abonada');
+});
+test('v0.5.0: disponibilidade da folha Faltas e busca por subtipo/motivo', () => {
+  const s = L.defaultSettings();
+  const desc = L.typeAvailabilityDescription('falta', [], s, '2026-12-26');
+  assert.ok(desc.includes('Abonada:'), desc);
+  assert.ok(desc.includes('Justificada:'), desc);
+  const temp = L.applyPreset(s, 'temporario');
+  const descT = L.typeAvailabilityDescription('falta', [], temp, '2026-12-26');
+  assert.ok(!descT.includes('Justificada'), descT);
+  const notes = [
+    { type: 'falta', absenceKind: 'outra', absenceReason: 'injustificada',
+      date: '2027-01-10', note: '' },
+    { type: 'falta', absenceKind: 'licenca', date: '2027-01-11', note: '' }
+  ];
+  assert.strictEqual(L.searchNotes(notes, 'injustificada').length, 1);
+  assert.strictEqual(L.searchNotes(notes, 'licenca').length, 1);
+  assert.strictEqual(L.searchNotes(notes, 'faltas').length, 2);
 });
 
 

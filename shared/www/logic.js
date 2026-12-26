@@ -6,15 +6,66 @@
 
   /* icon: nome do desenho SVG (app.js) — o tipo nunca se distingue só
      pela cor (daltonismo, temas preto-e-branco). */
+  /* v0.5.0: abonada e justificada deixaram de ser tipos de entrada e
+     viraram subtipos da entrada "Faltas" (absenceKind). Anotações
+     antigas type=abonada/justificada migram na leitura (sanitizeNote)
+     para type=falta com o subtipo certo; as funções de cota aceitam
+     os dois formatos. Atestado continua tipo próprio. */
   var TYPES = {
     digital:         { label: 'Registro de Digital', color: '#ff9a4a', icon: 'digital' },
     atestado:        { label: 'Atestado',            color: '#2980b9', icon: 'atestado' },
-    abonada:         { label: 'Abonada',             color: '#27ae60', icon: 'abonada' },
-    justificada:     { label: 'Falta justificada',   color: '#8e44ad', icon: 'justificada' },
+    falta:           { label: 'Faltas',              color: '#27ae60', icon: 'falta' },
     hora_extra:      { label: 'Hora extra',          color: '#c0392b', icon: 'hora_extra' },
     hora_compensada: { label: 'Hora compensada',     color: '#16a085', icon: 'hora_compensada' }
   };
-  var TYPE_ORDER = ['digital', 'atestado', 'abonada', 'justificada', 'hora_extra', 'hora_compensada'];
+  var TYPE_ORDER = ['digital', 'atestado', 'falta', 'hora_extra', 'hora_compensada'];
+  /* Subtipos de falta. Injustificada NÃO é opção fixa: quem quiser
+     controlar lança "outra" e escreve o motivo (absenceReason).
+     Folga aniversário, licença e outra são só registro, sem cota. */
+  var ABSENCE_KINDS = {
+    abonada: 'Abonada',
+    justificada: 'Justificada',
+    folga_aniversario: 'Folga aniversário',
+    licenca: 'Licença',
+    outra: 'Outra'
+  };
+  var ABSENCE_KIND_ORDER = ['abonada', 'justificada', 'folga_aniversario',
+                            'licenca', 'outra'];
+  /* Período do atestado (v0.5.0): dia inteiro (padrão e migração dos
+     antigos), manhã/tarde/noite ou faixa de horário (startTime/endTime;
+     fim menor que o início = virada de noite, como nas horas). */
+  var ATESTADO_PERIODS = {
+    dia: 'Dia inteiro', manha: 'Manhã', tarde: 'Tarde', noite: 'Noite',
+    faixa: 'Faixa de horário'
+  };
+  var ATESTADO_PERIOD_ORDER = ['dia', 'manha', 'tarde', 'noite', 'faixa'];
+  /* Subtipo de uma anotação, aceitando o formato antigo. */
+  function absenceKindOf(note) {
+    if (!note) return '';
+    if (note.type === 'abonada' || note.type === 'justificada') return note.type;
+    if (note.type === 'falta' && ABSENCE_KINDS[note.absenceKind]) {
+      return note.absenceKind;
+    }
+    return '';
+  }
+  function absenceKindLabel(note) {
+    var kind = absenceKindOf(note);
+    if (!kind) return '';
+    if (kind === 'outra' && note.absenceReason) return note.absenceReason;
+    return ABSENCE_KINDS[kind];
+  }
+  function atestadoPeriodOf(note) {
+    return note && ATESTADO_PERIODS[note.atestadoPeriod]
+      ? note.atestadoPeriod : 'dia';
+  }
+  function atestadoPeriodLabel(note) {
+    var period = atestadoPeriodOf(note);
+    if (period === 'faixa' && note.startTime && note.endTime) {
+      return note.startTime + ' às ' + note.endTime +
+        (crossesMidnight(note.startTime, note.endTime) ? ' (vira a noite)' : '');
+    }
+    return ATESTADO_PERIODS[period];
+  }
   var MOMENTS = {
     entrada: 'Entrada',
     saida_almoco: 'Saída para o almoço',
@@ -32,13 +83,13 @@
   var REASON_ORDER = ['esquecimento', 'trabalho_externo', 'falta_energia', 'outro'];
   var MONTHS = ['janeiro','fevereiro','março','abril','maio','junho','julho',
                 'agosto','setembro','outubro','novembro','dezembro'];
-  var RANGE_TYPES = { atestado: true, abonada: true, justificada: true };
+  var RANGE_TYPES = { atestado: true, falta: true };
 
   /* Versão do app (seção Sobre dos Ajustes). Bump de versão atualiza
      junto: manifesto Android, build.sh, projeto iOS e estas constantes
      (ver AGENTS.md) — o teste de temas confere que não divergem. */
-  var APP_VERSION = '0.4.1';
-  var APP_VERSION_CODE = 25;
+  var APP_VERSION = '0.5.0';
+  var APP_VERSION_CODE = 26;
 
   /* Contato do desenvolvedor (seção Sobre). O mailto é a única
      navegação externa permitida: Android e iOS interceptam só este
@@ -203,7 +254,8 @@
     var rows = [];
     TYPE_ORDER.forEach(function (type, idx) {
       var items = inPeriod.filter(function (n) { return n.type === type; });
-      if (type === 'justificada' && !settings.justEnabled && !items.length) return;
+      /* Temporário: a linha Faltas continua (abonada e demais subtipos
+         existem); só o subtipo justificada some das telas. */
       var pending = items.filter(function (n) { return !n.resolved; }).length;
       var days = items.reduce(function (sum, n) { return sum + noteDays(n); }, 0);
       var minutes = items.reduce(function (sum, n) {
@@ -232,6 +284,49 @@
     return rows;
   }
 
+  /* Compilado da aba Faltas (v0.5.0): uma linha por subtipo de falta
+     + atestado, na vigência, com a mesma priorização do "Nesta
+     vigência" (pendência > ocorrência > zerado). Temporário sem
+     justificada, salvo anotação antiga com ocorrência. */
+  function faltasSummary(notes, period, settings) {
+    var inPeriod = notesInPeriod(notes, period, settings.closingDay);
+    var rows = [];
+    ABSENCE_KIND_ORDER.forEach(function (kind, idx) {
+      var items = inPeriod.filter(function (n) {
+        return absenceKindOf(n) === kind;
+      });
+      if (kind === 'justificada' && !settings.justEnabled && !items.length) {
+        return;
+      }
+      var pending = items.filter(function (n) { return !n.resolved; }).length;
+      var days = items.reduce(function (sum, n) { return sum + noteDays(n); }, 0);
+      rows.push({
+        kind: kind, label: ABSENCE_KINDS[kind], count: items.length,
+        pending: pending, days: days,
+        value: plural(days, 'dia', 'dias'),
+        priority: pending > 0 ? 0 : items.length > 0 ? 1 : 2, order: idx
+      });
+    });
+    var atestados = inPeriod.filter(function (n) { return n.type === 'atestado'; });
+    var atPending = atestados.filter(function (n) { return !n.resolved; }).length;
+    var atDays = atestados.reduce(function (sum, n) {
+      return sum + noteDays(n);
+    }, 0);
+    rows.push({
+      kind: 'atestado', label: 'Atestado', count: atestados.length,
+      pending: atPending, days: atDays,
+      value: plural(atDays, 'dia', 'dias'),
+      priority: atPending > 0 ? 0 : atestados.length > 0 ? 1 : 2,
+      order: ABSENCE_KIND_ORDER.length
+    });
+    rows.sort(function (a, b) {
+      if (a.priority !== b.priority) return a.priority - b.priority;
+      if (a.pending !== b.pending) return b.pending - a.pending;
+      return a.order - b.order;
+    });
+    return rows;
+  }
+
   function defaultDateForPeriod(period, todayISO) {
     if (todayISO < period.start) return period.start;
     if (todayISO > period.end) return period.end;
@@ -239,7 +334,8 @@
   }
 
   function noteDays(note) {
-    if (RANGE_TYPES[note.type] && note.endDate && note.endDate >= note.date) {
+    if ((RANGE_TYPES[note.type] || absenceKindOf(note)) &&
+        note.endDate && note.endDate >= note.date) {
       return diffDays(note.date, note.endDate) + 1;
     }
     return 1;
@@ -273,7 +369,7 @@
   function quotaUsage(notes, settings, kind, year, closingDay, excludeId) {
     var recorded = 0;
     notes.forEach(function (n) {
-      if (n.type !== kind || n.id === excludeId) return;
+      if (absenceKindOf(n) !== kind || n.id === excludeId) return;
       if (periodForDate(n.date, closingDay).year === year) recorded += noteDays(n);
     });
     var baseline = baselineFor(settings, kind, year);
@@ -283,7 +379,7 @@
   function latestAbonadaDate(notes, excludeId) {
     var latest = null;
     notes.forEach(function (n) {
-      if (n.type !== 'abonada' || n.id === excludeId) return;
+      if (absenceKindOf(n) !== 'abonada' || n.id === excludeId) return;
       var d = (n.endDate && n.endDate > n.date) ? n.endDate : n.date;
       if (!latest || d > latest) latest = d;
     });
@@ -389,6 +485,12 @@
         ? formatDateBR(n.date) + ' a ' + formatDateBR(n.endDate) +
           ' (' + noteDays(n) + (noteDays(n) > 1 ? ' dias' : ' dia') + ')'
         : formatDateBR(n.date);
+      if (n.type === 'falta' && absenceKindLabel(n)) {
+        base += ' — ' + absenceKindLabel(n).toLowerCase();
+      }
+      if (n.type === 'atestado' && atestadoPeriodOf(n) !== 'dia') {
+        base += ' — ' + atestadoPeriodLabel(n).toLowerCase();
+      }
     } else {
       var min = hoursMinutes(n.startTime, n.endTime);
       base = formatDateBR(n.date) + ' — ' + n.startTime + ' às ' + n.endTime +
@@ -490,16 +592,27 @@
     return (remaining === 1 ? 'resta 1' : 'restam ' + remaining) +
       ' de ' + quota + ' em ' + year;
   }
-  function typeAvailabilityDescription(type, notes, settings, today) {
+  function typeAvailabilityDescription(type, notes, settings, today, kind) {
     var period = periodForDate(today, settings.closingDay);
-    if (type === 'justificada') {
+    /* Entrada Faltas na folha Nova: resume abonada (+ justificada do
+       efetivo); o detalhe por subtipo aparece no formulário. */
+    if (type === 'falta' && !kind) {
+      var ab = typeAvailabilityDescription('falta', notes, settings, today,
+        'abonada');
+      if (!settings.justEnabled) return ab;
+      var ju = typeAvailabilityDescription('falta', notes, settings, today,
+        'justificada');
+      return 'Abonada: ' + ab.charAt(0).toLowerCase() + ab.slice(1) +
+        ' · Justificada: ' + ju.charAt(0).toLowerCase() + ju.slice(1);
+    }
+    if (kind === 'justificada' || type === 'justificada') {
       var balJ = quotaBalance(notes, settings, 'justificada', period.year,
         settings.closingDay);
       if (balJ.remaining <= 0) return 'Sem saldo em ' + period.year;
       var txtJ = restamText(balJ.remaining, balJ.quota, period.year);
       return txtJ.charAt(0).toUpperCase() + txtJ.slice(1);
     }
-    if (type !== 'abonada') return null;
+    if (kind !== 'abonada' && type !== 'abonada') return null;
     if (settings.abonadaMode === 'intervalo') {
       var st = abonadaIntervalStatus(notes, settings, today);
       var cada = '1 a cada ' + plural(st.months, 'mês', 'meses');
@@ -512,7 +625,7 @@
       settings.closingDay);
     var max = Math.max(1, settings.abonadaMaxPerPeriod || 1);
     var inPeriod = notesInPeriod(notes, period, settings.closingDay)
-      .filter(function (n) { return n.type === 'abonada'; })
+      .filter(function (n) { return absenceKindOf(n) === 'abonada'; })
       .reduce(function (sum, n) { return sum + noteDays(n); }, 0);
     /* Efetivo: sempre as duas informações juntas — situação nesta
        vigência E saldo restante do ano, inclusive já tendo usado. */
@@ -704,7 +817,10 @@
   var TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
   function sanitizeNote(raw, seenIds) {
     if (!raw || typeof raw !== 'object') return null;
-    if (!TYPES[raw.type] || !isValidISO(raw.date)) return null;
+    var legacyKind = (raw.type === 'abonada' || raw.type === 'justificada')
+      ? raw.type : '';
+    var type = legacyKind ? 'falta' : raw.type;
+    if (!TYPES[type] || !isValidISO(raw.date)) return null;
     var id = typeof raw.id === 'string' && raw.id ? raw.id.slice(0, 64) : null;
     if (!id || seenIds[id]) {
       id = 'n' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -713,12 +829,22 @@
     var endDate = isValidISO(raw.endDate) && raw.endDate >= raw.date ? raw.endDate : raw.date;
     return {
       id: id,
-      type: raw.type,
+      type: type,
       date: raw.date,
-      endDate: RANGE_TYPES[raw.type] ? endDate : raw.date,
+      endDate: RANGE_TYPES[type] ? endDate : raw.date,
       time: TIME_RE.test(raw.time || '') ? raw.time : '',
       moment: MOMENTS[raw.moment] ? raw.moment : 'entrada',
-      reason: raw.type === 'digital' && REASONS[raw.reason] ? raw.reason : '',
+      reason: type === 'digital' && REASONS[raw.reason] ? raw.reason : '',
+      /* Migração v0.5.0: abonada/justificada antigas viram Falta com
+         subtipo; falta sem subtipo legível cai em "outra" (tolerante
+         no aparelho — a importação valida antes, estrita). */
+      absenceKind: type === 'falta'
+        ? (legacyKind || (ABSENCE_KINDS[raw.absenceKind]
+            ? raw.absenceKind : 'outra'))
+        : '',
+      absenceReason: type === 'falta' && typeof raw.absenceReason === 'string'
+        ? raw.absenceReason.slice(0, 120) : '',
+      atestadoPeriod: type === 'atestado' ? atestadoPeriodOf(raw) : '',
       startTime: TIME_RE.test(raw.startTime || '') ? raw.startTime : '',
       endTime: TIME_RE.test(raw.endTime || '') ? raw.endTime : '',
       note: typeof raw.note === 'string' ? raw.note.slice(0, 500) : '',
@@ -796,7 +922,13 @@
      tipo e data quando dá para ler — sem id técnico (ciclo 2, R2). */
   function noteRef(raw, index) {
     var details = [];
-    if (raw && TYPES[raw.type]) details.push(TYPES[raw.type].label);
+    if (raw && (raw.type === 'abonada' || raw.type === 'justificada')) {
+      details.push(ABSENCE_KINDS[raw.type]);
+    } else if (raw && TYPES[raw.type]) {
+      details.push(raw.type === 'falta' && ABSENCE_KINDS[raw.absenceKind]
+        ? 'Falta — ' + ABSENCE_KINDS[raw.absenceKind]
+        : TYPES[raw.type].label);
+    }
     if (raw && isValidISO(raw.date)) details.push(formatDateBR(raw.date));
     return 'anotação ' + (index + 1) +
       (details.length ? ' (' + details.join(', ') + ')' : '');
@@ -909,7 +1041,29 @@
      Sem regra de cadastro: data futura, cota e perfil não são conferidos. */
   function validateNoteStructure(raw, seenIds) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return 'formato não reconhecido';
-    if (!TYPES[raw.type]) return 'tipo desconhecido';
+    if (!TYPES[raw.type] && raw.type !== 'abonada' &&
+        raw.type !== 'justificada') return 'tipo desconhecido';
+    if (raw.type === 'falta' &&
+        (typeof raw.absenceKind !== 'string' ||
+         !ABSENCE_KINDS[raw.absenceKind])) {
+      return 'tipo de falta desconhecido';
+    }
+    if (raw.absenceKind !== undefined && raw.absenceKind !== null &&
+        raw.absenceKind !== '' &&
+        (typeof raw.absenceKind !== 'string' ||
+         !ABSENCE_KINDS[raw.absenceKind])) {
+      return 'tipo de falta ilegível';
+    }
+    if (raw.absenceReason !== undefined && raw.absenceReason !== null &&
+        typeof raw.absenceReason !== 'string') {
+      return 'motivo da falta ilegível';
+    }
+    if (raw.atestadoPeriod !== undefined && raw.atestadoPeriod !== null &&
+        raw.atestadoPeriod !== '' &&
+        (typeof raw.atestadoPeriod !== 'string' ||
+         !ATESTADO_PERIODS[raw.atestadoPeriod])) {
+      return 'período do atestado desconhecido';
+    }
     if (!isValidISO(raw.date)) return 'data inválida';
     if (raw.endDate !== undefined && raw.endDate !== '' && raw.endDate !== null) {
       if (!isValidISO(raw.endDate)) return 'data final inválida';
@@ -977,6 +1131,26 @@
       if (!MOMENTS[draft.moment]) errors.moment = 'Escolha o momento.';
       if (draft.reason && !REASONS[draft.reason]) errors.reason = 'Escolha um motivo válido.';
     }
+    if (draft.type === 'falta') {
+      if (!ABSENCE_KINDS[draft.absenceKind]) {
+        errors.absenceKind = 'Escolha o tipo da falta.';
+      } else if (draft.absenceKind === 'outra' &&
+                 !String(draft.absenceReason || '').trim()) {
+        errors.absenceReason = 'Escreva qual é o tipo dessa falta.';
+      }
+    }
+    if (draft.type === 'atestado' && draft.atestadoPeriod &&
+        !ATESTADO_PERIODS[draft.atestadoPeriod]) {
+      errors.atestadoPeriod = 'Escolha o período do atestado.';
+    }
+    if (draft.type === 'atestado' && draft.atestadoPeriod === 'faixa') {
+      if (!TIME_RE.test(draft.startTime || '')) errors.startTime = 'Informe a hora inicial.';
+      if (!TIME_RE.test(draft.endTime || '')) errors.endTime = 'Informe a hora final.';
+      if (!errors.startTime && !errors.endTime &&
+          draft.startTime === draft.endTime) {
+        errors.endTime = 'Hora inicial e final iguais.';
+      }
+    }
     if (draft.type === 'hora_extra' || draft.type === 'hora_compensada') {
       if (!TIME_RE.test(draft.startTime || '')) errors.startTime = 'Informe a hora inicial.';
       if (!TIME_RE.test(draft.endTime || '')) errors.endTime = 'Informe a hora final.';
@@ -992,9 +1166,9 @@
   function noteWarnings(notes, settings, note) {
     var warnings = [];
     var period = periodForDate(note.date, settings.closingDay);
-    if (note.type === 'abonada' && settings.abonadaMode === 'anual') {
+    if (absenceKindOf(note) === 'abonada' && settings.abonadaMode === 'anual') {
       var inPeriod = notesInPeriod(notes, period, settings.closingDay)
-        .filter(function (n) { return n.type === 'abonada' && n.id !== note.id; })
+        .filter(function (n) { return absenceKindOf(n) === 'abonada' && n.id !== note.id; })
         .reduce(function (sum, n) { return sum + noteDays(n); }, 0);
       if (inPeriod + noteDays(note) > settings.abonadaMaxPerPeriod) {
         warnings.push('Isso passa do máximo de ' +
@@ -1008,7 +1182,7 @@
           settings.abonadaQuota + ') já está esgotada ou será excedida.');
       }
     }
-    if (note.type === 'abonada' && settings.abonadaMode === 'intervalo') {
+    if (absenceKindOf(note) === 'abonada' && settings.abonadaMode === 'intervalo') {
       var st = abonadaIntervalStatus(notes, settings, note.date, note.id);
       if (st.nextRight && note.date < st.nextRight) {
         warnings.push('Essa data é anterior ao próximo direito de abonada, que é a partir de ' +
@@ -1017,7 +1191,7 @@
             formatDateBR(st.reference) + ')' : '') + '.');
       }
     }
-    if (note.type === 'justificada') {
+    if (absenceKindOf(note) === 'justificada') {
       var qj = quotaUsage(notes, settings, 'justificada', period.year,
         settings.closingDay, note.id);
       if (qj.used + noteDays(note) > settings.justQuota) {
@@ -1044,6 +1218,8 @@
         n.endDate ? formatDateBR(n.endDate) : '',
         MOMENTS[n.moment] || '',
         REASONS[n.reason] || '',
+        absenceKindLabel(n), n.absenceReason || '',
+        n.type === 'atestado' ? atestadoPeriodLabel(n) : '',
         n.resolved ? 'resolvida' : 'pendente'
       ].join(' '));
       return q.split(/\s+/).every(function (term) { return hay.indexOf(term) >= 0; });
@@ -1064,6 +1240,13 @@
     DEVELOPER_MAILTO: DEVELOPER_MAILTO,
     TYPES: TYPES, TYPE_ORDER: TYPE_ORDER, MOMENTS: MOMENTS, MONTHS: MONTHS,
     REASONS: REASONS, REASON_ORDER: REASON_ORDER,
+    ABSENCE_KINDS: ABSENCE_KINDS, ABSENCE_KIND_ORDER: ABSENCE_KIND_ORDER,
+    ATESTADO_PERIODS: ATESTADO_PERIODS,
+    ATESTADO_PERIOD_ORDER: ATESTADO_PERIOD_ORDER,
+    absenceKindOf: absenceKindOf, absenceKindLabel: absenceKindLabel,
+    atestadoPeriodOf: atestadoPeriodOf,
+    atestadoPeriodLabel: atestadoPeriodLabel,
+    faltasSummary: faltasSummary,
     RANGE_TYPES: RANGE_TYPES,
     pad: pad, toISO: toISO, parseISO: parseISO, isValidISO: isValidISO,
     daysInMonth: daysInMonth, addDays: addDays, diffDays: diffDays,

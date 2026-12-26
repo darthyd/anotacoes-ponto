@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.5.0 — 2026-12-26
+
+**Remodelagem de faltas** (especificada pelo dono): a aba **Saldos
+vira Faltas** e compila todas as faltas — abonada, justificada, folga
+aniversário, licença, outra e atestado — com saldos/cotas, uso na
+vigência e priorização (pendência > ocorrência > zerado discreto).
+No menu Nova anotação, **"Faltas"** substitui os lançamentos diretos
+de Abonada e Falta justificada: dentro do formulário escolhe-se o
+tipo da falta (Abonada, Justificada, Folga aniversário, Licença ou
+Outra, com campo livre pro motivo — é por aí que quem quiser lança
+"injustificada", que não é opção fixa). Temporário continua sem
+justificada em nenhuma tela. Folga aniversário, licença e outra são
+só registro, sem cota (decisão documentada). **Atestado** continua
+tipo próprio e ganha período: dia inteiro, manhã, tarde, noite ou
+faixa de horário (início igual ao fim é erro; fim menor é virada de
+noite, atestado noturno). Migração na leitura: anotações antigas
+`type=abonada/justificada` viram Falta com o subtipo certo e seguem
+contando nas cotas; atestados antigos são dia inteiro; backups
+antigos importam e o novo formato valida estruturalmente nomeando a
+anotação em erro. Resumo, busca, filtros, "Nesta vigência", detalhe,
+editar/duplicar e widget coerentes com o novo modelo.
+
 ## v0.4.1 — 2026-12-26
 
 **Roda seletora de mês** (protótipo aprovado pelo dono, substituindo

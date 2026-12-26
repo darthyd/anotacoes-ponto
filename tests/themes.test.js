@@ -62,7 +62,7 @@ const PAIRS = [['--text', '--surface'], ['--text', '--bg'], ['--muted', '--surfa
   ['--warn-text', '--surface'], ['--alert', '--surface'],
   ['--text', '--nav-bg'], ['--muted', '--input-bg'],
   ['--type-digital', '--surface'], ['--type-atestado', '--surface'],
-  ['--type-abonada', '--surface'], ['--type-justificada', '--surface'],
+  ['--type-falta', '--surface'],
   ['--type-hora_extra', '--surface'], ['--type-hora_compensada', '--surface']];
 
 let passed = 0;
@@ -284,7 +284,7 @@ try {
   const appJs = fs.readFileSync(path.join(__dirname, '../shared/www/app.js'), 'utf8');
   const indexHtml = fs.readFileSync(path.join(__dirname, '../shared/www/index.html'), 'utf8');
   assert.ok(indexHtml.includes('id="bottom-nav"'), 'sem barra de navegação inferior');
-  for (const dest of ['inicio', 'anotacoes', 'nova', 'saldos', 'ajustes']) {
+  for (const dest of ['inicio', 'anotacoes', 'nova', 'faltas', 'ajustes']) {
     assert.ok(indexHtml.includes('data-nav="' + dest + '"'),
       'barra inferior sem destino ' + dest);
   }
@@ -310,14 +310,14 @@ try {
     navNova.includes('height: var(--nav-nova-size)') &&
     appCss.includes('--nav-nova-size: 56px'),
     'botão central não é redondo de 56px');
-  assert.ok(appCss.includes('#saldos-body > * + *'),
-    'Saldos fora da regra de gap entre blocos');
+  assert.ok(appCss.includes('#faltas-body > * + *'),
+    'Faltas fora da regra de gap entre blocos');
   assert.ok(!/\.filters \{[^}]*margin:/.test(appCss),
     '.filters com margin anulando o gap Buscar → filtros');
   assert.ok(appJs.includes('syncNavSpace'), 'JS não mede a barra inferior');
   assert.ok(appJs.includes('openTypeChooser'), 'nova anotação sem escolha de tipo');
   assert.ok(appJs.includes('Motivo (opcional)'), 'digital sem chips de motivo');
-  assert.ok(appJs.includes('renderSaldos'), 'sem tela de Saldos');
+  assert.ok(appJs.includes('renderFaltas'), 'sem tela de Faltas');
   assert.ok(themes['escuro']['--bg-image'].includes('linear-gradient(160deg, #233e55, #101f2e)'),
     'escuro fora do gradiente do design');
   assert.strictEqual(themes['claro']['--bg'], '#eef4f8');
@@ -385,10 +385,10 @@ try {
     'card de justificadas não está condicionado ao vínculo');
   assert.strictEqual((cards.match(/saldo-label">Justificadas/g) || []).length, 1,
     'mais de um card de justificadas (o do temporário voltou)');
-  const saldos = appJs.slice(appJs.indexOf('function renderSaldos'),
+  const saldos = appJs.slice(appJs.indexOf('function renderFaltas'),
     appJs.indexOf('function renderList'));
   assert.ok(saldos.includes('(s.justEnabled\n          ? \'<div class="kv-row"><span>Faltas justificadas'),
-    'linha de justificadas em Saldos não some no temporário');
+    'linha de justificadas em Faltas não some no temporário');
   assert.ok(appJs.includes("(d.justEnabled\n        ? '<div class=\"field\"><label for=\"cfg-base-justificada\""),
     'campo de saldo inicial de justificadas aparece sem o direito');
   /* Folha Nova: descrição dinâmica de disponibilidade e, no temporário,
@@ -397,7 +397,9 @@ try {
     'folha Nova ainda descreve abonada/justificada como "Consome a cota"');
   assert.ok(appJs.includes('typeAvailabilityDescription(t, state.notes'),
     'folha Nova sem descrição dinâmica de disponibilidade');
-  assert.ok(appJs.includes("if (t === 'justificada' && !settings().justEnabled) {\n        return editingNote && editingNote.type === 'justificada';"),
+  /* v0.5.0 supersede: justificada virou subtipo; a guarda mudou para
+     availableAbsenceKinds (temporário não cria, editar antiga mantém). */
+  assert.ok(appJs.includes("if (k === 'justificada' && !settings().justEnabled) {\n        return editingNote && L.absenceKindOf(editingNote) === 'justificada';"),
     'justificada aparece para criar no temporário ou some ao editar antiga');
   passed++;
   console.log('ok - v2.3.3: temporário sem card de justificadas');
@@ -889,6 +891,31 @@ try {
   console.log('ok - v0.4.1: roda seletora de mês sem contorno, snap e banda por tema');
 } catch (e) {
   console.error('FALHOU - v0.4.1\n ', e.message);
+  process.exitCode = 1;
+}
+
+
+
+try {
+  const appJs = fs.readFileSync(path.join(__dirname, '../shared/www/app.js'), 'utf8');
+  const indexHtml = fs.readFileSync(path.join(__dirname, '../shared/www/index.html'), 'utf8');
+  assert.ok(indexHtml.includes('data-nav="faltas">Faltas'),
+    'barra inferior sem aba Faltas');
+  assert.ok(!indexHtml.includes('data-nav="saldos"'),
+    'aba Saldos antiga continua na barra');
+  assert.ok(appJs.includes('availableAbsenceKinds') &&
+    appJs.includes('f-absence-kind') && appJs.includes('f-absence-reason'),
+    'formulário de Falta sem subtipos/motivo');
+  assert.ok(appJs.includes('f-atestado-period'),
+    'atestado sem escolha de período');
+  assert.ok(appJs.includes('faltasSummary'),
+    'aba Faltas não usa o compilado por subtipo');
+  assert.ok(css.includes('--type-falta') && !css.includes('--type-abonada'),
+    'token de cor do tipo falta ausente/antigo presente');
+  passed++;
+  console.log('ok - v0.5.0: aba Faltas, subtipos e período do atestado');
+} catch (e) {
+  console.error('FALHOU - v0.5.0\n ', e.message);
   process.exitCode = 1;
 }
 

@@ -89,7 +89,7 @@ public class PontoWidgetProvider extends AppWidgetProvider {
                     else if (notePeriod.isBefore(periodMonth)) olderPending++;
                 }
                 int days = noteDays(n, date);
-                if ("abonada".equals(n.optString("type"))) {
+                if ("abonada".equals(absenceKind(n))) {
                     if (notePeriod.getYear() == periodMonth.getYear()) abonadaUsed += days;
                     LocalDate end = parseDate(n.optString("endDate", ""));
                     LocalDate ref = (end != null && end.isAfter(date)) ? end : date;
@@ -97,7 +97,7 @@ public class PontoWidgetProvider extends AppWidgetProvider {
                         latestAbonada = ref;
                     }
                 }
-                if ("justificada".equals(n.optString("type"))
+                if ("justificada".equals(absenceKind(n))
                         && notePeriod.getYear() == periodMonth.getYear()) {
                     justUsed += days;
                 }
@@ -202,10 +202,18 @@ public class PontoWidgetProvider extends AppWidgetProvider {
         return Math.max(0, byYear.optInt(String.valueOf(year), 0));
     }
 
+    /** Subtipo de falta, aceitando o formato antigo (v0.5.0). */
+    private String absenceKind(JSONObject n) {
+        String type = n.optString("type", "");
+        if (type.equals("abonada") || type.equals("justificada")) return type;
+        if (type.equals("falta")) return n.optString("absenceKind", "");
+        return "";
+    }
+
     private int noteDays(JSONObject note, LocalDate date) {
         String type = note.optString("type");
-        if (!type.equals("atestado") && !type.equals("abonada")
-                && !type.equals("justificada")) {
+        if (!type.equals("atestado") && !type.equals("falta")
+                && !type.equals("abonada") && !type.equals("justificada")) {
             return 1;
         }
         LocalDate end = parseDate(note.optString("endDate", ""));

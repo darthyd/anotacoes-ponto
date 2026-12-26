@@ -70,9 +70,9 @@ main {
   max-width: 640px; margin: 0 auto;
 }
 /* Gap vertical único entre blocos (token 14). O conteúdo de Saldos
-   vive em #saldos-body: sem esta regra os cards encostavam um no outro
+   vive em #faltas-body: sem esta regra os cards encostavam um no outro
    (captura do dono, v2.3.0). */
-.view > * + *, #saldos-body > * + * { margin-top: var(--gap); }
+.view > * + *, #faltas-body > * + * { margin-top: var(--gap); }
 .view h1 { font-size: 24px; margin: 0; font-weight: 800; overflow-wrap: break-word; }
 
 /* ---------- cabeçalhos com navegação de vigência ---------- */
