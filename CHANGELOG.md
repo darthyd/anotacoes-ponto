@@ -1,5 +1,45 @@
 # Changelog
 
+## v2.2.0 — 2026-12-26
+
+Escopo P0/P1 aprovado pelo dono (aceite em `docs/aceite-v2.2.0.md`), sem
+rede, sem permissão nova, sem campo de saúde novo e sem mudar o formato
+do backup — backups da v2.1.0 importam idênticos.
+
+- **FAB não encobre o último card**: o respiro no fim da lista é medido
+  pela altura real do botão "Nova anotação" (com fonte grande o texto
+  quebra e o botão cresce sem cobrir ações). Conteúdo rolando sob
+  cabeçalho/rodapé fixo não é tratado como bug.
+- **Importação estrita e segura**: JSON/estrutura quebrada é recusada
+  antes de gravar, dizendo qual anotação falhou e por quê; regras novas
+  de cadastro (ex.: digital futura) não são aplicadas a anotações
+  antigas, e migrações/campos opcionais legítimos continuam aceitos.
+  Só substituir, com confirmação — e antes de substituir grava uma
+  cópia dedicada pré-importação (arquivo próprio no Android e no iOS,
+  que salvamentos comuns nunca sobrescrevem; se a cópia falhar, nada é
+  importado), restaurável em ⚙ → Backup. Importar com rascunho sujo em
+  Configurações pede confirmação antes.
+- **Datas**: futuro bloqueado em "Esqueci a digital" e "Hora extra"
+  (atalho "Amanhã" oculto nas duas); atestado, abonada, justificada e
+  hora compensada aceitam futuro. Início igual ao fim é erro; fim menor
+  é virada de noite. Intervalo mantém clamp de fim de mês
+  (31/08 + 6 meses = 28/02, 29 em bissexto).
+- **Formulário**: descartar anotação alterada pede confirmação
+  (Cancelar, ✕, toque fora e voltar); formulário limpo fecha direto.
+  Erro de validação mantém tudo o que foi preenchido.
+- **Alerta de cota ao escolher a data** (anual, por período e por
+  intervalo), sem impedir salvar; a confirmação ao salvar permanece.
+- **Último backup** exibido em ⚙ → Backup, guardado só no aparelho
+  (fora do arquivo exportado); exportação cancelada/com falha não
+  atualiza, e importar/restaurar também não.
+- **Textos e acessibilidade**: plurais corretos sem "(s)"/"(ões)",
+  "0 min" com espaço, placeholder da busca curto sem corte, quebra de
+  linha no lugar de reticências (fonte a 200% sem sobreposição),
+  rótulos de leitor de telas incluindo o saldo nos cards e contenção
+  de foco dentro do modal.
+- Configurações: tema continua prévia; Salvar persiste; Cancelar, ← e
+  voltar do Android restauram tudo com confirmação se houver alteração.
+
 ## v2.1.0 — 2026-12-26
 
 Melhorias de UI/UX do ciclo 1 (requisitos em

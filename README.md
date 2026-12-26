@@ -11,7 +11,13 @@ abrir, compartilhar, salvar ou imprimir de onde estiver.
   e recuperação automática se o arquivo principal corromper.
 - **Backup exportável** em JSON (anotações + configurações + tema), com o
   mesmo formato no Android e no iPhone: exporta num, importa no outro.
-- Versão atual: **2.1.0** (Android versionCode 4 / iOS build 4),
+  Importar valida a estrutura antes de gravar (arquivo quebrado é
+  recusado dizendo qual anotação falhou; regras novas de cadastro não
+  são aplicadas a anotações antigas), só substitui — sem mesclar — e
+  guarda antes uma cópia dedicada do estado atual, restaurável em
+  ⚙ → Backup e nunca sobrescrita pelos salvamentos do dia a dia. A data
+  do último backup fica só no aparelho, fora do arquivo exportado.
+- Versão atual: **2.2.0** (Android versionCode 5 / iOS build 5),
   package/bundle `click.oliveira.anotacoesponto`.
 
 ## Estrutura do repositório (monorepo)
@@ -163,9 +169,9 @@ preservados; a v2 migra os dados da v1 automaticamente).
 
 ## Git e próximos passos (GitHub)
 
-O repositório local já está versionado (`v1.0.0` baseline, `v2.0.1`
-anterior e `v2.1.0` atual, aprovada na rodada 3 do ciclo 1 — ver
-`docs/melhorias/ciclo-01/avaliacao.md`). Os commits foram feitos com a identidade local genérica
+O repositório local já está versionado (`v1.0.0` baseline até a `v2.2.0` atual; o ciclo 1 de melhoria foi
+aprovado na rodada 3 — ver `docs/melhorias/ciclo-01/avaliacao.md`; o
+aceite da v2.2.0 está em `docs/aceite-v2.2.0.md`). Os commits foram feitos com a identidade local genérica
 `Basílio (Muse) <muse@local>` — ajuste `git config user.name/email`
 para a sua identidade antes do primeiro push, se quiser. Para publicar:
 
