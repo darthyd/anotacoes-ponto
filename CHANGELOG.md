@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.6.5 — 2026-12-26
+
+Exemplo (placeholder) do campo Observação trocado para
+"Ex.: anotado na folha ponto" (pedido do dono; antes era
+"Ex.: entreguei a folha no RH"). Vale para todos os formulários,
+que compartilham o mesmo campo. Nenhuma outra mudança.
+
 ## v0.6.4 — 2026-12-26
 
 Suíte de testes expandida com edge cases (pedido do dono antes de

@@ -1076,7 +1076,7 @@
       '<div id="f-fields"></div>' +
       '<div class="quota-warnings" id="f-warnings" role="alert" hidden></div>' +
       '<div class="field"><label for="f-note">Observação (opcional)</label>' +
-      '<input id="f-note" type="text" maxlength="500" placeholder="Ex.: entreguei a folha no RH"></div>',
+      '<input id="f-note" type="text" maxlength="500" placeholder="Ex.: anotado na folha ponto"></div>',
       function (body, foot) {
         body.querySelector('#f-note').value = draft.note || '';
         if (existing) renderTypeGrid();

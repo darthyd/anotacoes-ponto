@@ -1302,5 +1302,20 @@ try {
   process.exitCode = 1;
 }
 
+try {
+  /* v0.6.5: placeholder da Observação é "Ex.: anotado na folha
+     ponto" (pedido do dono), sem o exemplo antigo do RH. */
+  const appJs65 = fs.readFileSync('shared/www/app.js', 'utf8');
+  assert.ok(appJs65.includes('placeholder="Ex.: anotado na folha ponto"'),
+    'placeholder da Observação fora do texto pedido');
+  assert.ok(!appJs65.includes('entreguei a folha no RH'),
+    'placeholder antigo da Observação ainda presente');
+  passed++;
+  console.log('ok - v0.6.5: placeholder da Observação');
+} catch (e) {
+  console.error('FALHOU - v0.6.5\n ', e.message);
+  process.exitCode = 1;
+}
+
 console.log('\n' + passed + ' testes de tema passaram' +
   (process.exitCode ? ' (com falhas acima)' : ''));
