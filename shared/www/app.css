@@ -595,8 +595,11 @@ body.first-run #settings-back { display: none; }
 .settings-section p.about-version { font-weight: 700; color: var(--text); }
 .about-contact { margin-top: var(--gap); }
 .settings-section p.about-dev { margin: 0; }
+/* Texto encostado no "Desenvolvido por": alvo de 48px cresce para
+   baixo e a margem negativa devolve o respiro até a isenção. */
 .about-email {
-  display: flex; align-items: center; min-height: 48px;
+  display: flex; align-items: flex-start; min-height: 48px;
+  margin-bottom: -14px;
   color: var(--accent); font-weight: 700; font-size: 15px;
   overflow-wrap: anywhere; word-break: break-word;
   text-decoration: underline; text-underline-offset: 3px;

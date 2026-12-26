@@ -566,5 +566,29 @@ try {
   process.exitCode = 1;
 }
 
+/* v2.3.9: "Desenvolvido por" e e-mail colados no Sobre — o texto do
+   link encosta no topo do alvo de 48px (sem o respiro do centro) e a
+   margem negativa devolve o espaço até a isenção como estava. */
+try {
+  const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const css = read('shared/www/app.css');
+  const emailCss = css.slice(css.indexOf('.about-email {'),
+    css.indexOf('.about-email:focus-visible'));
+  assert.ok(emailCss.includes('align-items: flex-start') &&
+    !emailCss.includes('align-items: center'),
+    'e-mail não está encostado no topo do alvo (gap com o Desenvolvido por)');
+  assert.ok(emailCss.includes('min-height: 48px'),
+    'alvo de toque do e-mail encolheu');
+  assert.ok(/margin-bottom:\s*-\d+px/.test(emailCss),
+    'sem compensação do alvo crescendo para baixo até a isenção');
+  assert.ok(css.includes('.settings-section p.about-dev { margin: 0; }'),
+    'Desenvolvido por ganhou margem');
+  passed++;
+  console.log('ok - v2.3.9: Desenvolvido por e e-mail sem espaçamento');
+} catch (e) {
+  console.error('FALHOU - v2.3.9\n ', e.message);
+  process.exitCode = 1;
+}
+
 console.log('\n' + passed + ' testes de tema passaram' +
   (process.exitCode ? ' (com falhas acima)' : ''));
