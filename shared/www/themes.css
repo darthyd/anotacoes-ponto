@@ -426,12 +426,16 @@
   --toast-text: #000000;
   --shadow: 0 2px 8px rgba(0, 0, 0, .6);
   --shadow-lg: 0 14px 36px rgba(0, 0, 0, .7);
-  --type-digital: #ffb26b;
-  --type-atestado: #ffffff;
-  --type-abonada: #8fe3ae;
-  --type-justificada: #d6d6d6;
-  --type-hora_extra: #ff8a80;
-  --type-hora_compensada: #bdbdbd;
+  /* Monocromático de verdade (v0.4.0, captura do dono): ícones e
+     bordas de tipo em branco/cinza — cor só onde é destaque real
+     (alerta de pendência/cota e perigo, acima). O asset do logo é a
+     identidade do pacote e não recolore, como nos outros temas. */
+  --type-digital: #ffffff;
+  --type-atestado: #e8e8e8;
+  --type-abonada: #cfcfcf;
+  --type-justificada: #bdbdbd;
+  --type-hora_extra: #f5f5f5;
+  --type-hora_compensada: #d6d6d6;
   --type-resumo: #ffffff;
   --type-documentos: #d6d6d6;
 }

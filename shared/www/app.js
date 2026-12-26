@@ -105,6 +105,7 @@
   var filterStatus = 'todas';
   var searchQuery = '';
   var currentView = 'inicio';
+  var vigenciaZerosOpen = false;
 
   function settings() { return state.settings; }
   function viewPeriod() { return L.periodByKey(viewPeriodKey, settings().closingDay); }
@@ -436,26 +437,64 @@
       saldoCardsHTML(period, daysOf, true) + '</div>';
     bindSaldoCards();
 
-    /* ----- nesta vigência ----- */
-    var rows = [
-      { type: 'hora_extra', value: L.formatMinutes(hoursOf('hora_extra')) },
-      { type: 'hora_compensada', value: L.formatMinutes(hoursOf('hora_compensada')) },
-      { type: 'atestado', value: L.plural(daysOf('atestado'), 'dia', 'dias') }
-    ];
-    $('home-vigencia').innerHTML =
-      '<div class="panel"><h2>Nesta vigência</h2>' +
-      rows.map(function (r) {
-        return '<button type="button" class="vigencia-row" data-vig="' + r.type +
-          '" style="--note-color:' + typeColorVar(r.type) + '" aria-label="' +
-          'Ver anotações de ' + esc(L.TYPES[r.type].label.toLowerCase()) +
-          ' nesta vigência: ' + esc(r.value) + '">' +
-          '<span class="v-label">' + iconHTML(r.type) +
-          esc(L.TYPES[r.type].label) + '</span>' +
-          '<span class="v-value">' + esc(r.value) + '</span></button>';
-      }).join('') + '</div>';
+    /* ----- nesta vigência (dinâmico, v0.4.0) -----
+       Sai a vitrine fixa extra/compensada/atestado: todos os tipos
+       entram ordenados por prioridade (pendência > ocorrência >
+       zerado); zerados ficam recolhidos atrás de um toque para o
+       card não empurrar Documentos/Resumo sem necessidade. */
+    var summary = L.vigenciaSummary(state.notes, period, s);
+    var active = summary.filter(function (r) { return r.priority < 2; });
+    var zeroed = summary.filter(function (r) { return r.priority === 2; });
+    function vigenciaRow(r) {
+      return '<button type="button" class="vigencia-row' +
+        (r.priority === 2 ? ' zero' : '') + '" data-vig="' + r.type +
+        '" data-vig-pending="' + r.pending +
+        '" style="--note-color:' + typeColorVar(r.type) + '" aria-label="' +
+        'Ver anotações de ' + esc(L.TYPES[r.type].label.toLowerCase()) +
+        ' nesta vigência: ' + esc(r.value) +
+        (r.pending ? ', ' + L.plural(r.pending, 'pendente', 'pendentes') : '') +
+        '">' +
+        '<span class="v-label">' + iconHTML(r.type) +
+        esc(L.TYPES[r.type].label) + '</span>' +
+        (r.pending
+          ? '<span class="v-pending">' +
+            L.plural(r.pending, 'pendente', 'pendentes') + '</span>'
+          : '') +
+        '<span class="v-value">' + esc(r.value) + '</span></button>';
+    }
+    var vigHTML = '<div class="panel"><h2>Nesta vigência</h2>';
+    if (!active.length) {
+      vigHTML += '<p class="vigencia-empty">Nenhuma ocorrência nesta ' +
+        'vigência ainda.</p>';
+    } else {
+      vigHTML += active.map(vigenciaRow).join('');
+    }
+    if (zeroed.length) {
+      vigHTML += '<button type="button" class="vigencia-toggle" ' +
+        'id="vigencia-toggle" aria-expanded="' + vigenciaZerosOpen + '">' +
+        (vigenciaZerosOpen ? 'Ocultar' : 'Mostrar') + ' tipos zerados (' +
+        zeroed.length + ')' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+        'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" ' +
+        'aria-hidden="true" focusable="false"><path d="' +
+        (vigenciaZerosOpen ? 'm5.5 14.5 6.5-6.5 6.5 6.5' : 'm5.5 9.5 6.5 6.5 6.5-6.5') +
+        '"/></svg></button>';
+      if (vigenciaZerosOpen) vigHTML += zeroed.map(vigenciaRow).join('');
+    }
+    $('home-vigencia').innerHTML = vigHTML + '</div>';
+    if ($('vigencia-toggle')) {
+      $('vigencia-toggle').addEventListener('click', function () {
+        vigenciaZerosOpen = !vigenciaZerosOpen;
+        render();
+        var t = $('vigencia-toggle');
+        if (t) t.focus({ preventScroll: true });
+      });
+    }
     Array.prototype.forEach.call(document.querySelectorAll('[data-vig]'), function (el) {
       el.addEventListener('click', function () {
-        filterType = el.dataset.vig; filterStatus = 'todas';
+        filterType = el.dataset.vig;
+        /* Tipo com pendência abre já filtrado nas pendentes. */
+        filterStatus = Number(el.dataset.vigPending) > 0 ? 'pendentes' : 'todas';
         render(); showView('anotacoes');
       });
     });
@@ -534,9 +573,15 @@
     var today = todayISO();
     var html = '<header class="saldos-head"><h1>Saldos' +
       (s.abonadaMode === 'anual' ? ' ' + period.year : '') + '</h1>' +
+      '<button type="button" id="saldos-period-btn" class="period-range-btn" ' +
+      'aria-haspopup="dialog" aria-label="Escolher o mês de referência">' +
       '<span class="muted">' + esc(profileLabel()) + ' · vigência de ' +
       esc(period.label) + ' (' + L.formatDateBR(period.start) + ' a ' +
-      L.formatDateBR(period.end) + ')</span></header>';
+      L.formatDateBR(period.end) + ')</span>' +
+      '<svg class="period-chev" viewBox="0 0 24 24" fill="none" ' +
+      'stroke="currentColor" stroke-width="2.4" stroke-linecap="round" ' +
+      'stroke-linejoin="round" aria-hidden="true" focusable="false">' +
+      '<path d="m5.5 9.5 6.5 6.5 6.5-6.5"/></svg></button></header>';
     html += '<div class="saldo-row">' + saldoCardsHTML(period, daysOf, false) + '</div>';
 
     if (s.abonadaMode === 'intervalo') {
@@ -573,18 +618,36 @@
         'Passar do limite só gera aviso, não bloqueia.</p></div>';
     }
 
+    /* Mesmo resumo dinâmico do Início: pendência > ocorrência >
+       zerado (zerados numa linha discreta, sem vitrine fixa). */
+    var summary = L.vigenciaSummary(state.notes, period, s);
+    var activeRows = summary.filter(function (r) { return r.priority < 2; });
+    var zeroRows = summary.filter(function (r) { return r.priority === 2; });
     html += '<div class="panel"><h2>Nesta vigência</h2>' +
-      '<div class="kv-row"><span>Hora extra</span><span class="kv-value">' +
-      L.formatMinutes(hoursOf('hora_extra')) + '</span></div>' +
-      '<div class="kv-row"><span>Hora compensada</span><span class="kv-value">' +
-      L.formatMinutes(hoursOf('hora_compensada')) + '</span></div>' +
-      '<div class="kv-row"><span>Atestado</span><span class="kv-value">' +
-      L.plural(daysOf('atestado'), 'dia', 'dias') + '</span></div></div>' +
+      (activeRows.length
+        ? activeRows.map(function (r) {
+            return '<div class="kv-row"><span>' +
+              esc(L.TYPES[r.type].label) +
+              (r.pending
+                ? ' · <span class="v-pending">' +
+                  L.plural(r.pending, 'pendente', 'pendentes') + '</span>'
+                : '') +
+              '</span><span class="kv-value">' + esc(r.value) +
+              '</span></div>';
+          }).join('')
+        : '<p class="vigencia-empty">Nenhuma ocorrência nesta vigência ainda.</p>') +
+      (zeroRows.length
+        ? '<p class="muted">Zerados: ' + zeroRows.map(function (r) {
+            return esc(L.TYPES[r.type].label.toLowerCase());
+          }).join(', ') + '.</p>'
+        : '') +
+      '</div>' +
       '<div class="home-actions">' +
       '<button type="button" class="btn secondary" id="saldos-resumo">Resumo</button>' +
       '<button type="button" class="btn secondary" id="saldos-documentos">Documentos</button>' +
       '</div>';
     $('saldos-body').innerHTML = html;
+    $('saldos-period-btn').addEventListener('click', openMonthPicker);
     $('saldos-resumo').addEventListener('click', openSummary);
     $('saldos-documentos').addEventListener('click', openDocs);
   }
@@ -1957,6 +2020,64 @@
   function shiftPeriod(delta) {
     viewPeriodKey = L.shiftPeriodKey(viewPeriodKey, delta); render();
   }
+  /* Seletor de mês (v0.4.0): tocar no mês do topo abre o modal com a
+     lista rolável de vigências (±5 anos), no material do tema — o
+     modal já é vidro translúcido com blur nos Liquid Glass, opaco
+     nos temas opacos e acompanha o degradê via tokens. Abre rolado
+     até a vigência exibida; a atual (a de hoje) vem marcada. */
+  function openMonthPicker() {
+    var s = settings();
+    var currentKey = L.periodForDate(todayISO(), s.closingDay).key;
+    var opts = L.monthOptions(viewPeriodKey, currentKey, s.closingDay, 60);
+    var html = '<p class="modal-subtitle">Vigência de referência ' +
+      '(fecha dia ' + s.closingDay + ').</p>' +
+      '<div class="month-list" role="listbox" aria-label="Meses de referência">' +
+      opts.map(function (o) {
+        return '<button type="button" class="month-option' +
+          (o.isViewed ? ' viewed' : '') + '" role="option" data-month="' +
+          o.key + '" aria-selected="' + o.isViewed + '" aria-label="' +
+          esc(capitalize(o.label)) + ', de ' + L.formatDateBR(o.start) +
+          ' a ' + L.formatDateBR(o.end) +
+          (o.isCurrent ? ', vigência atual' : '') +
+          (o.isViewed ? ', exibida agora' : '') + '">' +
+          '<span class="m-check" aria-hidden="true">' +
+          (o.isViewed ? '✓' : '') + '</span>' +
+          '<span><span class="m-label">' + esc(capitalize(o.label)) +
+          '</span><br><span class="m-range">' +
+          L.formatDateShort(o.start) + ' a ' + L.formatDateBR(o.end) +
+          '</span></span>' +
+          (o.isCurrent ? '<span class="m-tag">atual</span>' : '') +
+          '</button>';
+      }).join('') + '</div>';
+    openModal('Escolher vigência', html, function (body) {
+      var viewed = body.querySelector('.month-option.viewed');
+      if (viewed) {
+        viewed.scrollIntoView({ block: 'center' });
+        viewed.focus({ preventScroll: true });
+      }
+      Array.prototype.forEach.call(
+        body.querySelectorAll('.month-option'), function (el) {
+          el.addEventListener('click', function () {
+            viewPeriodKey = el.dataset.month;
+            closeModal();
+            render();
+            haptic('light');
+          });
+        });
+      body.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+        var items = Array.prototype.slice.call(
+          body.querySelectorAll('.month-option'));
+        var i = items.indexOf(document.activeElement);
+        if (i < 0) return;
+        e.preventDefault();
+        var next = items[i + (e.key === 'ArrowDown' ? 1 : -1)];
+        if (next) next.focus();
+      });
+    });
+  }
+  $('period-label-btn').addEventListener('click', openMonthPicker);
+  $('list-period-btn').addEventListener('click', openMonthPicker);
   $('btn-prev').addEventListener('click', function () { shiftPeriod(-1); });
   $('btn-next').addEventListener('click', function () { shiftPeriod(1); });
   $('btn-prev-2').addEventListener('click', function () { shiftPeriod(-1); });

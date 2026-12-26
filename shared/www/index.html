@@ -22,7 +22,11 @@
     <header class="home-head">
       <span class="logo" aria-hidden="true"><img src="splash.png" alt="" width="44" height="44"></span>
       <div class="period-info" aria-live="polite">
-        <h1 id="period-label"></h1>
+        <h1><button type="button" id="period-label-btn" class="period-label-btn"
+          aria-haspopup="dialog" aria-label="Escolher o mês de referência">
+          <span id="period-label"></span>
+          <svg class="period-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5.5 9.5 6.5 6.5 6.5-6.5"/></svg>
+        </button></h1>
         <span id="period-range" class="period-range"></span>
       </div>
       <div class="period-nav">
@@ -46,7 +50,11 @@
     <header class="view-head">
       <div class="period-info" aria-live="polite">
         <h1>Anotações</h1>
-        <span id="list-period-label" class="period-range"></span>
+        <button type="button" id="list-period-btn" class="period-range-btn"
+          aria-haspopup="dialog" aria-label="Escolher o mês de referência">
+          <span id="list-period-label" class="period-range"></span>
+          <svg class="period-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5.5 9.5 6.5 6.5 6.5-6.5"/></svg>
+        </button>
       </div>
       <div class="period-nav">
         <button id="btn-prev-2" class="nav-btn" aria-label="Vigência anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
@@ -100,6 +108,7 @@
 </main>
 
 <nav id="bottom-nav" aria-label="Navegação principal">
+  <span class="nav-notch-fill" aria-hidden="true"></span>
   <button type="button" data-nav="inicio" aria-current="page">Início</button>
   <button type="button" data-nav="anotacoes">Anotações</button>
   <button type="button" data-nav="nova" class="nav-nova" aria-label="Nova anotação">+</button>

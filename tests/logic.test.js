@@ -697,4 +697,59 @@ test('v0.3.11: settingsChanged — tema/campo/baseline alterados contam', () => 
   assert.strictEqual(muda(d => { d.lastTaken = '2026-12-01'; }), true, 'último gozo');
 });
 
+/* v0.4.0: seletor de mês — opções de vigência ao redor da exibida. */
+test('v0.4.0: monthOptions — alcance, atual e exibida marcados', () => {
+  const opts = L.monthOptions('2027-01', '2027-01', 17, 60);
+  assert.strictEqual(opts.length, 121);
+  assert.strictEqual(opts[0].key, '2022-01');
+  assert.strictEqual(opts[120].key, '2032-01');
+  const jan = opts.filter(o => o.key === '2027-01')[0];
+  assert.strictEqual(jan.isCurrent, true);
+  assert.strictEqual(jan.isViewed, true);
+  assert.strictEqual(jan.start, '2026-12-18');
+  assert.strictEqual(jan.end, '2027-01-17');
+  assert.strictEqual(jan.label, 'janeiro/2027');
+  const outra = L.monthOptions('2026-12', '2027-01', 17, 2);
+  assert.strictEqual(outra.filter(o => o.isViewed)[0].key, '2026-12');
+  assert.strictEqual(outra.filter(o => o.isCurrent)[0].key, '2027-01');
+});
+
+/* v0.4.0: "Nesta vigência" dinâmico — pendência > ocorrência > zerado. */
+test('v0.4.0: vigenciaSummary — priorização e valores por tipo', () => {
+  const s = L.defaultSettings();
+  const period = L.periodByKey('2027-01', s.closingDay);
+  const notes = [
+    { type: 'justificada', date: '2026-12-26', endDate: '2026-12-26', resolved: false },
+    { type: 'digital', date: '2026-12-23', resolved: false },
+    { type: 'digital', date: '2026-12-22', resolved: true },
+    { type: 'hora_extra', date: '2026-12-20', startTime: '17:00', endTime: '18:30', resolved: true },
+    { type: 'atestado', date: '2026-12-21', endDate: '2026-12-22', resolved: true },
+    { type: 'abonada', date: '2026-11-20', endDate: '2026-11-20', resolved: false }
+  ];
+  const rows = L.vigenciaSummary(notes, period, s);
+  assert.deepStrictEqual(rows.map(r => r.type),
+    ['digital', 'justificada', 'atestado', 'hora_extra', 'abonada', 'hora_compensada']);
+  const by = {}; rows.forEach(r => { by[r.type] = r; });
+  assert.strictEqual(by.digital.pending, 1);
+  assert.strictEqual(by.digital.value, '2 registros');
+  assert.strictEqual(by.justificada.value, '1 dia');
+  assert.strictEqual(by.atestado.value, '2 dias');
+  assert.strictEqual(by.hora_extra.value, '1h30');
+  assert.strictEqual(by.abonada.priority, 2);
+  assert.strictEqual(by.hora_compensada.value, '0 min');
+});
+test('v0.4.0: vigenciaSummary — temporário sem justificada; antiga com ocorrência aparece', () => {
+  const s = L.defaultSettings();
+  s.profile = 'temporario'; s.justEnabled = false; s.abonadaMode = 'intervalo';
+  const period = L.periodByKey('2027-01', s.closingDay);
+  const vazia = L.vigenciaSummary([], period, s);
+  assert.ok(!vazia.some(r => r.type === 'justificada'));
+  assert.ok(vazia.every(r => r.priority === 2 && r.count === 0));
+  const antiga = L.vigenciaSummary(
+    [{ type: 'justificada', date: '2026-12-26', endDate: '2026-12-26', resolved: true }],
+    period, s);
+  assert.ok(antiga.some(r => r.type === 'justificada' && r.count === 1));
+});
+
+
 console.log('\n' + passed + ' testes passaram' + (process.exitCode ? ' (com falhas acima)' : ''));

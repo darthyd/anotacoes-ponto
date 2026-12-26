@@ -86,6 +86,38 @@ main {
   display: flex; flex-direction: column; line-height: 1.25;
 }
 .period-range { font-size: 13px; color: var(--muted); overflow-wrap: break-word; }
+/* Mês do topo tocável (v0.4.0): abre o seletor de mês modal. O chevron
+   discreto sinaliza que dá para tocar, sem virar caixa. */
+.period-label-btn, .period-range-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: none; border: none; padding: 0; text-align: left;
+  color: inherit; font: inherit; min-height: 48px; max-width: 100%;
+  overflow-wrap: break-word;
+}
+.period-range-btn { min-height: 48px; margin-top: -8px; }
+.period-chev { width: 18px; height: 18px; flex: none; color: var(--muted); }
+.period-range-btn .period-chev { width: 15px; height: 15px; }
+/* Lista rolável do seletor de mês: material do modal do tema (vidro
+   translúcido com blur, opaco nos opacos, degradê onde o tema é
+   degradê via --modal-sheen/--surface). */
+.month-list { display: flex; flex-direction: column; }
+.month-option {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  min-height: 48px; padding: 8px 12px; text-align: left;
+  background: none; border: none; border-radius: var(--radius-sm);
+  border-top: var(--border-width) solid var(--border);
+  color: var(--text); font-size: 15px; overflow-wrap: break-word;
+}
+.month-option:first-child { border-top: none; }
+.month-option .m-label { font-weight: 700; }
+.month-option .m-range { color: var(--muted); font-size: 13px; }
+.month-option .m-tag {
+  margin-left: auto; flex: none; font-size: 12px; font-weight: 800;
+  color: var(--accent);
+}
+.month-option.viewed { background: var(--accent-soft); }
+.month-option.viewed .m-label { font-weight: 800; }
+.month-option .m-check { flex: none; width: 20px; text-align: center; color: var(--accent); font-weight: 800; }
 .period-nav { display: flex; gap: 6px; flex: none; margin-left: auto; }
 .nav-btn {
   background: transparent; color: var(--text);
@@ -177,6 +209,23 @@ button.saldo-card:active { transform: scale(.985); }
 .vigencia-row .v-label { display: inline-flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: break-word; }
 .vigencia-row .v-label .type-icon { color: var(--note-color, var(--accent)); }
 .vigencia-row .v-value { font-weight: 800; flex: none; text-align: right; }
+/* Priorização do card (v0.4.0): pendência com referência de alerta,
+   zerados discretos e recolhidos atrás de um toque. */
+.v-pending {
+  flex: none; font-size: 12px; font-weight: 800; color: var(--alert);
+  border: var(--border-width) solid var(--pending-border);
+  border-radius: 999px; padding: 2px 8px;
+}
+.vigencia-row.zero { color: var(--muted); }
+.vigencia-row.zero .v-value { font-weight: 600; }
+.vigencia-empty { color: var(--muted); font-size: 14px; margin: 4px 0; }
+.vigencia-toggle {
+  display: flex; align-items: center; gap: 6px; width: 100%;
+  min-height: 48px; padding: 6px 2px; background: none; border: none;
+  border-top: var(--border-width) solid var(--border);
+  color: var(--muted); font-size: 13px; font-weight: 700; text-align: left;
+}
+.vigencia-toggle svg { width: 15px; height: 15px; flex: none; }
 .home-actions { display: flex; gap: var(--gap) 10px; flex-wrap: wrap; }
 
 /* ---------- botões do design ---------- */
@@ -212,8 +261,10 @@ button.saldo-card:active { transform: scale(.985); }
    ancorado ao topo da barra e ao centro, como o botão: fonte
    grande quebrando rótulos não desalinha os dois. Centro do botão
    a (56/2 − 19) = 9px do topo; raio do recorte = 28 + folga 6.
-   O drop-shadow desenha o contorno seguindo a curva (inclusive no
-   vidro, onde o blur da camada acompanha o recorte). "black" na
+   Sem contorno nítido via drop-shadow: ele desenhava também o fundo
+   do recorte e vazava um segmento solto bem embaixo do botão
+   (captura do dono, v0.4.0). A linha superior é o ::after em dois
+   segmentos que param onde a curva do berço começa. "black" na
    máscara é alfa, não cor visual. */
 #bottom-nav::before {
   content: ""; position: absolute; inset: 0; z-index: 0;
@@ -230,7 +281,33 @@ button.saldo-card:active { transform: scale(.985); }
     at 50% calc(var(--nav-nova-size) / 2 - var(--nav-nova-raise)),
     transparent calc(var(--nav-nova-size) / 2 + var(--nav-nova-ring) - 1px),
     black calc(var(--nav-nova-size) / 2 + var(--nav-nova-ring)));
-  filter: drop-shadow(0 -1px 0 var(--border));
+}
+/* Linha superior da barra em dois segmentos: param onde o círculo do
+   berço cruza o topo (meia-corda ≈ 33px para raio 34 e centro a 9px
+   do topo), então nada atravessa atrás/embaixo do botão. */
+#bottom-nav::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px;
+  z-index: 0; pointer-events: none;
+  background: linear-gradient(90deg,
+    var(--border) 0 calc(50% - 33px),
+    transparent calc(50% - 33px) calc(50% + 33px),
+    var(--border) calc(50% + 33px) 100%);
+}
+/* Preenchimento do vão do berço abaixo do topo da barra, no mesmo
+   material dela (com blur no vidro): sem ele, a borda de um card
+   atrás da barra translúcida vazava nítida pelo vão de 6px ao redor
+   do botão, como um segmento solto (captura do dono, v0.4.0).
+   Acima do topo da barra o vão continua aberto para o fundo. */
+.nav-notch-fill {
+  position: absolute; left: 50%; top: 0; z-index: 0;
+  width: calc(var(--nav-nova-size) + 2 * var(--nav-nova-ring));
+  height: calc(var(--nav-nova-size) - var(--nav-nova-raise) + var(--nav-nova-ring));
+  transform: translateX(-50%);
+  background: var(--nav-bg);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--saturate));
+  backdrop-filter: blur(var(--blur)) saturate(var(--saturate));
+  border-radius: 0 0 999px 999px;
+  pointer-events: none;
 }
 #bottom-nav button { z-index: 1; }
 #bottom-nav button {
@@ -697,6 +774,7 @@ body.first-run .settings-body { padding-bottom: 32px; }
 body.settings-open.settings-dirty #bottom-nav::before {
   -webkit-mask-image: none; mask-image: none; filter: none;
 }
+body.settings-open.settings-dirty #bottom-nav::after { display: none; }
 /* Barra surge deslizando de baixo (só na transição limpo → sujo;
    reduced-motion zera a duração na regra global). */
 @keyframes settings-foot-in {

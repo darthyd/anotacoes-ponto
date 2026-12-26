@@ -753,8 +753,11 @@ try {
   assert.ok(material.includes('mask-image: radial-gradient(') &&
     material.includes('at 50% calc(var(--nav-nova-size) / 2 - var(--nav-nova-raise))'),
     'recorte curvo ausente ou não ancorado ao centro/topo como o botão');
-  assert.ok(material.includes('drop-shadow(0 -1px 0 var(--border))'),
-    'contorno não acompanha a curva do recorte');
+  /* v0.4.0 supersede: o contorno nítido drop-shadow(0 -1px) desenhava
+     também o fundo do recorte, vazando um segmento solto sob o botão
+     (captura do dono) — agora nenhum contorno nítido na camada. */
+  assert.ok(!material.includes('drop-shadow(0 -1px'),
+    'contorno nítido voltou: vaza segmento sob o botão');
   /* Botão continua 19px acima, opaco e sem anel pintado. */
   const px = name => Number(css.match(new RegExp(name + ': (\\d+)px'))[1]);
   assert.ok(px('--nav-nova-raise') >= 18 && px('--nav-nova-raise') <= 20,
@@ -777,6 +780,75 @@ try {
   console.error('FALHOU - v0.3.13\n ', e.message);
   process.exitCode = 1;
 }
+
+/* v0.4.0: sem borda vazando sob o botão; Corinthians monocromático;
+   seletor de mês no material de cada tema; Nesta vigência dinâmico. */
+try {
+  const appCss = fs.readFileSync(path.join(__dirname, '../shared/www/app.css'), 'utf8');
+  const appJs = fs.readFileSync(path.join(__dirname, '../shared/www/app.js'), 'utf8');
+  const indexHtml = fs.readFileSync(path.join(__dirname, '../shared/www/index.html'), 'utf8');
+  /* 1) Nenhum contorno nítido na camada recortada da barra: era ele que
+     desenhava o fundo do berço como segmento solto sob o "+". */
+  const material = appCss.match(/#bottom-nav::before \{[^}]*\}/)[0];
+  assert.ok(!/drop-shadow\(0 -1px/.test(material),
+    'drop-shadow nítido na barra vaza segmento sob o botão');
+  assert.ok(material.includes('mask-image: radial-gradient('),
+    'berço curvo sumiu junto com o contorno');
+  /* Vão do berço preenchido com o material da barra (blur no vidro):
+     borda de card atrás não vaza nítida ao redor do botão. */
+  const fill = appCss.match(/\.nav-notch-fill \{[^}]*\}/)[0];
+  assert.ok(fill.includes('background: var(--nav-bg)') &&
+    fill.includes('backdrop-filter: blur(var(--blur))') &&
+    indexHtml.includes('class="nav-notch-fill"'),
+    'vão do berço sem preenchimento no material da barra');
+  /* 2) Corinthians: cores de tipo monocromáticas (cinza/branco);
+     alerta/perigo podem manter cor (destaque de verdade). */
+  const cor = themes['corinthians'];
+  const gray = c => {
+    const rgb = parseColor(c);
+    return rgb && Math.max(...rgb.slice(0, 3)) - Math.min(...rgb.slice(0, 3)) < 0.02;
+  };
+  for (const t of L.TYPE_ORDER.concat(['resumo', 'documentos'])) {
+    assert.ok(gray(cor['--type-' + t]),
+      'Corinthians: --type-' + t + ' colorido (' + cor['--type-' + t] + ')');
+  }
+  for (const tok of ['--accent', '--accent-fill', '--fab-bg', '--focus',
+                     '--pending-border', '--pending-text', '--ok-text']) {
+    assert.ok(gray(cor[tok]), 'Corinthians: ' + tok + ' colorido (' + cor[tok] + ')');
+  }
+  /* 3) Seletor de mês: mês do topo tocável nos três cabeçalhos e
+     modal no material do tema (vidro = blur; opaco = sem blur). */
+  assert.ok(indexHtml.includes('id="period-label-btn"') &&
+    indexHtml.includes('id="list-period-btn"'),
+    'mês do topo não é tocável (Início/Anotações)');
+  assert.ok(appJs.includes('openMonthPicker') && appJs.includes('monthOptions'),
+    'seletor de mês ausente no app.js');
+  assert.ok(appCss.includes('.month-option') && appCss.includes('min-height: 48px'),
+    'opções do seletor de mês sem alvo de 48px');
+  const modal = appCss.match(/\.modal \{[^}]*\}/)[0];
+  assert.ok(modal.includes('background-color: var(--modal-bg)') &&
+    modal.includes('backdrop-filter: blur(var(--blur))'),
+    'modal do seletor fora do material por tema');
+  assert.ok(themes['vidro-escuro']['--blur'] !== '0px' &&
+    parseColor(themes['vidro-escuro']['--modal-bg'])[3] < 1,
+    'Liquid Glass sem translucidez/blur no modal');
+  /* --modal-bg do escuro herda var(--surface-strong) da raiz: resolve. */
+  const escuroModal = themes['escuro']['--modal-bg'] ||
+    themes['escuro']['--surface-strong'];
+  assert.strictEqual(parseColor(escuroModal)[3], 1,
+    'tema opaco com modal translúcido');
+  /* 4) Nesta vigência dinâmico: sem vitrine fixa de três tipos. */
+  assert.ok(appJs.includes('vigenciaSummary'),
+    'Nesta vigência não usa a priorização da lógica pura');
+  assert.ok(!appJs.includes("var rows = [\n      { type: 'hora_extra'"),
+    'vitrine fixa hora extra/compensada/atestado continua no Início');
+  passed++;
+  console.log('ok - v0.4.0: sem vazamento sob o botão, Corinthians monocromático, seletor de mês, vigência dinâmica');
+} catch (e) {
+  console.error('FALHOU - v0.4.0\n ', e.message);
+  process.exitCode = 1;
+}
+
 
 console.log('\n' + passed + ' testes de tema passaram' +
   (process.exitCode ? ' (com falhas acima)' : ''));

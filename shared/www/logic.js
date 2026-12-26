@@ -37,8 +37,8 @@
   /* Versão do app (seção Sobre dos Ajustes). Bump de versão atualiza
      junto: manifesto Android, build.sh, projeto iOS e estas constantes
      (ver AGENTS.md) — o teste de temas confere que não divergem. */
-  var APP_VERSION = '0.3.13';
-  var APP_VERSION_CODE = 23;
+  var APP_VERSION = '0.4.0';
+  var APP_VERSION_CODE = 24;
 
   /* Contato do desenvolvedor (seção Sobre). O mailto é a única
      navegação externa permitida: Android e iOS interceptam só este
@@ -131,6 +131,66 @@
     var r = parseISO(addMonthsClamp(toISO(+p[0], +p[1], 1), delta));
     return r.y + '-' + pad(r.m);
   }
+  /* Opções do seletor de mês: vigências ao redor da exibida (±5 anos
+     por padrão), com a vigência atual (a de hoje) e a exibida
+     marcadas. A lista do modal abre rolada até a exibida. */
+  function monthOptions(viewedKey, currentKey, closingDay, radius) {
+    var r = radius == null ? 60 : radius;
+    var opts = [];
+    for (var d = -r; d <= r; d++) {
+      var key = shiftPeriodKey(viewedKey, d);
+      var p = periodByKey(key, closingDay);
+      opts.push({
+        key: key, year: p.year, month: p.month,
+        start: p.start, end: p.end, label: p.label,
+        isCurrent: key === currentKey,
+        isViewed: key === viewedKey
+      });
+    }
+    return opts;
+  }
+
+  /* Resumo dinâmico "Nesta vigência" (v0.4.0): todos os tipos entram
+     (temporário sem justificada, salvo anotação antiga com ocorrência
+     na vigência, que continua aparecendo), ordenados por prioridade —
+     (0) tipo com pendência, (1) tipo com ocorrência, (2) zerado.
+     Dentro da prioridade, mais pendências primeiro; empate segue a
+     ordem canônica dos tipos. Valor por tipo: minutos nas horas,
+     dias nos intervalos, registros na digital. */
+  function vigenciaSummary(notes, period, settings) {
+    var inPeriod = notesInPeriod(notes, period, settings.closingDay);
+    var rows = [];
+    TYPE_ORDER.forEach(function (type, idx) {
+      var items = inPeriod.filter(function (n) { return n.type === type; });
+      if (type === 'justificada' && !settings.justEnabled && !items.length) return;
+      var pending = items.filter(function (n) { return !n.resolved; }).length;
+      var days = items.reduce(function (sum, n) { return sum + noteDays(n); }, 0);
+      var minutes = items.reduce(function (sum, n) {
+        return sum + hoursMinutes(n.startTime, n.endTime);
+      }, 0);
+      var value;
+      if (type === 'hora_extra' || type === 'hora_compensada') {
+        value = formatMinutes(minutes);
+      } else if (type === 'digital') {
+        value = plural(items.length, 'registro', 'registros');
+      } else {
+        value = plural(days, 'dia', 'dias');
+      }
+      rows.push({
+        type: type, count: items.length, pending: pending,
+        days: days, minutes: minutes, value: value,
+        priority: pending > 0 ? 0 : items.length > 0 ? 1 : 2,
+        order: idx
+      });
+    });
+    rows.sort(function (a, b) {
+      if (a.priority !== b.priority) return a.priority - b.priority;
+      if (a.pending !== b.pending) return b.pending - a.pending;
+      return a.order - b.order;
+    });
+    return rows;
+  }
+
   function defaultDateForPeriod(period, todayISO) {
     if (todayISO < period.start) return period.start;
     if (todayISO > period.end) return period.end;
@@ -969,6 +1029,7 @@
     addMonthsClamp: addMonthsClamp, effectiveClosing: effectiveClosing,
     periodForDate: periodForDate, periodByKey: periodByKey,
     shiftPeriodKey: shiftPeriodKey, defaultDateForPeriod: defaultDateForPeriod,
+    monthOptions: monthOptions, vigenciaSummary: vigenciaSummary,
     noteDays: noteDays, notesInPeriod: notesInPeriod, sortNotes: sortNotes,
     baselineFor: baselineFor, quotaUsage: quotaUsage,
     latestAbonadaDate: latestAbonadaDate,

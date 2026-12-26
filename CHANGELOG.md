@@ -1,5 +1,49 @@
 # Changelog
 
+## v0.4.0 — 2026-12-26
+
+Leva de quatro itens autorizada pelo dono (capturas dele no S25):
+
+1. **Segmento de borda vazando sob o botão central** (Início Liquid
+   Glass): duas causas no render. O contorno nítido via `drop-shadow`
+   da camada recortada da barra (v0.3.13) desenhava também o fundo do
+   recorte, e a borda de um card atrás da barra translúcida vazava
+   nítida pelo vão de 6px ao redor do botão. Correção: sai o
+   `drop-shadow` nítido (a linha superior vira dois segmentos que
+   param onde a curva do berço começa) e o vão abaixo do topo da
+   barra é preenchido com o próprio material dela, com blur no vidro
+   (`.nav-notch-fill`). Berço curvo e aba ativa sem borda intactos;
+   reproduzido antes/depois em headless com conteúdo atrás da barra.
+2. **Corinthians monocromático consistente**: ícones e bordas de tipo
+   (Nova anotação, "Nesta vigência", cards, seletores, detalhe,
+   saldos, ajustes, chips, bolinhas, progresso) em branco/cinza.
+   Critério da cor que fica: só destaque real — alerta de
+   pendência/cota e perigo mantêm o laranja/vermelho; o asset do logo
+   é a identidade do pacote e não recolore, como nos outros temas.
+   Outros temas intocados.
+3. **Seletor de mês modal**: tocar no mês do topo (Início, Anotações
+   e Saldos, com chevron discreto) abre a lista rolável de vigências
+   (±5 anos, com o intervalo de datas de cada uma), abrindo rolada
+   até a vigência exibida (✓ e destaque) e com a atual marcada
+   ("atual"). Escolher troca a vigência no app inteiro e fecha;
+   fechar no X, tocando fora ou no voltar do Android sem trocar.
+   Material por tema pelo modal existente: Liquid Glass translúcido
+   com blur e saturação, opacos opacos, degradê onde o tema é
+   degradê, Corinthians monocromático. Foco contido, setas do
+   teclado, alvo de 48px. As setas ‹ › continuam.
+4. **"Nesta vigência" dinâmico com priorização**: sai a vitrine fixa
+   Hora extra/Hora compensada/Atestado. Todos os tipos entram
+   (temporário sem justificada, salvo anotação antiga com ocorrência,
+   que continua aparecendo), ordenados por prioridade: tipo com
+   pendência primeiro (selo "N pendente(s)" em cor de alerta; tocar
+   abre Anotações já filtrado nas pendentes daquele tipo), depois
+   tipo com ocorrência, e os zerados por último, discretos e
+   recolhidos atrás de "Mostrar tipos zerados (N)" para o card não
+   empurrar Documentos/Resumo. Vigência vazia mostra "Nenhuma
+   ocorrência nesta vigência ainda." em vez de zeros fixos. O painel
+   de Saldos segue a mesma priorização. Lógica pura testável
+   (`vigenciaSummary` e `monthOptions` em `logic.js`).
+
 ## v0.3.13 — 2026-12-26
 
 Correção visual a pedido do dono: a borda superior da barra inferior
