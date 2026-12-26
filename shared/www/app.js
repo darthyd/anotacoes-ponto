@@ -1636,7 +1636,6 @@
     document.body.classList.toggle('first-run', firstRun);
     document.body.classList.toggle('settings-open', !firstRun);
     $('settings-title').textContent = firstRun ? 'Vamos ajustar seu ponto' : 'Ajustes';
-    $('settings-back').style.visibility = firstRun ? 'hidden' : 'visible';
     Array.prototype.forEach.call(
       document.querySelectorAll('#bottom-nav [data-nav]'), function (el) {
         if (el.dataset.nav === 'ajustes') el.setAttribute('aria-current', 'page');
@@ -2298,7 +2297,6 @@
   });
   $('btn-documentos').addEventListener('click', openDocs);
   $('btn-resumo').addEventListener('click', openSummary);
-  $('settings-back').addEventListener('click', function () { requestCloseSettings(); });
   /* Menu de filtro fecha tocando fora dele e dos seletores. */
   document.addEventListener('click', function (e) {
     if (!openFilterMenu) return;

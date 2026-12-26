@@ -192,7 +192,6 @@ main {
   backdrop-filter: blur(var(--blur)) saturate(var(--saturate));
 }
 .icon-btn svg { width: 24px; height: 24px; display: block; }
-#settings-back svg { transform: translateX(-1px); }
 #modal-close svg { width: 20px; height: 20px; }
 .nav-btn svg { width: 22px; height: 22px; display: block; }
 
@@ -248,25 +247,34 @@ button.saldo-card:active { transform: scale(.985); }
 }
 .quota-bar i { display: block; height: 100%; background: var(--accent-fill); }
 .vigencia-row {
-  /* Grade fixa: ícone+rótulo | tag pendente | contagem — as tags
-     alinham numa coluna só, sem depender do comprimento do rótulo
-     (v0.5.3, captura do dono). */
-  display: grid; grid-template-columns: minmax(0, 1fr) auto auto;
+  /* Colunas realmente fixas: rótulo flexível | pílula | contagem.
+     As larguras da pílula e da contagem saem da largura do painel
+     (clamp), iguais em toda linha — coluna `auto` era calculada por
+     linha e "1 registro" empurrava a pílula mais que "1 dia"
+     (v0.6.1, captura do dono). Em fonte grande os textos quebram
+     dentro das colunas, sem desalinhar as bordas. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(80px, 28%, 100px) clamp(68px, 25%, 88px);
   align-items: center;
-  gap: 6px; width: 100%; min-height: 48px; padding: 4px 2px;
+  gap: 5px; width: 100%; min-height: 48px; padding: 4px 0;
   background: none; border: none; border-top: var(--border-width) solid var(--border);
   font-size: 13.5px; text-align: left;
 }
 .vigencia-row:first-of-type { border-top: none; }
 .vigencia-row .v-label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: break-word; }
 .vigencia-row .v-label .type-icon { color: var(--note-color, var(--accent)); }
-.vigencia-row .v-value { font-weight: 800; grid-column: 3; text-align: right; }
+.vigencia-row .v-value { font-weight: 800; grid-column: 3; text-align: right; min-width: 0; overflow-wrap: break-word; }
 /* Priorização do card (v0.4.0): pendência com referência de alerta,
    zerados discretos e recolhidos atrás de um toque. */
 .v-pending {
-  grid-column: 2; justify-self: start; white-space: nowrap; font-size: 11.5px; font-weight: 800; color: var(--alert);
+  /* Ocupa a coluna fixa inteira: bordas esquerda/direita alinhadas
+     de linha para linha, texto centrado e quebrando dentro da
+     pílula quando a fonte cresce (v0.6.1). */
+  grid-column: 2; justify-self: stretch; text-align: center;
+  min-width: 0; overflow-wrap: break-word; hyphens: auto;
+  font-size: 11px; font-weight: 800; color: var(--alert);
   border: var(--border-width) solid var(--pending-border);
-  border-radius: 999px; padding: 2px 7px;
+  border-radius: 999px; padding: 2px 5px;
 }
 .vigencia-row.zero { color: var(--muted); }
 .vigencia-row.zero .v-value { font-weight: 600; }
@@ -584,12 +592,16 @@ body.first-run #bottom-nav { display: none; }
 }
 .kv-row:first-of-type { border-top: none; }
 .kv-row .kv-value { font-weight: 800; text-align: right; overflow-wrap: break-word; }
-/* Compilado da aba Faltas: mesma grade do Início (rótulo | tag | valor). */
+/* Compilado da aba Faltas: mesmas colunas fixas do Início
+   (rótulo flexível | pílula | contagem), pílulas alinhadas (v0.6.1). */
 .kv-row.faltas-row {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(80px, 28%, 100px) clamp(68px, 25%, 88px);
+  gap: 5px; padding-inline: 0;
   font-size: 14px;
 }
-.kv-row.faltas-row .kv-value { grid-column: 3; }
+.kv-row.faltas-row .v-label { min-width: 0; overflow-wrap: break-word; }
+.kv-row.faltas-row .kv-value { grid-column: 3; min-width: 0; overflow-wrap: break-word; }
 
 /* ---------- modal / folha ---------- */
 .backdrop {
@@ -811,7 +823,6 @@ body.first-run #bottom-nav { display: none; }
 }
 body.first-run .settings-page { bottom: 0; }
 body.first-run .settings-foot { padding-bottom: 14px; }
-body.first-run #settings-back { display: none; }
 .settings-head {
   display: flex; align-items: center; gap: 10px; flex: none;
   padding: calc(20px + env(safe-area-inset-top, 0px)) 20px 8px;

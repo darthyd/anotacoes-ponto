@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.6.1 — 2026-12-26
+
+Pílulas "N pendente(s)" alinhadas de verdade no "Nesta vigência" do
+Início e no compilado da aba Faltas (captura do dono): as colunas da
+pílula e da contagem deixaram de ser `auto` — largura calculada por
+linha, em que "1 registro" empurrava a pílula mais que "1 dia" — e
+viraram colunas fixas proporcionais ao painel, com a pílula ocupando
+a coluna inteira (bordas esquerda/direita iguais em toda linha) e a
+contagem alinhada à direita na sua coluna. Contagens de larguras
+diferentes ("14 pendentes · 46 dias", "12 pendentes · 12 registros",
+"1 pendente · 30 dias") não deslocam mais nada; em fonte grande os
+textos quebram dentro das colunas, sem desalinhar.
+
+Ajustes sem botão/seta de voltar: sai-se pelas abas do menu
+inferior. Trocar de aba com alterações não salvas continua pedindo
+confirmação de descarte e restaurando o salvo (incluindo a prévia de
+tema); sem alterações, troca direto. Primeiro acesso segue sem abas
+e com o "Começar".
+
 ## v0.6.0 — 2026-12-26
 
 Auditoria de proporções aprovada inteira pelo dono (itens 1–15,

@@ -620,12 +620,12 @@ try {
     assert.ok(!html.includes('>' + glyph + '<'),
       'glifo solto ainda no HTML: ' + glyph);
   }
-  const back = html.slice(html.indexOf('id="settings-back"'),
-    html.indexOf('</button>', html.indexOf('id="settings-back"')));
-  assert.ok(back.includes('<svg') && back.includes('currentColor'),
-    'voltar sem SVG currentColor');
+  /* A seta de voltar dos Ajustes saiu na v0.6.1 (navegação por
+     abas); fechar/busca/setas de vigência seguem SVG currentColor. */
+  assert.ok(!html.includes('id="settings-back"'),
+    'seta de voltar dos Ajustes voltou ao HTML');
   assert.ok((html.match(/<svg/g) || []).length >= 6,
-    'setas/fechar sem SVG (esperado voltar, fechar, busca, 2x vigência)');
+    'setas/fechar sem SVG (esperado fechar, busca, 2x vigência)');
   const foot = css.slice(css.indexOf('.settings-foot {'),
     css.indexOf('.settings-section {'));
   assert.ok(foot.includes('background: var(--nav-bg)'),
@@ -968,7 +968,7 @@ try {
   /* Selo Resolvida sobre o card: par --ok-text/--surface já entra nos
      PAIRS de contraste AA de todos os temas (acima). Aqui trava a
      grade que alinha as tags de pendência numa coluna fixa. */
-  assert.ok(/\.vigencia-row \{[^}]*display: grid;[^}]*grid-template-columns: minmax\(0, 1fr\) auto/.test(appCss2),
+  assert.ok(/\.vigencia-row \{[^}]*display: grid;[^}]*grid-template-columns: minmax\(0, 1fr\) clamp\(/.test(appCss2),
     'Nesta vigência sem grade de colunas fixas (tags desalinhadas)');
   assert.ok(/\.v-pending \{[^}]*grid-column: 2/.test(appCss2),
     'tag pendente fora da coluna fixa');
@@ -1158,6 +1158,65 @@ try {
   console.log('ok - v0.6.0: proporções da auditoria e folga aniversário um dia só');
 } catch (e) {
   console.error('FALHOU - v0.6.0\n ', e.message);
+  process.exitCode = 1;
+}
+
+
+try {
+  /* v0.6.1: captura do dono mostrou que colunas `auto` são calculadas
+     por linha — "1 registro" empurrava a pílula mais que "1 dia".
+     Pílula e contagem vivem em colunas de largura fixa (clamp sobre a
+     largura do painel, igual em toda linha), a pílula ocupa a coluna
+     inteira e os textos quebram dentro dela em fonte grande, sem
+     desalinhar as bordas. Mesmo desenho no compilado de Faltas. */
+  const appCss61 = fs.readFileSync('shared/www/app.css', 'utf8');
+  const cols61 = 'grid-template-columns: minmax(0, 1fr) ' +
+    'clamp(80px, 28%, 100px) clamp(68px, 25%, 88px)';
+  assert.ok(appCss61.includes(cols61),
+    'colunas fixas da pílula/contagem ausentes');
+  assert.strictEqual(appCss61.split(cols61).length - 1, 2,
+    'Início e Faltas precisam das mesmas colunas fixas');
+  assert.ok(!/\.vigencia-row \{[^}]*grid-template-columns:[^}]*\bauto\b/.test(appCss61) &&
+    !/\.kv-row\.faltas-row \{[^}]*grid-template-columns:[^}]*\bauto\b/.test(appCss61),
+    'coluna auto voltou (largura por linha desalinha a pílula)');
+  const pending61 = appCss61.match(/\.v-pending \{[^}]*\}/)[0];
+  assert.ok(pending61.includes('grid-column: 2') &&
+    pending61.includes('justify-self: stretch') &&
+    pending61.includes('text-align: center') &&
+    pending61.includes('overflow-wrap: break-word') &&
+    !pending61.includes('white-space: nowrap'),
+    'pílula não ocupa a coluna fixa com quebra controlada');
+  assert.ok(/\.vigencia-row \.v-value \{[^}]*grid-column: 3[^}]*text-align: right[^}]*overflow-wrap: break-word/.test(appCss61),
+    'contagem do Início fora da coluna fixa da direita');
+  assert.ok(/\.kv-row\.faltas-row \.kv-value \{[^}]*grid-column: 3[^}]*overflow-wrap: break-word/.test(appCss61),
+    'contagem de Faltas fora da coluna fixa da direita');
+  /* Ajustes sem seta de voltar (navegação por abas): trocar de aba
+     com rascunho sujo pede confirmação de descarte e restaura o
+     salvo/prévia de tema; limpo troca direto. Primeiro acesso sem
+     abas e com o Começar. */
+  const indexHtml61 = fs.readFileSync('shared/www/index.html', 'utf8');
+  const appJs61 = fs.readFileSync('shared/www/app.js', 'utf8');
+  assert.ok(!indexHtml61.includes('settings-back') &&
+    !appJs61.includes('settings-back') &&
+    !appCss61.includes('#settings-back'),
+    'botão/seta de voltar dos Ajustes ainda existe');
+  assert.ok(appJs61.includes('requestCloseSettings(function () { showView(dest); })'),
+    'trocar de aba com Ajustes abertos não passa pela proteção de rascunho');
+  const req61 = appJs61.slice(appJs61.indexOf('function requestCloseSettings'),
+    appJs61.indexOf('function readSettingsForm'));
+  assert.ok(req61.includes('if (!settingsDirty())') &&
+    req61.includes('closeSettings(true)') &&
+    req61.includes('if (onClosed) onClosed()') &&
+    req61.includes("confirmDialog('Descartar alterações?'") &&
+    req61.includes('if (discard)'),
+    'confirmação de descarte ao sair dos Ajustes incompleta');
+  assert.ok(appCss61.includes('body.first-run #bottom-nav { display: none; }') &&
+    appJs61.includes("firstRun ? 'Começar'"),
+    'primeiro acesso perdeu o sem-abas/Começar');
+  passed++;
+  console.log('ok - v0.6.1: pílulas alinhadas em colunas fixas (Início e Faltas)');
+} catch (e) {
+  console.error('FALHOU - v0.6.1\n ', e.message);
   process.exitCode = 1;
 }
 

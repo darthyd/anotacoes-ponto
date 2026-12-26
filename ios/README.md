@@ -28,7 +28,7 @@ arquivos usados pelo Android — não há cópia duplicada no repositório.
 
 - Bundle ID: `click.oliveira.anotacoesponto`
 - iOS mínimo: **16.0** (iPhone e iPad, retrato e paisagem)
-- Versão: `MARKETING_VERSION 0.6.0`, build `CURRENT_PROJECT_VERSION 32`
+- Versão: `MARKETING_VERSION 0.6.1`, build `CURRENT_PROJECT_VERSION 33`
 - Sem permissões: o app não pede câmera, localização, contatos etc.
 
 ## Como a ponte nativa funciona
