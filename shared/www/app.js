@@ -285,8 +285,8 @@
       '<span class="card-main' + (opts.extra ? ' quota-main' : '') +
       '"><span class="card-big' +
       (opts.bigClass ? ' ' + opts.bigClass : '') + '">' + opts.big + '</span>' +
-      (opts.extra || '') +
-      '<span class="card-sub">' + opts.sub + '</span></span></button>';
+      '<span class="card-sub">' + opts.sub + '</span>' +
+      (opts.extra || '') + '</span></button>';
   }
 
   /* Pontinhos da cota (preenchidos = usadas); cota grande vira barrinha. */
@@ -423,8 +423,8 @@
       cards.push(filterCard('abonada',
         '<span class="' + (balA.alert === 'esgotado' ? 'alert-zero' :
           balA.alert === 'acabando' ? 'alert-low' : '') + '">Restam ' + balA.remaining + '</span>',
-        'de ' + balA.quota + ' em ' + period.year + ' · ' + daysOf('abonada') +
-          ' · ' + L.plural(daysOf('abonada'), 'dia', 'dias') + ' no período · usadas ' + balA.used,
+        'de ' + balA.quota + ' em ' + period.year + ' · ' +
+          L.plural(daysOf('abonada'), 'dia', 'dias') + ' no período · usadas ' + balA.used,
         { bigClass: 'quota', span2: !s.justEnabled, markers: quotaMarkersHTML(balA) }));
     }
 
@@ -433,8 +433,8 @@
       cards.push(filterCard('justificada',
         '<span class="' + (balJ.alert === 'esgotado' ? 'alert-zero' :
           balJ.alert === 'acabando' ? 'alert-low' : '') + '">Restam ' + balJ.remaining + '</span>',
-        'de ' + balJ.quota + ' em ' + period.year + ' · ' + daysOf('justificada') +
-          ' · ' + L.plural(daysOf('justificada'), 'dia', 'dias') + ' no período · usadas ' + balJ.used,
+        'de ' + balJ.quota + ' em ' + period.year + ' · ' +
+          L.plural(daysOf('justificada'), 'dia', 'dias') + ' no período · usadas ' + balJ.used,
         { bigClass: 'quota', markers: quotaMarkersHTML(balJ) }));
     }
 
@@ -1227,7 +1227,7 @@
       '</section>';
 
     html += '<section class="settings-section"><h3>Sobre</h3>' +
-      '<p>Anotações do Ponto v2.2.2 — app offline, sem conta e sem internet. ' +
+      '<p>Anotações do Ponto v2.2.3 — app offline, sem conta e sem internet. ' +
       'As anotações não saem do aparelho, exceto no backup que você exportar.</p></section>';
 
     $('settings-body').innerHTML = html;

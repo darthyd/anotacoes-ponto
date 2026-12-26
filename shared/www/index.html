@@ -11,8 +11,11 @@
 <body>
 <header id="topbar">
   <div class="topbar-row">
-    <h1>Anotações do Ponto</h1>
-    <div id="period-label" class="period-label"></div>
+    <div class="topbar-titles">
+      <h1>Anotações do Ponto</h1>
+      <div id="period-label" class="period-label"></div>
+    </div>
+    <button id="btn-settings" class="icon-btn" aria-label="Configurações" title="Configurações">⚙</button>
   </div>
   <div class="period-nav">
     <button id="btn-prev" class="nav-btn" aria-label="Período anterior">‹</button>
@@ -21,7 +24,6 @@
       <span id="period-closing" class="period-closing"></span>
     </div>
     <button id="btn-next" class="nav-btn" aria-label="Próximo período">›</button>
-    <button id="btn-settings" class="icon-btn" aria-label="Configurações" title="Configurações">⚙</button>
   </div>
   <button id="btn-current" class="current-btn" hidden>Voltar ao período atual</button>
 </header>

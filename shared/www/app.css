@@ -50,34 +50,40 @@ button { font-family: inherit; cursor: pointer; color: inherit; }
 }
 :root[data-theme="corinthians"] #topbar { border-bottom: 3px solid #ffffff; }
 :root[data-theme="alto-contraste"] #topbar { border-bottom: 2px solid #000000; }
+/* Título + rótulo do período à esquerda, engrenagem à direita na mesma
+   linha; a navegação de período fica em linha própria abaixo. Antes a
+   engrenagem dividia a linha da navegação e, sem caber, caía sozinha
+   abaixo da seta ‹, deixando o cabeçalho torto e alto. */
 .topbar-row {
-  display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap;
+  display: flex; justify-content: space-between; align-items: center;
   gap: 10px; padding: 0 4px;
 }
-/* Largura efetiva estreita (fonte grande): título e rótulo do período
-   quebram para linhas próprias em vez de espremer e fragmentar palavras
-   (ciclo 2, R9). Em 412px os dois seguem na mesma linha, como antes. */
+.topbar-titles { display: flex; flex-direction: column; min-width: 0; }
 #topbar h1 {
   font-size: 17px; margin: 0; font-weight: 750; letter-spacing: -.01em;
-  flex: 1 1 180px; min-width: min(180px, 100%);
+  overflow-wrap: break-word;
 }
 .period-label {
-  font-size: 14px; font-weight: 700; opacity: .95;
-  text-align: right; flex: 1 1 150px; min-width: min(150px, 100%);
+  font-size: 14px; font-weight: 700; opacity: .95; margin-top: 1px;
+  overflow-wrap: break-word;
 }
+#btn-settings { flex: none; }
 .icon-btn {
   background: var(--header-chip); color: var(--header-text); border: none;
   width: 48px; height: 48px; min-width: 48px; border-radius: 50%;
   font-size: 21px; line-height: 1; display: grid; place-items: center;
 }
 .icon-btn.dark { background: var(--surface-soft); color: var(--text); }
-.period-nav { display: flex; align-items: center; gap: 6px; margin-top: 2px; flex-wrap: wrap; }
+.period-nav {
+  display: flex; align-items: center; justify-content: center;
+  gap: 6px; margin-top: 6px; flex-wrap: wrap;
+}
 .nav-btn {
   background: var(--header-chip); color: var(--header-text); border: none;
   width: 48px; height: 48px; min-width: 48px; border-radius: 14px;
   font-size: 27px; line-height: 1; flex: none; display: grid; place-items: center;
 }
-/* flex-basis + min-width: sem caber ao lado dos três botões, o bloco do
+/* flex-basis + min-width: sem caber ao lado das duas setas, o bloco do
    período quebra de linha inteiro (ver @media abaixo) em vez de virar
    uma coluna estreita fragmentando as datas (ciclo 2, R9). */
 .period-info {
@@ -169,11 +175,19 @@ main {
 .card-big .alert-zero { color: var(--danger); }
 .card-sub { font-size: 12px; color: var(--muted); line-height: 1.3; min-width: 0; overflow-wrap: break-word; }
 .card-sub strong { color: var(--text); }
-/* Marcadores da cota: pontinhos preenchidos = usadas. */
-.card-main.quota-main { flex-wrap: wrap; column-gap: 9px; row-gap: 0; }
-.card-main.quota-main .quota-dots { margin-left: auto; margin-top: 0; }
-.card-main.quota-main .card-sub { flex-basis: 100%; }
-.quota-dots { display: flex; gap: 4px; margin-top: 4px; align-items: center; }
+/* Marcadores da cota: pontinhos preenchidos = usadas. Leitura do card
+   em coluna, tudo à esquerda: "Restam N" → texto secundário → bolinhas
+   por último. Antes as bolinhas ficavam à direita entre o saldo e o
+   texto, quebrando o fluxo de leitura. */
+.card-main.quota-main {
+  flex-direction: column; align-items: flex-start; gap: 0;
+}
+.card-main.quota-main .card-big,
+.card-main.quota-main .card-sub { max-width: 100%; }
+.card-main.quota-main .quota-dots,
+.card-main.quota-main .quota-bar { margin-top: 6px; }
+.card-main.quota-main .quota-bar { align-self: stretch; }
+.quota-dots { display: flex; gap: 4px; margin-top: 4px; align-items: center; flex-wrap: wrap; }
 .quota-dots i {
   width: 9px; height: 9px; border-radius: 50%; flex: none;
   border: 1.5px solid var(--card-color, var(--muted));
@@ -659,10 +673,9 @@ main {
   .card-big.quota { font-size: 19px; }
   #topbar h1 { font-size: 15.5px; }
   .period-label { font-size: 13px; }
-  /* Período/fechamento em linha própria, inteiros; navegação e
-     configurações na linha de baixo, sem sobrepor texto (R9). */
+  /* Período/fechamento em linha própria, inteiros; as setas centradas
+     na linha de baixo, sem sobrepor texto (R9). */
   .period-info { order: -1; flex-basis: 100%; }
-  #btn-settings { margin-left: auto; }
   #fab .fab-text { display: none; }
   #fab { padding: 14px 18px; }
 }
