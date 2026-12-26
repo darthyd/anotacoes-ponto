@@ -16,9 +16,10 @@ export PATH="$JAVA_HOME/bin:$PATH"
 # Sincroniza o núcleo compartilhado (fonte única em ../shared) para os
 # assets gerados do Android (ignorados pelo git).
 rm -rf assets "$BUILD"
-mkdir -p assets/www assets/documentos "$BUILD/res-compiled" "$BUILD/classes" "$BUILD/dex" "$BUILD/gen"
+mkdir -p assets/www/fonts assets/documentos "$BUILD/res-compiled" "$BUILD/classes" "$BUILD/dex" "$BUILD/gen"
 cp ../shared/www/index.html ../shared/www/themes.css ../shared/www/app.css \
    ../shared/www/logic.js ../shared/www/app.js assets/www/
+cp ../shared/www/fonts/*.woff2 ../shared/www/fonts/OFL.txt assets/www/fonts/
 cp ../shared/documentos/*.pdf assets/documentos/
 
 echo "== aapt2 compile =="
@@ -31,8 +32,8 @@ echo "== aapt2 link =="
   -A assets \
   --min-sdk-version 26 \
   --target-sdk-version 34 \
-  --version-code 8 \
-  --version-name 2.2.3 \
+  --version-code 9 \
+  --version-name 2.3.0 \
   --java "$BUILD/gen" \
   -o "$BUILD/unsigned.apk" \
   "$BUILD"/res-compiled/*.flat

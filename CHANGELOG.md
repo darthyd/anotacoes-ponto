@@ -1,5 +1,60 @@
 # Changelog
 
+## v2.3.0 — 2026-12-26
+
+Nova linha de design clean (exportada pelo dono), sem mudar regras de
+cota/intervalo, validações, PDFs, ícone/splash, permissões (zero) nem o
+formato de dados/backup — backups v2.2.x importam igual.
+
+- **Navegação inferior fixa** (Início · Anotações · **+ Nova** · Saldos ·
+  Ajustes) no lugar do FAB; o respiro no fim das telas e a posição do
+  toast são medidos pela altura real da barra, então nenhuma ação do
+  último card fica encoberta, mesmo com fonte ampliada.
+- **Início novo**: logo (círculo + órbita turquesa + check laranja),
+  mês/ano da vigência com navegação ‹ ›, card "Fecha em X dias" com
+  barra de progresso e "Dia N de M" (vigência futura/encerrada adaptam o
+  texto), primeira pendência em destaque com borda laranja e "Marcar
+  resolvida", saldos Abonadas/Justificadas lado a lado com número grande
+  turquesa (temporário: próxima abonada/intervalo), bloco "Nesta
+  vigência" tocável para filtrar e botões Documentos/Resumo.
+- **Anotações**: busca e chips de filtro (Status:/Tipo:) sempre visíveis,
+  cards clean com status Pendente/Resolvida, detalhe ao tocar, ações
+  resolver + menu editar/duplicar/excluir (excluir agora confirma, com
+  desfazer mantido) e estado vazio com ação de registrar.
+- **Saldos** em tela própria: saldos do ano, máximo por vigência, nesta
+  vigência e explicação do ano da cota; temporário mostra próxima
+  abonada, último gozo e justificadas que não se aplicam.
+- **Nova anotação** começa pela escolha de tipo em lista com descrição;
+  formulário por tipo com competência, De/Até, duração, saldo/aviso sem
+  bloquear ("Salvar mesmo assim") e Cancelar/Salvar fixos. O tipo
+  "Esqueci a digital" vira **Registro de Digital** (rótulo muda também no
+  resumo copiado e nas mensagens de importação) e ganha chips de
+  **Motivo** opcionais (Esquecimento, Trabalho externo, Falta de
+  energia, Outro) no campo novo `reason`: anotações antigas migram sem
+  o campo, a importação estrutural aceita a ausência e rejeita tipo
+  errado nomeando a anotação, e o motivo aparece em lista, detalhe,
+  busca e resumo.
+- **Detalhe/Editar/Excluir/Resumo/Documentos/Backup/Importar** nos
+  mesmos componentes do design, mantendo copiar/compartilhar, PDFs
+  (abrir/imprimir/compartilhar/salvar), importação só substituir com
+  confirmação e erro nomeando a anotação, restauração da cópia e último
+  backup fora do arquivo exportado.
+- **Ajustes** em página única com seções clean (vínculo, vigência,
+  cotas e saldo inicial, backup, tema, sobre) em vez de subpáginas —
+  decisão para preservar rascunho, prévia de tema e Salvar/Cancelar.
+  Primeiro acesso ("Vamos ajustar seu ponto") no mesmo padrão.
+- **Temas**: Escuro = tokens do design (gradiente 160° `#233e55 →
+  #101f2e`, superfície `#1d354a`, texto `#f4f8ff`, acento turquesa
+  `#3fd0c4`, alerta `#ff9a4a`); Claro = fundo `#eef4f8`, cards brancos,
+  acento de texto `#0b6f68` (AA) com preenchimento turquesa; Sistema
+  resolve entre eles; AMOLED/Alto contraste/Corinthians/Liquid Glass =
+  mesmo layout clean recolorido (vidro mantém blur/translucidez).
+  Contraste AA conferido em `tests/themes.test.js`, sem afrouxar.
+- **Manrope variável embutida offline** (`shared/www/fonts/`, woff2
+  latin + latin-ext, ~39 KB, licença OFL junto), sem rede; o build
+  Android copia `fonts/` para os assets e o iOS já referencia a pasta
+  `www` inteira.
+
 ## v2.2.3 — 2026-12-26
 
 Correções de layout apontadas em captura real no aparelho, sem mudar

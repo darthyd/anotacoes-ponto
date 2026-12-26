@@ -24,6 +24,9 @@ Guia curto para agentes (humanos ou IA) trabalhando neste repositório.
 - Interface e regras: `shared/www/` (fonte única Android+iOS).
   `logic.js` é puro e testável; `app.js` é DOM + ponte `PontoNative`;
   cores só via tokens de `themes.css` (nada de cor solta em `app.css`).
+  Linha de design v2.3.0: navegação inferior fixa (sem FAB), Manrope
+  embutida em `shared/www/fonts/` (offline, OFL junto; o build Android
+  copia a pasta, o iOS referencia `www` inteira).
 - Ponte nativa: mesmo contrato nos dois sistemas (`loadData`,
   `loadBackupData`, `saveData`, `savePreImportSnapshot`,
   `loadPreImportSnapshot`, `copyText`, `shareText`,

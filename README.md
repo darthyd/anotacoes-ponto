@@ -1,10 +1,16 @@
 # Anotações do Ponto
 
 App **offline** (Android e iOS) para anotar as ocorrências do ponto
-eletrônico — esqueci a digital, atestado, abonada, falta justificada, hora
-extra e hora compensada — organizado pelo **período de fechamento do
-ponto**, com as folhas de requerimento (PDFs em branco) embutidas para
+eletrônico — registro de digital, atestado, abonada, falta justificada,
+hora extra e hora compensada — organizado pela **vigência de fechamento
+do ponto**, com as folhas de requerimento (PDFs em branco) embutidas para
 abrir, compartilhar, salvar ou imprimir de onde estiver.
+
+Navegação inferior fixa (**Início · Anotações · + Nova · Saldos ·
+Ajustes**): o Início mostra a vigência com progresso até o fechamento, a
+pendência em destaque, os saldos e o resumo da vigência; Saldos detalha
+cotas/intervalo; "+ Nova" abre a escolha de tipo. Fonte **Manrope**
+variável embutida offline (`shared/www/fonts/`, licença OFL junto).
 
 - **100% offline, zero permissões**: nem INTERNET o app pede. Os dados
   ficam só no aparelho, num JSON interno com cópia de segurança (`.bak`)
@@ -15,9 +21,9 @@ abrir, compartilhar, salvar ou imprimir de onde estiver.
   recusado dizendo qual anotação falhou; regras novas de cadastro não
   são aplicadas a anotações antigas), só substitui — sem mesclar — e
   guarda antes uma cópia dedicada do estado atual, restaurável em
-  ⚙ → Backup e nunca sobrescrita pelos salvamentos do dia a dia. A data
+  Ajustes → Backup e nunca sobrescrita pelos salvamentos do dia a dia. A data
   do último backup fica só no aparelho, fora do arquivo exportado.
-- Versão atual: **2.2.3** (Android versionCode 8 / iOS build 8),
+- Versão atual: **2.3.0** (Android versionCode 9 / iOS build 9),
   package/bundle `click.oliveira.anotacoesponto`.
 
 ## Estrutura do repositório (monorepo)
@@ -31,6 +37,7 @@ shared/
     logic.js      regras puras, testáveis com Node (período, cotas,
                   intervalo de abonada, sanitização/migração, busca…)
     app.js        interface + ponte window.PontoNative
+    fonts/        Manrope variável (woff2 latin/latin-ext) + OFL.txt
   documentos/     os 3 PDFs originais em branco (bytes intactos)
 android/          Activity Java fina + WebView, widget, build manual
   build.sh        sincroniza shared/ para assets gerados e compila o APK
@@ -48,43 +55,49 @@ clipboard/compartilhar, barra de status por tema, feedback tátil).
 
 ## Temas
 
-Nas ⚙ configurações, com prévia ao vivo (troca instantânea, sem
+Em Ajustes, com prévia ao vivo (troca instantânea, sem
 recarregar, e a barra de status acompanha; o tema em prévia só fica de
 vez ao salvar — cancelar ou voltar descarta e o tema anterior volta):
 
-- **Sistema** (segue o claro/escuro do aparelho), **Claro**, **Escuro**
-- **Liquid Glass claro** e **Liquid Glass escuro** — vidro translúcido
-  com blur + saturação, highlight especular e gradiente mesh vivo,
-  inspirados no design atual da Apple; topo, FAB "+ Nova anotação"
-  (tingido de âmbar) e a folha do formulário são do mesmo material, com
-  o gradiente aparecendo desfocado através deles (com fallback opaco
-  onde `backdrop-filter` não existe)
+- **Sistema** (segue o claro/escuro do aparelho), **Claro**
+  (fundo `#eef4f8`, cards brancos, acento turquesa) e **Escuro**
+  (gradiente azul-petróleo `#233e55 → #101f2e`, superfície `#1d354a`,
+  acento turquesa `#3fd0c4`, alerta laranja) — a linha de design v2.3.0
+- **Liquid Glass claro** e **Liquid Glass escuro** — o mesmo layout
+  clean recolorido em vidro translúcido com blur + saturação, highlight
+  especular e gradiente mesh vivo, inspirados no design atual da Apple;
+  o "+ Nova" da barra inferior e a folha do formulário são do mesmo
+  material, com o gradiente aparecendo desfocado através deles (com
+  fallback opaco onde `backdrop-filter` não existe)
 - **AMOLED** (preto puro), **Alto contraste** e **Corinthians**
   (preto e branco)
 
 Texto e fundos miram WCAG AA (≥ 4.5:1) em todos os temas — conferido por
 `tests/themes.test.js`. Movimento reduzido do sistema é respeitado.
 
-## Regras e configurações (⚙ no topo)
+## Regras e Ajustes
 
-Na primeira abertura o app mostra as configurações para revisar e tocar
-em "Começar a usar". Padrões: fechamento dia 17, perfil efetivo,
-6 abonadas/ano (máx. 1 por período), 6 faltas justificadas/ano, saldo
-inicial de 2026 já zerado, tema Sistema.
+Na primeira abertura o app mostra "Vamos ajustar seu ponto" para revisar
+e tocar em "Começar". Padrões: fechamento dia 17 (ciclo de 18 a 17),
+vínculo efetivo, 6 abonadas/ano (máx. 1 por vigência), 6 faltas
+justificadas/ano, saldo inicial de 2026 já zerado, tema Sistema.
+Ajustes é uma página única com seções (vínculo, vigência, cotas e saldo
+inicial, backup, tema, sobre) — decisão para preservar rascunho, prévia
+de tema e Salvar/Cancelar fixos, em vez de subpáginas.
 
-- **Dia de fechamento do ponto (1–31)**: o período vai do dia seguinte ao
+- **Dia de fechamento do ponto (1–31)**: a vigência vai do dia seguinte ao
   fechamento anterior até o fechamento do mês, nomeado pelo mês do
   fechamento. Em meses curtos o fechamento faz clamp para o último dia
   (fechamento 31 em fevereiro fecha dia 28/29).
-- **Perfil do servidor** (presets editáveis; editar campo manualmente
+- **Vínculo** (presets editáveis; editar campo manualmente
   marca "Personalizado"):
   - *Efetivo*: faltas justificadas ligadas, abonada por cota anual.
   - *Temporário / processo seletivo*: faltas justificadas desligadas
-    (card e tipo somem das novas anotações; as antigas continuam
+    (card de saldo e tipo somem das novas anotações; as antigas continuam
     visíveis) e abonada por intervalo.
-- **Abonada por cota anual**: cota/ano e máximo por período
-  configuráveis. O ano da cota é o ano do mês de fechamento do período
-  (o período de janeiro/2027 já usa a cota de 2027).
+- **Abonada por cota anual**: cota/ano e máximo por vigência
+  configuráveis. O ano da cota é o ano do mês de fechamento da vigência
+  (a vigência de janeiro/2027 já usa a cota de 2027).
 - **Abonada por intervalo** (temporários/processo seletivo): 1 abonada a
   cada N meses (padrão 2), **contados a partir da data do último gozo**.
   Referência = maior data entre o campo "último gozo" e a abonada mais
@@ -96,27 +109,30 @@ inicial de 2026 já zerado, tema Sistema.
 - **Saldo inicial por ano**: quantidades já usadas fora do app, por ano.
 - Passar de qualquer limite **avisa e pede confirmação, sem bloquear**.
 
-Exibição: topo e cards compactos para a primeira pendência aparecer sem
-rolar; pendências primeiro (destacadas), cada grupo da data mais recente
-para a mais antiga, com dia da semana junto da data e ícone próprio por
-tipo (não depende só da cor). Cards de tipo filtram a lista (marca
-"filtrar" e estado ativo destacado; tocar de novo desliga) e
-Resumo/Documentos abrem outra tela (marca "abrir ›"); nos cards de cota
-anual o destaque é o saldo ("Restam X" + pontinhos da cota). Busca dentro
-do período e filtros rotulados (Tipo:/Status:, recolhidos atrás do botão
-Filtros e abertos quando há filtro ativo) com contagem "N de M" e botão
-Limpar. Cada anotação tem uma ação primária (resolver/reabrir) e o
-resto no menu "⋯" (Editar, Duplicar, Excluir separado); desfazer exclusão
-mantido. Formulário com Salvar fixo no rodapé, uma data só por padrão
-(interruptor "Vários dias" para intervalo) e dia da semana sob o campo.
-Configurações com o essencial primeiro, Salvar fixo no rodapé e diálogo
-ao sair com alterações não salvas. Resumo visual com hierarquia por tipo
-e saldos, Copiar/Compartilhar fixos — o texto copiado continua cronológico
-por tipo, com totais e saldos, sem mudar. Nota de vários dias pertence ao
-período da data inicial e conta todos os dias nele. Hora
-extra/compensada com fim menor que o início é virada de noite, rotulada.
-No Android há ainda um **widget de tela inicial** com período, pendências
-e saldos.
+Exibição: Início com logo, mês/ano da vigência e navegação ‹ › entre
+vigências, card "Fecha em X dias" com barra de progresso, primeira
+pendência em destaque com "Marcar resolvida" (pendências antigas
+continuam alcançáveis), saldos lado a lado com número grande e bloco
+"Nesta vigência" tocável para filtrar a lista. Em Anotações, busca e
+chips de filtro (Status:/Tipo:) sempre visíveis, contagem "N de M",
+pendências primeiro e cada grupo da data mais recente para a mais
+antiga, com dia da semana, ícone por tipo (não depende só da cor) e
+status Pendente/Resolvida; tocar no card abre o detalhe, a ação primária
+resolve/reabre e o menu "⋯" traz Editar, Duplicar e Excluir (com
+confirmação e desfazer). Nova anotação começa pela escolha de tipo em
+lista com descrição; o formulário mostra a competência, saldo/aviso sem
+bloquear e Cancelar/Salvar fixos — no Registro de Digital há chips de
+**Motivo** opcionais (Esquecimento, Trabalho externo, Falta de energia,
+Outro), guardados no campo `reason` da anotação (backups antigos sem o
+campo migram; importação rejeita tipo errado nomeando a anotação; o
+motivo aparece no detalhe, na lista, na busca e no resumo). Uma data só
+por padrão (interruptor "Vários dias" para intervalo) e dia da semana
+sob o campo. Resumo da vigência visual com hierarquia por tipo e saldos,
+Copiar texto/Compartilhar fixos — o texto copiado continua cronológico
+por tipo, com totais e saldos. Nota de vários dias pertence à vigência
+da data inicial e conta todos os dias nela. Hora extra/compensada com
+fim menor que o início é virada de noite, rotulada. No Android há ainda
+um **widget de tela inicial** com vigência, pendências e saldos.
 
 ## Como compilar
 
@@ -172,7 +188,7 @@ preservados; a v2 migra os dados da v1 automaticamente).
 
 ## Git e próximos passos (GitHub)
 
-O repositório local já está versionado (`v1.0.0` baseline até a `v2.2.3` atual; o ciclo 1 de melhoria foi
+O repositório local já está versionado (`v1.0.0` baseline até a `v2.3.0` atual; o ciclo 1 de melhoria foi
 aprovado na rodada 3 — ver `docs/melhorias/ciclo-01/avaliacao.md`; o
 aceite da v2.2.0 está em `docs/aceite-v2.2.0.md`). Os commits foram feitos com a identidade local genérica
 `Basílio (Muse) <muse@local>` — ajuste `git config user.name/email`
