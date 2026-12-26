@@ -167,6 +167,20 @@ try {
   assert.ok(appJs.includes('active-filter'), 'card sem estado de filtro ativo');
   assert.ok(appCss.includes('.modal-foot') && appCss.includes('.settings-foot'),
     'rodapés fixos sem estilo');
+  /* R02: respiro no fim da área rolável e margem de foco, para o campo de
+     observação parar inteiro acima da barra fixa com o teclado aberto. */
+  const modalBody = appCss.match(/\.modal-body \{[^}]*\}/)[0];
+  assert.ok(/padding: 4px 18px (2[4-9]|[3-9]\d)px/.test(modalBody),
+    'modal-body sem respiro no fim da rolagem');
+  assert.ok(/scroll-padding: 12px 0 (2[4-9]|[3-9]\d)px/.test(modalBody),
+    'modal-body sem scroll-padding inferior');
+  assert.ok(/\.field \{[^}]*scroll-margin: 12px 0 (2[4-9]|[3-9]\d)px/.test(appCss),
+    'campo sem scroll-margin para ficar acima da barra fixa');
+  assert.ok(appCss.includes('max-height: min(92dvh, 100%)'),
+    'modal pode passar da área visível com o teclado aberto');
+  assert.ok(appJs.includes('keepFocusedVisible') &&
+    appJs.includes("addEventListener('focusin'"),
+    'campo focado não rola para cima da barra fixa/teclado');
   passed++;
   console.log('ok - ciclo 1: vidro legível, rodapés fixos e estrutura da UI');
 } catch (e) {

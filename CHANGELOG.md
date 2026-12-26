@@ -15,7 +15,9 @@ permissões ou formato de dados — vale igual para Android e iOS.
   número grande vira "Restam X", com pontinhos da cota (preenchidos =
   usadas) e cor de alerta quando resta 1 ou 0.
 - **Formulário**: Salvar/Cancelar fixos no rodapé do modal (visíveis sem
-  rolar e acima do teclado); atestado/abonada/justificada abrem com uma
+  rolar e acima do teclado, com respiro no fim da área rolável e o campo
+  focado — observação — rolando para ficar inteiro acima da barra);
+  atestado/abonada/justificada abrem com uma
   data só e interruptor "Vários dias" (editar vários dias já abre ligado);
   dia da semana por extenso sob o campo de data.
 - **Lista**: dia da semana junto da data (inclusive intervalos), ícone

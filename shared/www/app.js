@@ -181,9 +181,24 @@
     modalOpen = false;
     if (lastFocused && lastFocused.focus) lastFocused.focus({ preventScroll: true });
   }
+  /* Teclado aberto: a barra fixa sobe com a área visível e o campo focado
+     (ex.: observação) rola para ficar inteiro acima dela — o respiro de
+     scroll-margin/scroll-padding no CSS garante a folga. */
+  function keepFocusedVisible() {
+    var a = document.activeElement;
+    if (a && a.scrollIntoView && $('modal-body').contains(a)) {
+      a.scrollIntoView({ block: 'nearest' });
+    }
+  }
+  $('modal-body').addEventListener('focusin', function () {
+    setTimeout(keepFocusedVisible, 80);
+  });
   if (window.visualViewport) {
     var syncViewport = function () {
       $('modal-backdrop').style.height = window.visualViewport.height + 'px';
+      if (window.requestAnimationFrame) {
+        window.requestAnimationFrame(keepFocusedVisible);
+      }
     };
     window.visualViewport.addEventListener('resize', syncViewport);
     syncViewport();
