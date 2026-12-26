@@ -51,14 +51,16 @@ for (const m of css.matchAll(/:root\[data-theme="([^"]+)"\] \{([^}]+)\}/g)) {
 }
 
 const REQUIRED = ['--bg', '--surface', '--surface-strong', '--text', '--muted',
-  '--border', '--accent', '--on-accent', '--header-bg', '--header-text',
+  '--border', '--btn-border', '--accent', '--accent-fill', '--on-accent',
+  '--alert', '--track', '--nav-bg', '--header-bg', '--header-text',
   '--fab-bg', '--fab-text', '--pending-bg', '--pending-text', '--ok-bg',
   '--ok-text', '--danger', '--chip-bg', '--chip-text', '--input-bg', '--focus'];
 const PAIRS = [['--text', '--surface'], ['--text', '--bg'], ['--muted', '--surface'],
-  ['--muted', '--bg'], ['--on-accent', '--accent'], ['--fab-text', '--fab-bg'],
+  ['--muted', '--bg'], ['--on-accent', '--accent-fill'], ['--fab-text', '--fab-bg'],
   ['--pending-text', '--pending-bg'], ['--ok-text', '--ok-bg'],
   ['--danger', '--surface'], ['--chip-text', '--chip-bg'], ['--accent', '--surface'],
-  ['--warn-text', '--surface'],
+  ['--warn-text', '--surface'], ['--alert', '--surface'],
+  ['--text', '--nav-bg'], ['--muted', '--input-bg'],
   ['--type-digital', '--surface'], ['--type-atestado', '--surface'],
   ['--type-abonada', '--surface'], ['--type-justificada', '--surface'],
   ['--type-hora_extra', '--surface'], ['--type-hora_compensada', '--surface']];
@@ -181,7 +183,7 @@ try {
      backdrop-filter volta a quase opaco. */
   assert.ok(appCss.includes('background-color: var(--fab-bg)') &&
     appCss.includes('var(--fab-sheen)') && appCss.includes('var(--fab-border)'),
-    'FAB não usa os tokens de vidro');
+    'botão + Nova não usa os tokens de vidro');
   assert.ok(appCss.includes('background-color: var(--modal-bg)') &&
     appCss.includes('var(--modal-sheen)') &&
     appCss.includes('var(--modal-border)') &&
@@ -206,8 +208,8 @@ try {
     'dica antiga das duas datas iguais voltou');
   assert.ok(appJs.includes('Descartar alterações?'), 'sem diálogo de descarte');
   assert.ok(appJs.includes('openNoteMenu'), 'sem menu de ações da anotação');
-  assert.ok(appJs.includes('Restam '), 'card de cota sem saldo em destaque');
-  assert.ok(appJs.includes('active-filter'), 'card sem estado de filtro ativo');
+  assert.ok(appJs.includes('saldo-big'), 'card de cota sem saldo em destaque');
+  assert.ok(appJs.includes('data-vig'), 'linha da vigência sem filtro para a lista');
   assert.ok(appCss.includes('.modal-foot') && appCss.includes('.settings-foot'),
     'rodapés fixos sem estilo');
   /* R02: respiro no fim da área rolável e margem de foco, para o campo de
@@ -271,6 +273,46 @@ try {
   console.error('FALHOU - ciclo 2\n ', e.message);
   process.exitCode = 1;
 }
+
+/* v2.3.0: linha de design clean — barra inferior no lugar do FAB,
+   Manrope embutida offline, motivo da digital e respiro medido. */
+try {
+  const appCss = fs.readFileSync(path.join(__dirname, '../shared/www/app.css'), 'utf8');
+  const appJs = fs.readFileSync(path.join(__dirname, '../shared/www/app.js'), 'utf8');
+  const indexHtml = fs.readFileSync(path.join(__dirname, '../shared/www/index.html'), 'utf8');
+  assert.ok(indexHtml.includes('id="bottom-nav"'), 'sem barra de navegação inferior');
+  for (const dest of ['inicio', 'anotacoes', 'nova', 'saldos', 'ajustes']) {
+    assert.ok(indexHtml.includes('data-nav="' + dest + '"'),
+      'barra inferior sem destino ' + dest);
+  }
+  assert.ok(!indexHtml.includes('id="fab"'), 'FAB voltou (a barra substitui)');
+  assert.ok(appCss.includes('@font-face') &&
+    appCss.includes('fonts/manrope-latin.woff2') &&
+    appCss.includes('fonts/manrope-latin-ext.woff2') &&
+    appCss.includes('font-weight: 400 800'),
+    'Manrope variável não embutida offline');
+  assert.ok(!/https?:\/\//.test(appCss), 'app.css com recurso de rede');
+  for (const f of ['manrope-latin.woff2', 'manrope-latin-ext.woff2', 'OFL.txt']) {
+    assert.ok(fs.existsSync(path.join(__dirname, '../shared/www/fonts', f)),
+      'fonte/licença ausente: ' + f);
+  }
+  assert.ok(appCss.includes('var(--nav-space'),
+    'respiro/toast não medem a altura real da barra');
+  assert.ok(appJs.includes('syncNavSpace'), 'JS não mede a barra inferior');
+  assert.ok(appJs.includes('openTypeChooser'), 'nova anotação sem escolha de tipo');
+  assert.ok(appJs.includes('Motivo (opcional)'), 'digital sem chips de motivo');
+  assert.ok(appJs.includes('renderSaldos'), 'sem tela de Saldos');
+  assert.ok(themes['escuro']['--bg-image'].includes('linear-gradient(160deg, #233e55, #101f2e)'),
+    'escuro fora do gradiente do design');
+  assert.strictEqual(themes['claro']['--bg'], '#eef4f8');
+  assert.strictEqual(themes['escuro']['--accent-fill'], '#3fd0c4');
+  passed++;
+  console.log('ok - v2.3.0: barra inferior, Manrope offline e telas do design');
+} catch (e) {
+  console.error('FALHOU - v2.3.0\n ', e.message);
+  process.exitCode = 1;
+}
+
 
 console.log('\n' + passed + ' testes de tema passaram' +
   (process.exitCode ? ' (com falhas acima)' : ''));

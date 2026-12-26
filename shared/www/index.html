@@ -9,61 +9,90 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<header id="topbar">
-  <div class="topbar-row">
-    <div class="topbar-titles">
-      <h1>Anotações do Ponto</h1>
-      <div id="period-label" class="period-label"></div>
-    </div>
-    <button id="btn-settings" class="icon-btn" aria-label="Configurações" title="Configurações">⚙</button>
-  </div>
-  <div class="period-nav">
-    <button id="btn-prev" class="nav-btn" aria-label="Período anterior">‹</button>
-    <div class="period-info" aria-live="polite">
-      <span id="period-range"></span>
-      <span id="period-closing" class="period-closing"></span>
-    </div>
-    <button id="btn-next" class="nav-btn" aria-label="Próximo período">›</button>
-  </div>
-  <button id="btn-current" class="current-btn" hidden>Voltar ao período atual</button>
-</header>
-
 <main id="main">
-  <div id="pending-strip" hidden></div>
-  <section id="cards" class="cards" aria-label="Resumo do período"></section>
-
-  <div class="search-row">
-    <div class="search-box">
-      <label class="sr-only" for="search-input">Buscar nas anotações deste período</label>
-      <input id="search-input" type="search" placeholder="Buscar neste período"
-             autocomplete="off" autocapitalize="none" enterkeyhint="search">
-      <button id="search-clear" class="search-clear" aria-label="Limpar busca" hidden>✕</button>
-    </div>
-    <button type="button" id="filters-toggle" aria-expanded="false"
-            aria-controls="filters-section">Filtros</button>
-  </div>
-
-  <section class="filters" id="filters-section" aria-label="Filtros da lista" hidden>
-    <div class="filter-row">
-      <span class="filter-label" id="filter-types-label">Tipo:</span>
-      <div id="filter-types" class="chips" role="group" aria-labelledby="filter-types-label"></div>
-    </div>
-    <div class="filter-row">
-      <span class="filter-label" id="filter-status-label">Status:</span>
-      <div id="filter-status" class="chips" role="group" aria-labelledby="filter-status-label"></div>
+  <!-- Início -->
+  <section id="view-inicio" class="view" aria-label="Início">
+    <header class="home-head">
+      <span class="logo" aria-hidden="true">
+        <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke-linecap="round">
+          <circle cx="21" cy="22" r="15" class="logo-ring" stroke-width="4"></circle>
+          <path d="M15 18l6 4 8-7" class="logo-hands" stroke-width="2.5"></path>
+          <path d="M36 14c6 9-14 26-31 17" class="logo-orbit" stroke-width="2.5"></path>
+          <path d="M28 32l4 4 8-10" class="logo-check" stroke-width="4"></path>
+        </svg>
+      </span>
+      <div class="period-info" aria-live="polite">
+        <h1 id="period-label"></h1>
+        <span id="period-range" class="period-range"></span>
+      </div>
+      <div class="period-nav">
+        <button id="btn-prev" class="nav-btn" aria-label="Vigência anterior">‹</button>
+        <button id="btn-next" class="nav-btn" aria-label="Próxima vigência">›</button>
+      </div>
+    </header>
+    <button id="btn-current" class="current-btn" hidden>Voltar à vigência atual</button>
+    <div id="home-progress"></div>
+    <div id="pending-highlight"></div>
+    <div id="home-saldos"></div>
+    <div id="home-vigencia"></div>
+    <div class="home-actions">
+      <button type="button" class="btn secondary" id="btn-documentos">Documentos</button>
+      <button type="button" class="btn secondary" id="btn-resumo">Resumo</button>
     </div>
   </section>
 
-  <div id="list-count" class="list-count" hidden>
-    <span id="list-count-text" aria-live="polite"></span>
-    <button type="button" id="list-count-clear">Limpar</button>
-  </div>
+  <!-- Anotações -->
+  <section id="view-anotacoes" class="view" aria-label="Anotações" hidden>
+    <header class="view-head">
+      <div class="period-info" aria-live="polite">
+        <h1>Anotações</h1>
+        <span id="list-period-label" class="period-range"></span>
+      </div>
+      <div class="period-nav">
+        <button id="btn-prev-2" class="nav-btn" aria-label="Vigência anterior">‹</button>
+        <button id="btn-next-2" class="nav-btn" aria-label="Próxima vigência">›</button>
+      </div>
+    </header>
+    <div class="search-row">
+      <div class="search-box">
+        <label class="sr-only" for="search-input">Buscar nas anotações desta vigência</label>
+        <input id="search-input" type="search" placeholder="Buscar"
+               autocomplete="off" autocapitalize="none" enterkeyhint="search">
+        <button id="search-clear" class="search-clear" aria-label="Limpar busca" hidden>✕</button>
+      </div>
+    </div>
+    <section class="filters" id="filters-section" aria-label="Filtros da lista">
+      <div class="filter-row">
+        <span class="filter-label" id="filter-status-label">Status:</span>
+        <div id="filter-status" class="chips" role="group" aria-labelledby="filter-status-label"></div>
+      </div>
+      <div class="filter-row">
+        <span class="filter-label" id="filter-types-label">Tipo:</span>
+        <div id="filter-types" class="chips" role="group" aria-labelledby="filter-types-label"></div>
+      </div>
+    </section>
+    <div id="list-count" class="list-count" hidden>
+      <span id="list-count-text" aria-live="polite"></span>
+      <button type="button" id="list-count-clear">Limpar</button>
+    </div>
+    <section id="notes-list" aria-label="Anotações da vigência"></section>
+  </section>
 
-  <section id="notes-list" aria-label="Anotações do período"></section>
+  <!-- Saldos -->
+  <section id="view-saldos" class="view" aria-label="Saldos" hidden>
+    <div id="saldos-body"></div>
+  </section>
+
   <div class="bottom-space"></div>
 </main>
 
-<button id="fab" aria-label="Nova anotação"><span class="fab-plus" aria-hidden="true">+</span><span class="fab-text">Nova anotação</span></button>
+<nav id="bottom-nav" aria-label="Navegação principal">
+  <button type="button" data-nav="inicio" aria-current="page">Início</button>
+  <button type="button" data-nav="anotacoes">Anotações</button>
+  <button type="button" data-nav="nova" class="nav-nova" aria-label="Nova anotação">+ Nova</button>
+  <button type="button" data-nav="saldos">Saldos</button>
+  <button type="button" data-nav="ajustes">Ajustes</button>
+</nav>
 
 <!-- Modal genérico: cabeçalho e rodapé de ações fixos, corpo rolável -->
 <div id="modal-backdrop" class="backdrop" hidden>
@@ -77,11 +106,11 @@
   </div>
 </div>
 
-<!-- Página de configurações: rodapé Cancelar/Salvar sempre visível -->
+<!-- Ajustes: página única com seções; rodapé Cancelar/Salvar sempre visível -->
 <div id="settings-page" class="settings-page" hidden>
   <div class="settings-head">
     <button id="settings-back" class="icon-btn dark" aria-label="Voltar">←</button>
-    <h2>Configurações</h2>
+    <h2 id="settings-title">Ajustes</h2>
   </div>
   <div id="settings-body" class="settings-body"></div>
   <div id="settings-foot" class="settings-foot"></div>
