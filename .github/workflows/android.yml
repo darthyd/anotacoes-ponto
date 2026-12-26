@@ -57,10 +57,7 @@ jobs:
             -dname 'CN=CI descartavel, O=Anotacoes do Ponto, C=BR'
 
       - name: Compilar APK
-        env:
-          JAVA_HOME: ${{ env.JAVA_HOME }}
-          ANDROID_HOME: ${{ env.ANDROID_HOME }}
-        run: ./android/build.sh "$GITHUB_WORKSPACE/anotacoes-do-ponto-ci.apk"
+        run: bash -x ./android/build.sh "$GITHUB_WORKSPACE/anotacoes-do-ponto-ci.apk"
 
       - name: Conferir permissões (zero)
         run: |
