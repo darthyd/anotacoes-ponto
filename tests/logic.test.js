@@ -1,7 +1,7 @@
 /* Testes da lógica pura — rode com: node tests/logic.test.js */
 'use strict';
 const assert = require('assert');
-const L = require('../assets/www/logic.js');
+const L = require('../shared/www/logic.js');
 
 let passed = 0;
 function test(name, fn) {
@@ -196,6 +196,101 @@ test('resumo: cronológico por tipo, com totais e saldos', () => {
   assert.ok(txt.includes('Abonadas 2027: restam 6 de 6'));
   assert.ok(txt.includes('Faltas justificadas 2027: restam 6 de 6'));
   assert.ok(txt.includes('Pendências: 2 de 3'));
+});
+
+
+/* ---------- v2: migração, backup, validação, busca, temas ---------- */
+test('migração v1->v2 preserva notas/config e entra tema sistema', () => {
+  const v1 = { version: 1, onboarded: true,
+    settings: Object.assign(L.defaultSettings(), { closingDay: 20, theme: undefined }),
+    notes: [{ id: 'a', type: 'abonada', date: '2027-01-10', endDate: '2027-01-10', resolved: false }] };
+  delete v1.settings.theme;
+  const st = L.sanitizeState(v1);
+  assert.strictEqual(st.version, 2);
+  assert.strictEqual(st.settings.closingDay, 20);
+  assert.strictEqual(st.settings.theme, 'sistema');
+  assert.strictEqual(st.notes.length, 1);
+  assert.strictEqual(st.onboarded, true);
+});
+test('sanitização: lixo em configurações e notas é corrigido ou descartado', () => {
+  const st = L.sanitizeState({ settings: { closingDay: 99, justQuota: -3, intervalMonths: 0,
+      theme: 'inexistente', lastTaken: 'banana',
+      baselines: { abonada: { '2026': 'seis', '1800': 5 }, justificada: null } },
+    notes: [
+      { id: 'x', type: 'digital', date: '2026-02-30' },
+      { id: 'x', type: 'abonada', date: '2027-01-10', endDate: '2027-01-09', note: 42 },
+      { id: 'y', type: 'tipo_inventado', date: '2027-01-10' },
+      { id: 'z', type: 'hora_extra', date: '2027-01-10', startTime: '25:00', endTime: '20:00' }
+    ] });
+  assert.strictEqual(st.settings.closingDay, 31);
+  assert.strictEqual(st.settings.justQuota, 0);
+  assert.strictEqual(st.settings.intervalMonths, 1);
+  assert.strictEqual(st.settings.theme, 'sistema');
+  assert.strictEqual(st.settings.lastTaken, '');
+  assert.strictEqual(st.settings.baselines.abonada['2026'], 0);
+  assert.strictEqual(st.settings.baselines.abonada['1800'], undefined);
+  assert.strictEqual(st.notes.length, 2);
+  assert.notStrictEqual(st.notes[0].id, st.notes[1].id);
+  assert.strictEqual(st.notes[0].endDate, '2027-01-10');
+  assert.strictEqual(st.notes[0].note, '');
+  assert.strictEqual(st.notes[1].startTime, '');
+});
+test('backup: JSON qualquer não apaga tudo; marcador errado e versão nova recusados', () => {
+  assert.strictEqual(L.validateBackup({}).ok, false);
+  assert.strictEqual(L.validateBackup({ app: 'outro', notes: [], settings: {} }).ok, false);
+  assert.strictEqual(L.validateBackup({ app: 'anotacoes-do-ponto', version: 99, notes: [], settings: {} }).ok, false);
+  assert.strictEqual(L.validateBackup('texto').ok, false);
+  const ok = L.validateBackup({ app: 'anotacoes-do-ponto', version: 1,
+    settings: L.defaultSettings(), notes: [] });
+  assert.strictEqual(ok.ok, true);
+  assert.strictEqual(ok.state.version, 2);
+});
+test('validação inline: erros por campo', () => {
+  assert.ok(L.validateNote({ type: 'digital', date: '', time: '', moment: 'entrada' }).date);
+  assert.ok(L.validateNote({ type: 'digital', date: '2027-01-10', time: '', moment: 'entrada' }).time);
+  assert.ok(L.validateNote({ type: 'atestado', date: '2027-01-10', endDate: '2027-01-09' }).endDate);
+  assert.ok(L.validateNote({ type: 'hora_extra', date: '2027-01-10', startTime: '18:00', endTime: '18:00' }).endTime);
+  assert.deepStrictEqual(
+    L.validateNote({ type: 'hora_extra', date: '2027-01-10', startTime: '22:00', endTime: '02:00' }), {});
+});
+test('avisos: editar a própria abonada não gera aviso falso (excludeId)', () => {
+  const s = L.defaultSettings();
+  const notes = [{ id: 'a', type: 'abonada', date: '2027-01-10', endDate: '2027-01-10' }];
+  assert.deepStrictEqual(L.noteWarnings(notes, s, notes[0]), []);
+  const outra = { id: 'b', type: 'abonada', date: '2027-01-12', endDate: '2027-01-12' };
+  assert.ok(L.noteWarnings(notes, s, outra).length >= 1);
+});
+test('busca sem acento por tipo, observação e data; duplicar volta pendente', () => {
+  const notes = [
+    { id: '1', type: 'digital', date: '2026-12-21', note: 'Entreguei a folha no RH', resolved: true },
+    { id: '2', type: 'atestado', date: '2026-12-22', note: 'gripe', resolved: false }
+  ];
+  assert.strictEqual(L.searchNotes(notes, 'digital rh').length, 1);
+  assert.strictEqual(L.searchNotes(notes, 'ATESTADO').length, 1);
+  assert.strictEqual(L.searchNotes(notes, '22/12').length, 1);
+  assert.strictEqual(L.searchNotes(notes, '').length, 2);
+  const copy = L.duplicateNote(notes[0], 'novo', 123);
+  assert.strictEqual(copy.id, 'novo');
+  assert.strictEqual(copy.resolved, false);
+  assert.strictEqual(copy.createdAt, 123);
+  assert.strictEqual(notes[0].resolved, true);
+});
+test('temas: 8 temas, sistema resolve pelo aparelho, id inválido cai no sistema', () => {
+  assert.strictEqual(L.THEMES.length, 8);
+  assert.strictEqual(L.resolveTheme('sistema', true).id, 'escuro');
+  assert.strictEqual(L.resolveTheme('sistema', false).id, 'claro');
+  assert.strictEqual(L.resolveTheme('vidro-claro', true).id, 'vidro-claro');
+  assert.strictEqual(L.themeById('nada').id, 'sistema');
+  L.THEMES.forEach(t => {
+    assert.ok(t.label && t.swatches.length === 3 && /^#[0-9a-f]{6}$/i.test(t.statusBar), t.id);
+  });
+});
+test('resumo intervalo só com início de contagem não imprime gozo vazio', () => {
+  const s = tempSettings({ countStart: '2026-11-01' });
+  const period = L.periodByKey('2027-01', 17);
+  const txt = L.summaryText(period, [], [], s, '2026-12-26');
+  assert.ok(txt.includes('próxima a partir de 01/01/2027'));
+  assert.ok(!txt.includes('último gozo em )'));
 });
 
 console.log('\n' + passed + ' testes passaram' + (process.exitCode ? ' (com falhas acima)' : ''));

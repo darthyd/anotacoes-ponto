@@ -1,0 +1,107 @@
+/* Testes dos temas: todo tema concreto define os tokens obrigatórios e os
+   pares texto/fundo principais passam em WCAG AA (≥4.5:1). Superfícies de
+   vidro translúcidas são compostas sobre a cor sólida de fundo do tema
+   (aproximação documentada — o blur mistura o gradiente, mas a opacidade
+   alta das superfícies mantém o texto legível).
+   Rode com: node tests/themes.test.js */
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const L = require('../shared/www/logic.js');
+
+const css = fs.readFileSync(path.join(__dirname, '../shared/www/themes.css'), 'utf8');
+
+function parseColor(c) {
+  c = String(c).trim();
+  let m = c.match(/^#([0-9a-f]{6})$/i);
+  if (m) {
+    const h = m[1];
+    return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255).concat(1);
+  }
+  m = c.match(/^rgba?\(([^)]+)\)$/);
+  if (m) {
+    const p = m[1].split(',').map(x => x.trim());
+    return [0, 1, 2].map(i => parseInt(p[i], 10) / 255)
+      .concat(p.length > 3 ? parseFloat(p[3]) : 1);
+  }
+  return null;
+}
+function luminance([r, g, b]) {
+  const f = u => (u <= 0.03928 ? u / 12.92 : Math.pow((u + 0.055) / 1.055, 2.4));
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+}
+function over(fg, bg) {
+  const a = fg[3];
+  return [0, 1, 2].map(i => fg[i] * a + bg[i] * (1 - a)).concat(1);
+}
+function ratio(fg, bg) {
+  let l1 = luminance(fg), l2 = luminance(bg);
+  if (l1 < l2) [l1, l2] = [l2, l1];
+  return (l1 + 0.05) / (l2 + 0.05);
+}
+
+/* Extrai o primeiro bloco de cada tema concreto. */
+const themes = {};
+for (const m of css.matchAll(/:root\[data-theme="([^"]+)"\] \{([^}]+)\}/g)) {
+  if (themes[m[1]]) continue;
+  const vars = {};
+  for (const v of m[2].matchAll(/(--[\w-]+):\s*([^;]+);/g)) vars[v[1]] = v[2].trim();
+  themes[m[1]] = vars;
+}
+
+const REQUIRED = ['--bg', '--surface', '--surface-strong', '--text', '--muted',
+  '--border', '--accent', '--on-accent', '--header-bg', '--header-text',
+  '--fab-bg', '--fab-text', '--pending-bg', '--pending-text', '--ok-bg',
+  '--ok-text', '--danger', '--chip-bg', '--chip-text', '--input-bg', '--focus'];
+const PAIRS = [['--text', '--surface'], ['--text', '--bg'], ['--muted', '--surface'],
+  ['--muted', '--bg'], ['--on-accent', '--accent'], ['--fab-text', '--fab-bg'],
+  ['--pending-text', '--pending-bg'], ['--ok-text', '--ok-bg'],
+  ['--danger', '--surface'], ['--chip-text', '--chip-bg'], ['--accent', '--surface'],
+  ['--warn-text', '--surface'],
+  ['--type-digital', '--surface'], ['--type-atestado', '--surface'],
+  ['--type-abonada', '--surface'], ['--type-justificada', '--surface'],
+  ['--type-hora_extra', '--surface'], ['--type-hora_compensada', '--surface']];
+
+let passed = 0;
+const concrete = L.THEMES.filter(t => t.id !== 'sistema').map(t => t.id);
+for (const id of concrete) {
+  try {
+    const vars = themes[id];
+    assert.ok(vars, 'tema sem bloco CSS: ' + id);
+    for (const token of REQUIRED) assert.ok(vars[token], id + ' sem token ' + token);
+    const bg = parseColor(vars['--bg']);
+    for (const [fgKey, bgKey] of PAIRS) {
+      let fg = parseColor(vars[fgKey]);
+      let back = parseColor(vars[bgKey]);
+      assert.ok(fg && back, id + ' cor não parseável ' + fgKey + '/' + bgKey);
+      if (back[3] < 1) back = over(back, bg);
+      if (fg[3] < 1) fg = over(fg, back);
+      const r = ratio(fg, back);
+      assert.ok(r >= 4.5, `${id}: ${fgKey} sobre ${bgKey} = ${r.toFixed(2)} (< 4.5)`);
+    }
+    passed++;
+    console.log('ok - tema', id, 'tokens completos e contraste AA');
+  } catch (e) {
+    console.error('FALHOU - tema', id, '\n ', e.message);
+    process.exitCode = 1;
+  }
+}
+
+/* Liquid glass de verdade: blur + saturação + gradiente nos dois vidros. */
+try {
+  for (const id of ['vidro-claro', 'vidro-escuro']) {
+    assert.ok(parseInt(themes[id]['--blur'], 10) >= 14, id + ' sem blur de vidro');
+    assert.ok(parseInt(themes[id]['--saturate'], 10) >= 140, id + ' sem saturação');
+    assert.ok(themes[id]['--bg-image'].includes('radial-gradient'), id + ' sem gradiente mesh');
+  }
+  assert.ok(css.includes('@supports not'), 'sem fallback para backdrop-filter');
+  passed++;
+  console.log('ok - liquid glass com blur, saturação, mesh e fallback');
+} catch (e) {
+  console.error('FALHOU - liquid glass\n ', e.message);
+  process.exitCode = 1;
+}
+
+console.log('\n' + passed + ' testes de tema passaram' +
+  (process.exitCode ? ' (com falhas acima)' : ''));

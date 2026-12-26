@@ -1,0 +1,380 @@
+/* Anotações do Ponto — sistema de temas.
+   Cada tema define os mesmos tokens; app.css só consome variáveis.
+   O tema "sistema" é resolvido no JS para claro/escuro conforme o aparelho
+   (data-theme sempre recebe um tema concreto; data-theme-choice guarda a
+   escolha do usuário). Contraste texto/fundo mirando WCAG AA (≥4.5:1),
+   conferido em tests/themes.test.js. */
+
+:root {
+  --radius: 16px;
+  --radius-sm: 12px;
+  --border-width: 1px;
+  --blur: 0px;
+  --saturate: 100%;
+  --glass-highlight: transparent;
+  --shadow: 0 1px 4px rgba(20, 40, 50, .10);
+  --shadow-lg: 0 10px 30px rgba(10, 25, 32, .22);
+}
+
+/* ---------------- Claro (visual original) ---------------- */
+:root[data-theme="claro"] {
+  color-scheme: light;
+  --bg: #eef2f5;
+  --bg-image: none;
+  --surface: #ffffff;
+  --surface-strong: #ffffff;
+  --surface-soft: #e6edf0;
+  --text: #1c2b33;
+  --muted: #4d626d;
+  --border: #c3d0d7;
+  --accent: #0d4d5c;
+  --on-accent: #ffffff;
+  --accent-soft: #e8f3f5;
+  --header-bg: linear-gradient(135deg, #0d4d5c, #12707f);
+  --header-text: #ffffff;
+  --header-chip: rgba(255, 255, 255, .16);
+  --fab-bg: #b44f0a;
+  --fab-text: #ffffff;
+  --pending-bg: #fdf3e3;
+  --pending-text: #7a5410;
+  --pending-border: #d9a441;
+  --note-pending-bg: #fffaf0;
+  --ok-bg: #d9f2e2;
+  --ok-text: #14532d;
+  --warn-text: #8a5a00;
+  --danger: #a93226;
+  --danger-bg: #fdecea;
+  --chip-bg: #ffffff;
+  --chip-text: #33505c;
+  --input-bg: #ffffff;
+  --focus: #12707f;
+  --toast-bg: #1c2b33;
+  --toast-text: #ffffff;
+  --type-digital: #a34d08;
+  --type-atestado: #1d6fa5;
+  --type-abonada: #1e7a3c;
+  --type-justificada: #7d3c98;
+  --type-hora_extra: #a93226;
+  --type-hora_compensada: #0e6e5c;
+  --type-resumo: #0d4d5c;
+  --type-documentos: #4d626d;
+}
+
+/* ---------------- Escuro ---------------- */
+:root[data-theme="escuro"] {
+  color-scheme: dark;
+  --bg: #10161c;
+  --bg-image: none;
+  --surface: #1b242e;
+  --surface-strong: #232f3b;
+  --surface-soft: #27333f;
+  --text: #eef4f7;
+  --muted: #a9bcc6;
+  --border: #35434f;
+  --accent: #4db6c9;
+  --on-accent: #06222a;
+  --accent-soft: #16323b;
+  --header-bg: linear-gradient(135deg, #0d3540, #14505f);
+  --header-text: #ffffff;
+  --header-chip: rgba(255, 255, 255, .16);
+  --fab-bg: #e67e22;
+  --fab-text: #241203;
+  --pending-bg: #3a2c12;
+  --pending-text: #ffd98a;
+  --pending-border: #8a6a25;
+  --note-pending-bg: #262017;
+  --ok-bg: #123524;
+  --ok-text: #8fe3ae;
+  --warn-text: #ffc95e;
+  --danger: #ff9d8f;
+  --danger-bg: #3d1d18;
+  --chip-bg: #1b242e;
+  --chip-text: #c7d6de;
+  --input-bg: #141c24;
+  --focus: #7fd4e8;
+  --toast-bg: #eef4f7;
+  --toast-text: #10161c;
+  --shadow: 0 1px 4px rgba(0, 0, 0, .45);
+  --shadow-lg: 0 10px 30px rgba(0, 0, 0, .55);
+  --type-digital: #f0a35e;
+  --type-atestado: #6db9e8;
+  --type-abonada: #5fd68a;
+  --type-justificada: #c79ae0;
+  --type-hora_extra: #ff9d8f;
+  --type-hora_compensada: #4fd1b5;
+  --type-resumo: #4db6c9;
+  --type-documentos: #a9bcc6;
+}
+
+/* ---------------- Liquid Glass claro ----------------
+   Inspirado no design atual da Apple: gradiente mesh vivo atrás, vidro
+   translúcido com blur+saturação, highlight especular na borda superior e
+   sombras suaves em camadas. Superfícies com opacidade alta o bastante
+   para o texto continuar AA sobre qualquer cor do fundo. */
+:root[data-theme="vidro-claro"] {
+  color-scheme: light;
+  --bg: #cfeaf4;
+  --bg-image:
+    radial-gradient(60% 50% at 15% 10%, rgba(94, 200, 240, .85), transparent 70%),
+    radial-gradient(55% 45% at 85% 15%, rgba(246, 180, 220, .80), transparent 70%),
+    radial-gradient(65% 55% at 80% 85%, rgba(150, 230, 190, .80), transparent 70%),
+    radial-gradient(55% 50% at 10% 90%, rgba(255, 214, 150, .85), transparent 70%),
+    linear-gradient(160deg, #d8f2fa, #f3e8f7 55%, #e2f5e9);
+  --surface: rgba(255, 255, 255, .78);
+  --surface-strong: rgba(255, 255, 255, .92);
+  --surface-soft: rgba(255, 255, 255, .60);
+  --text: #12242f;
+  --muted: #38505e;
+  --border: rgba(255, 255, 255, .65);
+  --accent: #0a5a70;
+  --on-accent: #ffffff;
+  --accent-soft: rgba(255, 255, 255, .75);
+  --header-bg: rgba(255, 255, 255, .58);
+  --header-text: #0f2a36;
+  --header-chip: rgba(255, 255, 255, .55);
+  --fab-bg: rgba(180, 79, 10, .94);
+  --fab-text: #ffffff;
+  --pending-bg: rgba(255, 243, 214, .88);
+  --pending-text: #6e4c08;
+  --pending-border: rgba(217, 164, 65, .8);
+  --note-pending-bg: rgba(255, 250, 238, .85);
+  --ok-bg: rgba(205, 242, 218, .9);
+  --ok-text: #114527;
+  --warn-text: #7a5200;
+  --danger: #9c2b1f;
+  --danger-bg: rgba(253, 236, 234, .92);
+  --chip-bg: rgba(255, 255, 255, .66);
+  --chip-text: #24424f;
+  --input-bg: rgba(255, 255, 255, .88);
+  --focus: #0a5a70;
+  --toast-bg: rgba(18, 36, 47, .92);
+  --toast-text: #ffffff;
+  --blur: 18px;
+  --saturate: 170%;
+  --glass-highlight: rgba(255, 255, 255, .75);
+  --radius: 20px;
+  --radius-sm: 14px;
+  --shadow: 0 8px 24px rgba(31, 78, 102, .16), inset 0 1px 0 rgba(255, 255, 255, .8);
+  --shadow-lg: 0 18px 44px rgba(31, 78, 102, .28), inset 0 1px 0 rgba(255, 255, 255, .85);
+  --type-digital: #9c4a06;
+  --type-atestado: #17618f;
+  --type-abonada: #176b34;
+  --type-justificada: #6e3487;
+  --type-hora_extra: #9c2b1f;
+  --type-hora_compensada: #0a6050;
+  --type-resumo: #0a5a70;
+  --type-documentos: #38505e;
+}
+
+/* ---------------- Liquid Glass escuro ---------------- */
+:root[data-theme="vidro-escuro"] {
+  color-scheme: dark;
+  --bg: #101c2c;
+  --bg-image:
+    radial-gradient(60% 50% at 15% 8%, rgba(38, 110, 170, .75), transparent 70%),
+    radial-gradient(55% 45% at 88% 12%, rgba(110, 70, 180, .70), transparent 70%),
+    radial-gradient(65% 55% at 82% 88%, rgba(20, 140, 130, .65), transparent 70%),
+    radial-gradient(50% 45% at 8% 92%, rgba(190, 90, 60, .55), transparent 70%),
+    linear-gradient(165deg, #12233a, #1d1836 55%, #0d2626);
+  --surface: rgba(24, 36, 52, .72);
+  --surface-strong: rgba(28, 42, 60, .92);
+  --surface-soft: rgba(255, 255, 255, .10);
+  --text: #f2f7fb;
+  --muted: #bcd0de;
+  --border: rgba(255, 255, 255, .28);
+  --accent: #7fd4e8;
+  --on-accent: #06222a;
+  --accent-soft: rgba(127, 212, 232, .18);
+  --header-bg: rgba(20, 32, 48, .62);
+  --header-text: #f2f7fb;
+  --header-chip: rgba(255, 255, 255, .14);
+  --fab-bg: rgba(240, 140, 50, .95);
+  --fab-text: #241203;
+  --pending-bg: rgba(74, 56, 18, .85);
+  --pending-text: #ffe1a0;
+  --pending-border: rgba(255, 201, 94, .55);
+  --note-pending-bg: rgba(52, 42, 22, .78);
+  --ok-bg: rgba(18, 62, 40, .88);
+  --ok-text: #9df0ba;
+  --warn-text: #ffd98a;
+  --danger: #ffb0a3;
+  --danger-bg: rgba(80, 32, 26, .9);
+  --chip-bg: rgba(255, 255, 255, .12);
+  --chip-text: #d8e6ef;
+  --input-bg: rgba(14, 24, 38, .88);
+  --focus: #7fd4e8;
+  --toast-bg: rgba(242, 247, 251, .94);
+  --toast-text: #101c2c;
+  --blur: 20px;
+  --saturate: 160%;
+  --glass-highlight: rgba(255, 255, 255, .35);
+  --radius: 20px;
+  --radius-sm: 14px;
+  --shadow: 0 10px 28px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .28);
+  --shadow-lg: 0 20px 48px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .32);
+  --type-digital: #f5b073;
+  --type-atestado: #82c8f2;
+  --type-abonada: #72e29b;
+  --type-justificada: #d3abec;
+  --type-hora_extra: #ffb0a3;
+  --type-hora_compensada: #63dec4;
+  --type-resumo: #7fd4e8;
+  --type-documentos: #bcd0de;
+}
+
+/* ---------------- AMOLED ---------------- */
+:root[data-theme="amoled"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --bg-image: none;
+  --surface: #0a0a0a;
+  --surface-strong: #141414;
+  --surface-soft: #1a1a1a;
+  --text: #f5f5f5;
+  --muted: #c2c2c2;
+  --border: #2e2e2e;
+  --accent: #35c4dc;
+  --on-accent: #00181d;
+  --accent-soft: #0b2b33;
+  --header-bg: #000000;
+  --header-text: #ffffff;
+  --header-chip: rgba(255, 255, 255, .14);
+  --fab-bg: #35c4dc;
+  --fab-text: #00181d;
+  --pending-bg: #241a05;
+  --pending-text: #ffd98a;
+  --pending-border: #6e5518;
+  --note-pending-bg: #171204;
+  --ok-bg: #06240f;
+  --ok-text: #8fe3ae;
+  --warn-text: #ffc95e;
+  --danger: #ff9d8f;
+  --danger-bg: #2b0f0b;
+  --chip-bg: #0a0a0a;
+  --chip-text: #e0e0e0;
+  --input-bg: #0a0a0a;
+  --focus: #35c4dc;
+  --toast-bg: #f5f5f5;
+  --toast-text: #000000;
+  --shadow: none;
+  --shadow-lg: 0 10px 30px rgba(0, 0, 0, .8);
+  --type-digital: #f0a35e;
+  --type-atestado: #6db9e8;
+  --type-abonada: #5fd68a;
+  --type-justificada: #c79ae0;
+  --type-hora_extra: #ff9d8f;
+  --type-hora_compensada: #4fd1b5;
+  --type-resumo: #35c4dc;
+  --type-documentos: #c2c2c2;
+}
+
+/* ---------------- Alto contraste ---------------- */
+:root[data-theme="alto-contraste"] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --bg-image: none;
+  --surface: #ffffff;
+  --surface-strong: #ffffff;
+  --surface-soft: #eeeeee;
+  --text: #000000;
+  --muted: #1f1f1f;
+  --border: #000000;
+  --border-width: 2px;
+  --accent: #0033cc;
+  --on-accent: #ffffff;
+  --accent-soft: #dbe4ff;
+  --header-bg: #ffffff;
+  --header-text: #000000;
+  --header-chip: #eeeeee;
+  --fab-bg: #000000;
+  --fab-text: #ffffff;
+  --pending-bg: #fff3b0;
+  --pending-text: #000000;
+  --pending-border: #000000;
+  --note-pending-bg: #fffbe0;
+  --ok-bg: #d3f9d8;
+  --ok-text: #003d14;
+  --warn-text: #5c3d00;
+  --danger: #b3001b;
+  --danger-bg: #ffe3e3;
+  --chip-bg: #ffffff;
+  --chip-text: #000000;
+  --input-bg: #ffffff;
+  --focus: #0033cc;
+  --toast-bg: #000000;
+  --toast-text: #ffffff;
+  --radius: 10px;
+  --radius-sm: 8px;
+  --shadow: none;
+  --shadow-lg: 0 0 0 2px #000000;
+  --type-digital: #8a3d00;
+  --type-atestado: #004d80;
+  --type-abonada: #00591f;
+  --type-justificada: #5b1a86;
+  --type-hora_extra: #b3001b;
+  --type-hora_compensada: #00594c;
+  --type-resumo: #0033cc;
+  --type-documentos: #000000;
+}
+
+/* ---------------- Corinthians (preto e branco) ---------------- */
+:root[data-theme="corinthians"] {
+  color-scheme: dark;
+  --bg: #0a0a0a;
+  --bg-image:
+    repeating-linear-gradient(115deg, rgba(255,255,255,.035) 0 26px, transparent 26px 52px),
+    linear-gradient(180deg, #111111, #050505);
+  --surface: #161616;
+  --surface-strong: #1f1f1f;
+  --surface-soft: #262626;
+  --text: #ffffff;
+  --muted: #d6d6d6;
+  --border: #3d3d3d;
+  --accent: #ffffff;
+  --on-accent: #000000;
+  --accent-soft: #2b2b2b;
+  --header-bg: #000000;
+  --header-text: #ffffff;
+  --header-chip: rgba(255, 255, 255, .16);
+  --fab-bg: #ffffff;
+  --fab-text: #000000;
+  --pending-bg: #2b2b2b;
+  --pending-text: #ffffff;
+  --pending-border: #ffffff;
+  --note-pending-bg: #1d1d1d;
+  --ok-bg: #ffffff;
+  --ok-text: #000000;
+  --warn-text: #ffd98a;
+  --danger: #ff8a80;
+  --danger-bg: #330f0c;
+  --chip-bg: #161616;
+  --chip-text: #f0f0f0;
+  --input-bg: #101010;
+  --focus: #ffffff;
+  --toast-bg: #ffffff;
+  --toast-text: #000000;
+  --shadow: 0 2px 8px rgba(0, 0, 0, .6);
+  --shadow-lg: 0 14px 36px rgba(0, 0, 0, .7);
+  --type-digital: #ffb26b;
+  --type-atestado: #ffffff;
+  --type-abonada: #8fe3ae;
+  --type-justificada: #d6d6d6;
+  --type-hora_extra: #ff8a80;
+  --type-hora_compensada: #bdbdbd;
+  --type-resumo: #ffffff;
+  --type-documentos: #d6d6d6;
+}
+
+/* Fallback sem backdrop-filter: vidro vira superfície quase opaca. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-theme="vidro-claro"] {
+    --surface: rgba(255, 255, 255, .94);
+    --header-bg: rgba(255, 255, 255, .96);
+    --chip-bg: rgba(255, 255, 255, .94);
+  }
+  :root[data-theme="vidro-escuro"] {
+    --surface: rgba(24, 36, 52, .96);
+    --header-bg: rgba(20, 32, 48, .97);
+    --chip-bg: rgba(28, 42, 60, .96);
+  }
+}

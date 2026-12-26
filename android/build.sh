@@ -13,8 +13,13 @@ BUILD=build
 export JAVA_HOME ANDROID_HOME
 export PATH="$JAVA_HOME/bin:$PATH"
 
-rm -rf "$BUILD"
-mkdir -p "$BUILD/res-compiled" "$BUILD/classes" "$BUILD/dex"
+# Sincroniza o núcleo compartilhado (fonte única em ../shared) para os
+# assets gerados do Android (ignorados pelo git).
+rm -rf assets "$BUILD"
+mkdir -p assets/www assets/documentos "$BUILD/res-compiled" "$BUILD/classes" "$BUILD/dex"
+cp ../shared/www/index.html ../shared/www/themes.css ../shared/www/app.css \
+   ../shared/www/logic.js ../shared/www/app.js assets/www/
+cp ../shared/documentos/*.pdf assets/documentos/
 
 echo "== aapt2 compile =="
 "$BT/aapt2" compile --dir res -o "$BUILD/res-compiled"
@@ -51,12 +56,12 @@ echo "== apksigner =="
 mkdir -p "$(dirname "$OUT")"
 # apksigner lê uma linha do arquivo para cada senha (keystore e chave)
 umask 077
-cat signing/password.txt signing/password.txt > signing/passwords-apksigner.txt
+cat ../signing/password.txt ../signing/password.txt > ../signing/passwords-apksigner.txt
 "$BT/apksigner" sign \
-  --ks signing/anotacoes-do-ponto.keystore \
+  --ks ../signing/anotacoes-do-ponto.keystore \
   --ks-key-alias anotacoes-do-ponto \
-  --ks-pass file:signing/passwords-apksigner.txt \
-  --key-pass file:signing/passwords-apksigner.txt \
+  --ks-pass file:../signing/passwords-apksigner.txt \
+  --key-pass file:../signing/passwords-apksigner.txt \
   --out "$OUT" \
   "$BUILD/aligned.apk"
 

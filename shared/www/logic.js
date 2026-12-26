@@ -124,7 +124,8 @@
 
   function baselineFor(settings, kind, year) {
     var b = (settings.baselines && settings.baselines[kind]) || {};
-    return +b[year] || 0;
+    var v = +b[year];
+    return isFinite(v) && v > 0 ? Math.floor(v) : 0;
   }
 
   /* Uso de cota anual: baseline do ano + dias registrados cujos períodos
@@ -266,7 +267,8 @@
                    (st.reference ? ' (último gozo em ' + formatDateBR(st.reference) + ')' : ''));
       } else {
         lines.push('  Abonada: próxima a partir de ' + formatDateBR(st.nextRight) +
-                   ' (último gozo em ' + formatDateBR(st.reference) + ')');
+                   (st.reference ? ' (último gozo em ' + formatDateBR(st.reference) + ')' :
+                    ' (contagem desde a admissão/início configurado)'));
       }
     } else {
       var qa = quotaUsage(allNotes, settings, 'abonada', period.year, closingDay);
@@ -295,6 +297,7 @@
       intervalMonths: 2,
       lastTaken: '',
       countStart: '',
+      theme: 'sistema',
       baselines: {
         abonada: { '2026': 6 },
         justificada: { '2026': 6 }
@@ -316,6 +319,253 @@
     return s;
   }
 
+
+  /* ---------------- temas ---------------- */
+  /* Metadados dos temas (tokens visuais ficam em themes.css). statusBar é a
+     cor que a ponte nativa aplica à barra de status; darkIcons = ícones
+     escuros sobre fundo claro. */
+  var THEMES = [
+    { id: 'sistema', label: 'Sistema', scheme: 'auto',
+      description: 'Segue o claro/escuro do aparelho',
+      swatches: ['#f4f6f8', '#10161c', '#0d4d5c'], statusBar: '#0d4d5c', darkIcons: false },
+    { id: 'claro', label: 'Claro', scheme: 'light',
+      description: 'O visual claro original',
+      swatches: ['#eef2f5', '#ffffff', '#0d4d5c'], statusBar: '#0d4d5c', darkIcons: false },
+    { id: 'escuro', label: 'Escuro', scheme: 'dark',
+      description: 'Cinza-azulado escuro, confortável à noite',
+      swatches: ['#10161c', '#1b242e', '#4db6c9'], statusBar: '#10161c', darkIcons: false },
+    { id: 'vidro-claro', label: 'Liquid Glass claro', scheme: 'light',
+      description: 'Vidro translúcido sobre gradiente vivo, inspirado na Apple',
+      swatches: ['#a8e0f0', '#f6c9e0', '#ffffff'], statusBar: '#bfe6f2', darkIcons: true },
+    { id: 'vidro-escuro', label: 'Liquid Glass escuro', scheme: 'dark',
+      description: 'Vidro fumê sobre gradiente profundo',
+      swatches: ['#16283f', '#3a2a55', '#7fd4e8'], statusBar: '#16283f', darkIcons: false },
+    { id: 'amoled', label: 'AMOLED', scheme: 'dark',
+      description: 'Preto puro para telas OLED',
+      swatches: ['#000000', '#0a0a0a', '#35c4dc'], statusBar: '#000000', darkIcons: false },
+    { id: 'alto-contraste', label: 'Alto contraste', scheme: 'light',
+      description: 'Contraste máximo e bordas fortes',
+      swatches: ['#ffffff', '#000000', '#0033cc'], statusBar: '#ffffff', darkIcons: true },
+    { id: 'corinthians', label: 'Corinthians', scheme: 'dark',
+      description: 'Preto e branco do Timão',
+      swatches: ['#0a0a0a', '#ffffff', '#c8102e'], statusBar: '#0a0a0a', darkIcons: false }
+  ];
+  function themeById(id) {
+    for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return THEMES[i];
+    return THEMES[0];
+  }
+  /* Tema concreto para barra de status: "sistema" resolve pelo aparelho. */
+  function resolveTheme(id, prefersDark) {
+    if (id === 'sistema') return themeById(prefersDark ? 'escuro' : 'claro');
+    return themeById(id);
+  }
+
+  /* ---------------- sanitização / migração de estado ---------------- */
+  function clampInt(v, min, max, fallback) {
+    var n = Math.round(+v);
+    if (!isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, n));
+  }
+  function sanitizeSettings(raw) {
+    var d = defaultSettings();
+    if (!raw || typeof raw !== 'object') return d;
+    var s = {};
+    s.closingDay = clampInt(raw.closingDay, 1, 31, d.closingDay);
+    s.profile = ['efetivo', 'temporario', 'personalizado'].indexOf(raw.profile) >= 0
+      ? raw.profile : d.profile;
+    s.justEnabled = raw.justEnabled === undefined ? d.justEnabled : !!raw.justEnabled;
+    s.justQuota = clampInt(raw.justQuota, 0, 366, d.justQuota);
+    s.abonadaMode = raw.abonadaMode === 'intervalo' ? 'intervalo' : 'anual';
+    s.abonadaQuota = clampInt(raw.abonadaQuota, 0, 366, d.abonadaQuota);
+    s.abonadaMaxPerPeriod = clampInt(raw.abonadaMaxPerPeriod, 0, 31, d.abonadaMaxPerPeriod);
+    s.intervalMonths = clampInt(raw.intervalMonths, 1, 24, d.intervalMonths);
+    s.lastTaken = isValidISO(raw.lastTaken) ? raw.lastTaken : '';
+    s.countStart = isValidISO(raw.countStart) ? raw.countStart : '';
+    s.theme = themeById(raw.theme).id === raw.theme ? raw.theme : 'sistema';
+    s.baselines = { abonada: {}, justificada: {} };
+    ['abonada', 'justificada'].forEach(function (kind) {
+      var src = raw.baselines && raw.baselines[kind];
+      if (src && typeof src === 'object') {
+        Object.keys(src).forEach(function (year) {
+          var y = +year;
+          if (y >= 2000 && y <= 2100) {
+            s.baselines[kind][String(y)] = clampInt(src[year], 0, 366, 0);
+          }
+        });
+      }
+    });
+    /* Migração v1: quem nunca mexeu nos saldos mantém o padrão 2026 zerado
+       apenas se o objeto de baselines nem existia. */
+    if (!raw.baselines) s.baselines = d.baselines;
+    return s;
+  }
+
+  var TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+  function sanitizeNote(raw, seenIds) {
+    if (!raw || typeof raw !== 'object') return null;
+    if (!TYPES[raw.type] || !isValidISO(raw.date)) return null;
+    var id = typeof raw.id === 'string' && raw.id ? raw.id.slice(0, 64) : null;
+    if (!id || seenIds[id]) {
+      id = 'n' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    }
+    seenIds[id] = true;
+    var endDate = isValidISO(raw.endDate) && raw.endDate >= raw.date ? raw.endDate : raw.date;
+    return {
+      id: id,
+      type: raw.type,
+      date: raw.date,
+      endDate: RANGE_TYPES[raw.type] ? endDate : raw.date,
+      time: TIME_RE.test(raw.time || '') ? raw.time : '',
+      moment: MOMENTS[raw.moment] ? raw.moment : 'entrada',
+      startTime: TIME_RE.test(raw.startTime || '') ? raw.startTime : '',
+      endTime: TIME_RE.test(raw.endTime || '') ? raw.endTime : '',
+      note: typeof raw.note === 'string' ? raw.note.slice(0, 500) : '',
+      resolved: !!raw.resolved,
+      createdAt: isFinite(+raw.createdAt) && +raw.createdAt > 0 ? +raw.createdAt : 0
+    };
+  }
+
+  /* Estado completo a partir de JSON qualquer (dados locais ou backup).
+     Retorna null se não parecer um estado do app. Migra v1 -> v2
+     preservando anotações e configurações (tema entra como "sistema"). */
+  function sanitizeState(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    var looksLikeState = Array.isArray(raw.notes) ||
+      (raw.settings && typeof raw.settings === 'object');
+    if (!looksLikeState) return null;
+    var seen = {};
+    var notes = [];
+    if (Array.isArray(raw.notes)) {
+      raw.notes.forEach(function (n) {
+        var clean = sanitizeNote(n, seen);
+        if (clean) notes.push(clean);
+      });
+    }
+    return {
+      version: 2,
+      onboarded: !!raw.onboarded,
+      settings: sanitizeSettings(raw.settings),
+      notes: notes
+    };
+  }
+
+  /* Backup importável: exige marcador do app ou estrutura reconhecível e
+     versão não mais nova que a suportada. Evita apagar tudo importando um
+     JSON qualquer por engano. */
+  function validateBackup(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      return { ok: false, error: 'O arquivo não é um backup do Anotações do Ponto.' };
+    }
+    if (raw.app !== undefined && raw.app !== 'anotacoes-do-ponto') {
+      return { ok: false, error: 'Esse backup é de outro aplicativo.' };
+    }
+    if (+raw.version > 2) {
+      return { ok: false, error: 'Backup de uma versão mais nova do app. Atualize o app antes de importar.' };
+    }
+    if (!Array.isArray(raw.notes) || !raw.settings || typeof raw.settings !== 'object') {
+      return { ok: false, error: 'O arquivo não tem anotações e configurações reconhecíveis.' };
+    }
+    var state = sanitizeState(raw);
+    if (!state) return { ok: false, error: 'Não consegui ler esse backup.' };
+    state.onboarded = true;
+    return { ok: true, state: state };
+  }
+
+  /* ---------------- validação e avisos de anotação ---------------- */
+  function validateNote(draft) {
+    var errors = {};
+    if (!TYPES[draft.type]) errors.type = 'Escolha o tipo da anotação.';
+    if (!isValidISO(draft.date)) errors.date = 'Informe uma data válida.';
+    if (RANGE_TYPES[draft.type]) {
+      if (!isValidISO(draft.endDate)) errors.endDate = 'Informe a data final.';
+      else if (isValidISO(draft.date) && draft.endDate < draft.date) {
+        errors.endDate = 'A data final é anterior à inicial.';
+      } else if (isValidISO(draft.date) && diffDays(draft.date, draft.endDate) > 365) {
+        errors.endDate = 'Período maior que um ano — confira as datas.';
+      }
+    }
+    if (draft.type === 'digital') {
+      if (!TIME_RE.test(draft.time || '')) errors.time = 'Informe o horário esquecido.';
+      if (!MOMENTS[draft.moment]) errors.moment = 'Escolha o momento.';
+    }
+    if (draft.type === 'hora_extra' || draft.type === 'hora_compensada') {
+      if (!TIME_RE.test(draft.startTime || '')) errors.startTime = 'Informe a hora inicial.';
+      if (!TIME_RE.test(draft.endTime || '')) errors.endTime = 'Informe a hora final.';
+      if (!errors.startTime && !errors.endTime && draft.startTime === draft.endTime) {
+        errors.endTime = 'Hora inicial e final iguais.';
+      }
+    }
+    return errors;
+  }
+
+  /* Avisos que não bloqueiam (cota/intervalo), já excluindo a própria nota
+     ao editar. Retorna lista de mensagens. */
+  function noteWarnings(notes, settings, note) {
+    var warnings = [];
+    var period = periodForDate(note.date, settings.closingDay);
+    if (note.type === 'abonada' && settings.abonadaMode === 'anual') {
+      var inPeriod = notesInPeriod(notes, period, settings.closingDay)
+        .filter(function (n) { return n.type === 'abonada' && n.id !== note.id; })
+        .reduce(function (sum, n) { return sum + noteDays(n); }, 0);
+      if (inPeriod + noteDays(note) > settings.abonadaMaxPerPeriod) {
+        warnings.push('Isso passa do máximo de ' + settings.abonadaMaxPerPeriod +
+          ' abonada(s) no período de ' + period.label + '.');
+      }
+      var qa = quotaUsage(notes, settings, 'abonada', period.year,
+        settings.closingDay, note.id);
+      if (qa.used + noteDays(note) > settings.abonadaQuota) {
+        warnings.push('A cota de abonadas de ' + period.year + ' (' +
+          settings.abonadaQuota + ') já está esgotada ou será excedida.');
+      }
+    }
+    if (note.type === 'abonada' && settings.abonadaMode === 'intervalo') {
+      var st = abonadaIntervalStatus(notes, settings, note.date, note.id);
+      if (st.nextRight && note.date < st.nextRight) {
+        warnings.push('Essa data é anterior ao próximo direito de abonada, que é a partir de ' +
+          formatDateBR(st.nextRight) +
+          (st.reference ? ' (' + st.months + ' meses do último gozo em ' +
+            formatDateBR(st.reference) + ')' : '') + '.');
+      }
+    }
+    if (note.type === 'justificada') {
+      var qj = quotaUsage(notes, settings, 'justificada', period.year,
+        settings.closingDay, note.id);
+      if (qj.used + noteDays(note) > settings.justQuota) {
+        warnings.push('A cota de faltas justificadas de ' + period.year + ' (' +
+          settings.justQuota + ') já está esgotada ou será excedida.');
+      }
+    }
+    return warnings;
+  }
+
+  /* ---------------- busca e duplicar ---------------- */
+  function normalizeText(s) {
+    return String(s || '').toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+  function searchNotes(notes, query) {
+    var q = normalizeText(query).trim();
+    if (!q) return notes.slice();
+    return notes.filter(function (n) {
+      var hay = normalizeText([
+        TYPES[n.type] ? TYPES[n.type].label : n.type,
+        n.note || '',
+        formatDateBR(n.date), n.date,
+        n.endDate ? formatDateBR(n.endDate) : '',
+        MOMENTS[n.moment] || '',
+        n.resolved ? 'resolvida' : 'pendente'
+      ].join(' '));
+      return q.split(/\s+/).every(function (term) { return hay.indexOf(term) >= 0; });
+    });
+  }
+  function duplicateNote(note, newId, now) {
+    var copy = JSON.parse(JSON.stringify(note));
+    copy.id = newId;
+    copy.resolved = false;
+    copy.createdAt = now;
+    return copy;
+  }
+
   var api = {
     TYPES: TYPES, TYPE_ORDER: TYPE_ORDER, MOMENTS: MOMENTS, MONTHS: MONTHS,
     RANGE_TYPES: RANGE_TYPES,
@@ -332,7 +582,12 @@
     formatMinutes: formatMinutes, formatDateBR: formatDateBR,
     formatDateShort: formatDateShort, noteLine: noteLine,
     summaryText: summaryText, defaultSettings: defaultSettings,
-    applyPreset: applyPreset
+    applyPreset: applyPreset, THEMES: THEMES, themeById: themeById,
+    resolveTheme: resolveTheme, sanitizeSettings: sanitizeSettings,
+    sanitizeState: sanitizeState, validateBackup: validateBackup,
+    validateNote: validateNote, noteWarnings: noteWarnings,
+    searchNotes: searchNotes, duplicateNote: duplicateNote,
+    normalizeText: normalizeText
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
