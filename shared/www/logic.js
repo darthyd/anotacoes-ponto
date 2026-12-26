@@ -98,8 +98,8 @@
   /* Versão do app (seção Sobre dos Ajustes). Bump de versão atualiza
      junto: manifesto Android, build.sh, projeto iOS e estas constantes
      (ver AGENTS.md) — o teste de temas confere que não divergem. */
-  var APP_VERSION = '0.6.2';
-  var APP_VERSION_CODE = 34;
+  var APP_VERSION = '0.6.3';
+  var APP_VERSION_CODE = 35;
 
   /* Contato do desenvolvedor (seção Sobre). O mailto é a única
      navegação externa permitida: Android e iOS interceptam só este

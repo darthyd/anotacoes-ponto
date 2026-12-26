@@ -1266,5 +1266,27 @@ try {
   process.exitCode = 1;
 }
 
+try {
+  /* v0.6.3: a referência compacta de pendências desce para logo
+     antes do cartão "Nesta vigência". Ordem do Início: Fecha em X
+     dias -> Documentos/Resumo -> saldos -> pendências -> Nesta
+     vigência. */
+  const indexHtml63 = fs.readFileSync('shared/www/index.html', 'utf8');
+  const iProgress = indexHtml63.indexOf('id="home-progress"');
+  const iDoc63 = indexHtml63.indexOf('id="btn-documentos"');
+  const iRes63 = indexHtml63.indexOf('id="btn-resumo"');
+  const iSaldos = indexHtml63.indexOf('id="home-saldos"');
+  const iPend63 = indexHtml63.indexOf('id="pending-highlight"');
+  const iVigencia = indexHtml63.indexOf('id="home-vigencia"');
+  assert.ok(iProgress > -1 && iDoc63 > iProgress && iRes63 > iDoc63 &&
+    iSaldos > iRes63 && iPend63 > iSaldos && iVigencia > iPend63,
+    'ordem do Início fora do pedido (pendências logo antes do Nesta vigência)');
+  passed++;
+  console.log('ok - v0.6.3: pendências logo antes do Nesta vigência');
+} catch (e) {
+  console.error('FALHOU - v0.6.3\n ', e.message);
+  process.exitCode = 1;
+}
+
 console.log('\n' + passed + ' testes de tema passaram' +
   (process.exitCode ? ' (com falhas acima)' : ''));

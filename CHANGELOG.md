@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.6.3 — 2026-12-26
+
+A referência compacta de pendências do Início desceu para logo antes
+do cartão "Nesta vigência" (pedido do dono). Nova ordem da tela:
+"Fecha em X dias" → Documentos/Resumo → saldos de abonadas e
+justificadas → referência de pendências (e a de vigências
+anteriores, se houver) → "Nesta vigência". Sem pendências, continua
+sem vão fantasma; toque e filtro inalterados.
+
 ## v0.6.2 — 2026-12-26
 
 O cartão grande de pendência do Início (primeira pendência + botões
