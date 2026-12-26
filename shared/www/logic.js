@@ -34,6 +34,26 @@
                 'agosto','setembro','outubro','novembro','dezembro'];
   var RANGE_TYPES = { atestado: true, abonada: true, justificada: true };
 
+  /* Versão do app (seção Sobre dos Ajustes). Bump de versão atualiza
+     junto: manifesto Android, build.sh, projeto iOS e estas constantes
+     (ver AGENTS.md) — o teste de temas confere que não divergem. */
+  var APP_VERSION = '2.3.6';
+  var APP_VERSION_CODE = 15;
+
+  /* Isenção de responsabilidade exibida na seção Sobre. */
+  var ABOUT_DISCLAIMER = [
+    'Este app é um caderno pessoal de anotações. Ele não é um sistema ' +
+    'oficial do empregador e não substitui o registro oficial de ponto, ' +
+    'os requerimentos nem os prazos do seu setor.',
+    'Os saldos, cotas e datas mostrados são uma referência calculada a ' +
+    'partir do que você configurou e registrou aqui. Confira sempre as ' +
+    'regras do seu vínculo e os prazos com o setor responsável antes ' +
+    'de contar com um direito.',
+    'Os dados ficam só neste aparelho, sem conta e sem internet. ' +
+    'Guardar um backup fora do celular é responsabilidade sua: sem ' +
+    'backup, trocar ou perder o aparelho apaga as anotações.'
+  ];
+
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function toISO(y, m, d) { return y + '-' + pad(m) + '-' + pad(d); }
   function parseISO(iso) {
@@ -901,6 +921,8 @@
   }
 
   var api = {
+    APP_VERSION: APP_VERSION, APP_VERSION_CODE: APP_VERSION_CODE,
+    ABOUT_DISCLAIMER: ABOUT_DISCLAIMER,
     TYPES: TYPES, TYPE_ORDER: TYPE_ORDER, MOMENTS: MOMENTS, MONTHS: MONTHS,
     REASONS: REASONS, REASON_ORDER: REASON_ORDER,
     RANGE_TYPES: RANGE_TYPES,

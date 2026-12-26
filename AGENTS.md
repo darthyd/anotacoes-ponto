@@ -46,6 +46,9 @@ node tests/logic.test.js && node tests/themes.test.js
 - Tema novo = bloco completo de tokens em `themes.css` + entrada em
   `THEMES` (`logic.js`); o teste de contraste precisa passar.
 - Commits lógicos em português; bump de versão nos três lugares
-  (manifesto Android, `build.sh`, projeto iOS) + `CHANGELOG.md` + tag.
+  (manifesto Android, `build.sh`, projeto iOS) **e** nas constantes
+  `APP_VERSION`/`APP_VERSION_CODE` de `shared/www/logic.js` (seção
+  Sobre dos Ajustes) + `CHANGELOG.md` + tag. O teste de temas confere
+  que constante, manifesto e `build.sh` não divergem.
 - Documentação limpa e sem referência obsoleta: se mudou o
   comportamento, o README muda junto.

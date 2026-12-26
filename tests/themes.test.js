@@ -455,5 +455,52 @@ try {
   process.exitCode = 1;
 }
 
+/* v2.3.6: seção Sobre com asset de identidade, versão da constante
+   compartilhada (sem divergir de manifesto/build.sh) e isenção. */
+try {
+  const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const L = require('../shared/www/logic.js');
+  const appJs = read('shared/www/app.js');
+  const about = appJs.slice(appJs.indexOf('Sobre: só leitura'),
+    appJs.indexOf("$('settings-body').innerHTML"));
+  assert.ok(about.includes('if (!firstRun)'),
+    'Sobre deveria ficar fora do primeiro acesso');
+  assert.ok(about.includes('<img src="splash.png"') &&
+    about.includes('Ícone do Anotações do Ponto'),
+    'Sobre sem o asset de identidade com alt');
+  assert.ok(about.includes('Caderno pessoal offline para anotações do ponto eletrônico'),
+    'Sobre sem a linha do que o app é');
+  assert.ok(about.includes("L.APP_VERSION") && about.includes('L.APP_VERSION_CODE'),
+    'Sobre não exibe a versão da constante compartilhada');
+  assert.ok(!/v\d+\.\d+\.\d+/.test(about),
+    'versão escrita à mão na seção Sobre');
+  const manifest = read('android/AndroidManifest.xml');
+  const buildSh = read('android/build.sh');
+  assert.ok(manifest.includes('android:versionName="' + L.APP_VERSION + '"') &&
+    manifest.includes('android:versionCode="' + L.APP_VERSION_CODE + '"'),
+    'constante de versão diverge do manifesto Android');
+  assert.ok(buildSh.includes('--version-name ' + L.APP_VERSION) &&
+    buildSh.includes('--version-code ' + L.APP_VERSION_CODE),
+    'constante de versão diverge do build.sh');
+  const disclaimer = L.ABOUT_DISCLAIMER.join(' ');
+  for (const trecho of ['caderno pessoal de anotações',
+                        'não é um sistema oficial do empregador',
+                        'não substitui o registro oficial de ponto',
+                        'referência calculada',
+                        'Confira sempre as regras do seu vínculo',
+                        'dados ficam só neste aparelho',
+                        'backup']) {
+    assert.ok(disclaimer.includes(trecho),
+      'isenção sem o trecho: ' + trecho);
+  }
+  assert.ok(about.includes('L.ABOUT_DISCLAIMER'),
+    'Sobre não renderiza a isenção da constante');
+  passed++;
+  console.log('ok - v2.3.6: Sobre com identidade, versão e isenção');
+} catch (e) {
+  console.error('FALHOU - v2.3.6\n ', e.message);
+  process.exitCode = 1;
+}
+
 console.log('\n' + passed + ' testes de tema passaram' +
   (process.exitCode ? ' (com falhas acima)' : ''));

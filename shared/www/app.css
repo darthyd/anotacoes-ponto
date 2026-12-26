@@ -585,6 +585,14 @@ body.first-run #settings-back { display: none; }
 .settings-section h3 { margin: 0 0 6px; font-size: 16px; font-weight: 800; }
 .settings-section p { font-size: 14px; color: var(--muted); line-height: 1.5; margin: 6px 0; }
 .settings-section p strong { color: var(--text); }
+/* Sobre (Ajustes): identidade com o asset do pacote + versão + isenção. */
+.about-id { display: flex; align-items: center; gap: var(--gap); margin: 6px 0; }
+.about-id img { flex: none; display: block; }
+.about-id p { margin: 2px 0; }
+.settings-section p.about-name {
+  font-size: 17px; font-weight: 800; color: var(--text); margin: 0;
+}
+.settings-section p.about-version { font-weight: 700; color: var(--text); }
 .welcome {
   background: var(--accent-soft); border: var(--border-width) solid var(--border);
   border-radius: var(--radius); padding: 14px; margin-bottom: var(--gap);

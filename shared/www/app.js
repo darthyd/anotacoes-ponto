@@ -1551,9 +1551,22 @@
           'para restaurar.</p>') +
       '</section>';
 
-    html += '<section class="settings-section"><h3>Sobre</h3>' +
-      '<p>Anotações do Ponto v2.3.5 — app offline, sem conta e sem internet. ' +
-      'As anotações não saem do aparelho, exceto no backup que você exportar.</p></section>';
+    /* Sobre: só leitura, fora do rascunho (nada aqui é editável, então
+       salvar/cancelar/sair não mudam). Não aparece no primeiro acesso
+       para não alongar o fluxo até o "Começar". */
+    if (!firstRun) {
+      html += '<section class="settings-section about"><h3>Sobre</h3>' +
+        '<div class="about-id">' +
+        '<img src="splash.png" alt="Ícone do Anotações do Ponto: relógio com órbita turquesa e marca de confirmação laranja" width="64" height="64">' +
+        '<div><p class="about-name">Anotações do Ponto</p>' +
+        '<p class="about-tagline">Caderno pessoal offline para anotações do ponto eletrônico.</p>' +
+        '<p class="about-version">Versão ' + esc(L.APP_VERSION) +
+        ' (build ' + esc(L.APP_VERSION_CODE) + ')</p></div></div>' +
+        L.ABOUT_DISCLAIMER.map(function (txt) {
+          return '<p>' + esc(txt) + '</p>';
+        }).join('') +
+        '</section>';
+    }
 
     $('settings-body').innerHTML = html;
     $('settings-foot').innerHTML =
