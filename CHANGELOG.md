@@ -1,5 +1,32 @@
 # Changelog
 
+## v0.5.4 — 2026-12-26
+
+Cabeçalho superior unificado (capturas do dono: os headers estavam
+inconsistentes entre si). Início, Anotações e Faltas agora usam a
+mesma estrutura (`.app-head`): título da aba, subtítulo de vigência
+tocável ("Janeiro/2027 · 18/12 a 17/01/2027", abre a roda de meses)
+e setas ‹ › de vigência anterior/próxima sempre no mesmo lugar — a
+aba Faltas ganhou as setas e perdeu o título "Faltas 2027" com o
+chevron solto; o Início perdeu o logo e o mês como título (a
+identidade segue na splash e no Sobre). O vínculo (efetivo/
+temporário), que ia no subtítulo de Faltas, aparece na primeira
+linha do painel de detalhe da aba. Ajustes mantém o título simples
+com a mesma tipografia (24px/800) e o mesmo respiro superior das
+outras abas. Regressão em `tests/themes.test.js` trava a estrutura
+única nas três abas.
+
+Na folha Nova anotação, o item "Faltas" agora lista os tipos de falta
+possíveis para o vínculo ("Abonada, justificada, folga aniversário,
+licença ou outra"; temporário sem justificada) em vez dos saldos. O
+saldo/disponibilidade aparece ao escolher o subtipo dentro do
+formulário de Falta, em destaque no topo logo abaixo do seletor de
+tipo: situação na vigência da data escolhida e saldo do ano da cota
+juntos (abonada/justificada), disponibilidade ou data de liberação no
+intervalo do temporário, e "sem cota, só registro" para folga
+aniversário, licença e outra. A anotação em edição não conta contra
+o próprio saldo exibido.
+
 ## v0.5.3 — 2026-12-26
 
 Correção visual: no tema Corinthians o selo "Resolvida" do card

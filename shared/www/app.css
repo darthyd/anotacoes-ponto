@@ -75,10 +75,12 @@ main {
 .view > * + *, #faltas-body > * + * { margin-top: var(--gap); }
 .view h1 { font-size: 24px; margin: 0; font-weight: 800; overflow-wrap: break-word; }
 
-/* ---------- cabeçalhos com navegação de vigência ---------- */
-.home-head, .view-head { display: flex; gap: 10px; align-items: center; }
-.logo { flex: none; display: inline-flex; }
-.logo img { display: block; }
+/* ---------- cabeçalho superior único (v0.5.4) ----------
+   Início, Anotações e Faltas: título da aba + subtítulo de vigência
+   tocável (roda de meses) + setas anterior/próxima à direita, sempre
+   na mesma estrutura/posição. Ajustes usa a mesma tipografia e o
+   mesmo respiro superior (.settings-head). */
+.app-head { display: flex; gap: 10px; align-items: center; }
 /* flex-basis + min-width: sem caber ao lado das setas, o bloco quebra de
    linha inteiro em vez de fragmentar as datas (ciclo 2, R9). */
 .period-info {
@@ -88,15 +90,14 @@ main {
 .period-range { font-size: 13px; color: var(--muted); overflow-wrap: break-word; }
 /* Mês do topo tocável (v0.4.0): abre o seletor de mês modal. O chevron
    discreto sinaliza que dá para tocar, sem virar caixa. */
-.period-label-btn, .period-range-btn {
+.period-range-btn {
   display: inline-flex; align-items: center; gap: 6px;
   background: none; border: none; padding: 0; text-align: left;
   color: inherit; font: inherit; min-height: 48px; max-width: 100%;
   overflow-wrap: break-word;
 }
 .period-range-btn { min-height: 48px; margin-top: -8px; }
-.period-chev { width: 18px; height: 18px; flex: none; color: var(--muted); }
-.period-range-btn .period-chev { width: 15px; height: 15px; }
+.period-chev { width: 15px; height: 15px; flex: none; color: var(--muted); }
 /* Roda seletora de mês (v0.4.1, protótipo aprovado): sem caixa nem
    contorno — nomes centrados flutuando no material do modal,
    selecionado maior no centro sobre banda sutil sem borda pesada,
@@ -567,8 +568,7 @@ body.first-run #bottom-nav { display: none; }
 .empty strong { color: var(--text); display: block; font-size: 17px; margin-bottom: 6px; }
 .empty .btn { margin-top: var(--gap); flex: none; padding: 12px 22px; }
 
-/* ---------- saldos ---------- */
-.saldos-head .muted { display: block; margin-top: 2px; }
+/* ---------- saldos / faltas ---------- */
 .kv-row {
   display: flex; justify-content: space-between; align-items: center;
   gap: 10px; min-height: 48px; padding: 4px 2px;
@@ -709,6 +709,18 @@ body.first-run #bottom-nav { display: none; }
 .field-row { display: flex; gap: 10px; flex-wrap: wrap; }
 .field-row .field { flex: 1; min-width: min(150px, 100%); }
 .hint { font-size: 13px; color: var(--muted); margin-top: 4px; }
+/* Saldo/disponibilidade em destaque no topo do formulário de Falta
+   (v0.5.4): bloco no material de acento suave, texto forte — óbvio na
+   hora de anotar, sem virar alerta (não bloqueia). */
+.balance-highlight {
+  background: var(--accent-soft); color: var(--text);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-btn);
+  padding: 12px 14px; margin-top: 10px;
+  font-size: 15px; font-weight: 800; line-height: 1.4;
+  overflow-wrap: break-word;
+}
+.balance-highlight:empty { display: none; }
 .total-preview { font-weight: 800; color: var(--accent); margin-top: 6px; font-size: 15px; min-height: 22px; }
 .quota-warnings {
   background: var(--pending-bg); border: var(--border-width) solid var(--pending-border);
@@ -777,11 +789,11 @@ body.first-run .settings-page { bottom: 0; }
 body.first-run .settings-foot { padding-bottom: 14px; }
 body.first-run #settings-back { display: none; }
 .settings-head {
-  display: flex; align-items: center; gap: 12px; flex: none;
-  padding: calc(12px + env(safe-area-inset-top, 0px)) 20px 8px;
+  display: flex; align-items: center; gap: 10px; flex: none;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 20px 8px;
   width: 100%; max-width: 640px; margin: 0 auto;
 }
-.settings-head h2 { margin: 0; font-size: 24px; font-weight: 800; }
+.settings-head h2 { margin: 0; font-size: 24px; font-weight: 800; overflow-wrap: break-word; }
 .settings-body {
   flex: 1; min-height: 0; overflow-y: auto;
   -webkit-overflow-scrolling: touch;
@@ -967,8 +979,8 @@ body.settings-open.settings-dirty #bottom-nav::after { display: none; }
 
 @media (max-width: 380px) {
   .period-info { order: -1; flex-basis: 100%; }
-  .home-head, .view-head { flex-wrap: wrap; }
-  .view h1 { font-size: 22px; }
+  .app-head { flex-wrap: wrap; }
+  .view h1, .settings-head h2 { font-size: 22px; }
 }
 
 /* Splash de abertura: cobre a tela sobre a cor do pacote de ícones e

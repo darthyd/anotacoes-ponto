@@ -17,17 +17,19 @@
   <span class="splash-name">Anotações do Ponto</span>
 </div>
 <main id="main">
+  <!-- Cabeçalho superior único (v0.5.4): nas abas com vigência é
+       sempre título da aba + subtítulo de vigência tocável (abre a
+       roda de meses) + setas anterior/próxima à direita. -->
   <!-- Início -->
   <section id="view-inicio" class="view" aria-label="Início">
-    <header class="home-head">
-      <span class="logo" aria-hidden="true"><img src="splash.png" alt="" width="44" height="44"></span>
+    <header class="app-head">
       <div class="period-info" aria-live="polite">
-        <h1><button type="button" id="period-label-btn" class="period-label-btn"
+        <h1>Início</h1>
+        <button type="button" id="period-label-btn" class="period-range-btn"
           aria-haspopup="dialog" aria-label="Escolher o mês de referência">
-          <span id="period-label"></span>
+          <span id="period-label" class="period-range"></span>
           <svg class="period-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5.5 9.5 6.5 6.5 6.5-6.5"/></svg>
-        </button></h1>
-        <span id="period-range" class="period-range"></span>
+        </button>
       </div>
       <div class="period-nav">
         <button id="btn-prev" class="nav-btn" aria-label="Vigência anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
@@ -47,7 +49,7 @@
 
   <!-- Anotações -->
   <section id="view-anotacoes" class="view" aria-label="Anotações" hidden>
-    <header class="view-head">
+    <header class="app-head">
       <div class="period-info" aria-live="polite">
         <h1>Anotações</h1>
         <button type="button" id="list-period-btn" class="period-range-btn"
@@ -101,6 +103,20 @@
 
   <!-- Faltas (antiga Saldos) -->
   <section id="view-faltas" class="view" aria-label="Faltas" hidden>
+    <header class="app-head">
+      <div class="period-info" aria-live="polite">
+        <h1>Faltas</h1>
+        <button type="button" id="faltas-period-btn" class="period-range-btn"
+          aria-haspopup="dialog" aria-label="Escolher o mês de referência">
+          <span id="faltas-period-label" class="period-range"></span>
+          <svg class="period-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5.5 9.5 6.5 6.5 6.5-6.5"/></svg>
+        </button>
+      </div>
+      <div class="period-nav">
+        <button id="btn-prev-3" class="nav-btn" aria-label="Vigência anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+        <button id="btn-next-3" class="nav-btn" aria-label="Próxima vigência"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></button>
+      </div>
+    </header>
     <div id="faltas-body"></div>
   </section>
 

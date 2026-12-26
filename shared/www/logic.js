@@ -95,8 +95,8 @@
   /* Versão do app (seção Sobre dos Ajustes). Bump de versão atualiza
      junto: manifesto Android, build.sh, projeto iOS e estas constantes
      (ver AGENTS.md) — o teste de temas confere que não divergem. */
-  var APP_VERSION = '0.5.3';
-  var APP_VERSION_CODE = 29;
+  var APP_VERSION = '0.5.4';
+  var APP_VERSION_CODE = 30;
 
   /* Contato do desenvolvedor (seção Sobre). O mailto é a única
      navegação externa permitida: Android e iOS interceptam só este
@@ -592,28 +592,29 @@
     };
   }
 
-  /* Descrição de disponibilidade na folha "Nova anotação" (abonada e
-     justificada): em vez de "Consome a cota", diz se pode tirar agora.
-     Referência é a vigência atual (a de hoje) e o ano da cota dela.
-     Só informa — criar continua permitido, o alerta de cota não bloqueia.
-     Retorna null para os demais tipos (descrição fixa na interface). */
+  /* Descrição do item Faltas na folha "Nova anotação": lista os tipos
+     de falta possíveis para o vínculo (temporário sem justificada),
+     sem saldo — saldo/disponibilidade é destaque dentro do formulário
+     ao escolher o subtipo (v0.5.4, pedido do dono). */
+  function absenceKindsDescription(settings) {
+    var kinds = ABSENCE_KIND_ORDER.filter(function (k) {
+      return k !== 'justificada' || settings.justEnabled;
+    }).map(function (k) { return ABSENCE_KINDS[k].toLowerCase(); });
+    var txt = kinds.slice(0, -1).join(', ') + ' ou ' + kinds[kinds.length - 1];
+    return txt.charAt(0).toUpperCase() + txt.slice(1);
+  }
+
+  /* Disponibilidade/saldo do subtipo escolhido, em destaque no topo
+     do formulário de Falta: situação na vigência de referência (a da
+     data escolhida) e saldo do ano da cota dela, juntos. Só informa —
+     criar continua permitido, o alerta de cota não bloqueia. Retorna
+     null para subtipos sem cota (folga/licença/outra: só registro). */
   function restamText(remaining, quota, year) {
     return (remaining === 1 ? 'resta 1' : 'restam ' + remaining) +
       ' de ' + quota + ' em ' + year;
   }
   function typeAvailabilityDescription(type, notes, settings, today, kind) {
     var period = periodForDate(today, settings.closingDay);
-    /* Entrada Faltas na folha Nova: resume abonada (+ justificada do
-       efetivo); o detalhe por subtipo aparece no formulário. */
-    if (type === 'falta' && !kind) {
-      var ab = typeAvailabilityDescription('falta', notes, settings, today,
-        'abonada');
-      if (!settings.justEnabled) return ab;
-      var ju = typeAvailabilityDescription('falta', notes, settings, today,
-        'justificada');
-      return 'Abonada: ' + ab.charAt(0).toLowerCase() + ab.slice(1) +
-        ' · Justificada: ' + ju.charAt(0).toLowerCase() + ju.slice(1);
-    }
     if (kind === 'justificada' || type === 'justificada') {
       var balJ = quotaBalance(notes, settings, 'justificada', period.year,
         settings.closingDay);
@@ -1286,6 +1287,7 @@
     formatDateWeekday: formatDateWeekday, formatRangeWeekday: formatRangeWeekday,
     saldoLines: saldoLines, quotaBalance: quotaBalance,
     typeAvailabilityDescription: typeAvailabilityDescription,
+    absenceKindsDescription: absenceKindsDescription,
     summaryText: summaryText, defaultSettings: defaultSettings,
     applyPreset: applyPreset, requestJustEnabled: requestJustEnabled,
     settingsChanged: settingsChanged,

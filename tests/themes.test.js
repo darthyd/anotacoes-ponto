@@ -394,12 +394,12 @@ try {
     'linha de justificadas em Faltas não some no temporário');
   assert.ok(appJs.includes("(d.justEnabled\n        ? '<div class=\"field\"><label for=\"cfg-base-justificada\""),
     'campo de saldo inicial de justificadas aparece sem o direito');
-  /* Folha Nova: descrição dinâmica de disponibilidade e, no temporário,
-     a opção justificada nem aparece (editar antiga continua possível). */
+  /* Folha Nova: sem "Consome a cota" e, no temporário, a opção
+     justificada nem aparece (editar antiga continua possível). A
+     descrição do item Faltas lista os tipos desde a v0.5.4 (saldo só
+     no formulário, em destaque). */
   assert.ok(!appJs.includes('Consome a cota'),
     'folha Nova ainda descreve abonada/justificada como "Consome a cota"');
-  assert.ok(appJs.includes('typeAvailabilityDescription(t, state.notes'),
-    'folha Nova sem descrição dinâmica de disponibilidade');
   /* v0.5.0 supersede: justificada virou subtipo; a guarda mudou para
      availableAbsenceKinds (temporário não cria, editar antiga mantém). */
   assert.ok(appJs.includes("if (k === 'justificada' && !settings().justEnabled) {\n        return editingNote && L.absenceKindOf(editingNote) === 'justificada';"),
@@ -977,6 +977,63 @@ try {
   console.log('ok - v0.5.3: selo Resolvida com contraste e tags alinhadas em grade');
 } catch (e) {
   console.error('FALHOU - v0.5.3\n ', e.message);
+  process.exitCode = 1;
+}
+
+/* v0.5.4: cabeçalho superior único nas abas com vigência (Início,
+   Anotações, Faltas): título da aba + subtítulo de vigência tocável
+   (roda de meses) + setas anterior/próxima no mesmo lugar. Ajustes
+   com a mesma tipografia/espaçamento de título. */
+try {
+  const appCss3 = fs.readFileSync(path.join(__dirname, '../shared/www/app.css'), 'utf8');
+  const appJs3 = fs.readFileSync(path.join(__dirname, '../shared/www/app.js'), 'utf8');
+  const indexHtml3 = fs.readFileSync(path.join(__dirname, '../shared/www/index.html'), 'utf8');
+  const count = (hay, needle) => hay.split(needle).length - 1;
+  assert.strictEqual(count(indexHtml3, 'class="app-head"'), 3,
+    'cabeçalho único (.app-head) não está nas três abas com vigência');
+  assert.strictEqual(count(indexHtml3, 'class="period-nav"'), 3,
+    'setas de vigência não estão nas três abas');
+  assert.strictEqual(count(indexHtml3, 'class="period-range-btn"'), 3,
+    'subtítulo de vigência tocável não está nas três abas');
+  for (const title of ['<h1>Início</h1>', '<h1>Anotações</h1>', '<h1>Faltas</h1>']) {
+    assert.ok(indexHtml3.includes(title), 'título de aba ausente: ' + title);
+  }
+  for (const id of ['id="faltas-period-btn"', 'id="faltas-period-label"',
+                    'id="btn-prev-3"', 'id="btn-next-3"']) {
+    assert.ok(indexHtml3.includes(id), 'Faltas sem ' + id + ' no cabeçalho');
+  }
+  assert.ok(!indexHtml3.includes('home-head') &&
+    !indexHtml3.includes('view-head') &&
+    !indexHtml3.includes('class="logo"'),
+    'cabeçalhos antigos (home-head/view-head/logo) continuam no HTML');
+  assert.ok(!appJs3.includes('saldos-head'),
+    'cabeçalho antigo da aba Faltas continua no app.js');
+  assert.ok(appJs3.includes("$('faltas-period-btn').addEventListener('click', openMonthPicker)") &&
+    appJs3.includes("$('btn-prev-3').addEventListener('click'") &&
+    appJs3.includes("$('btn-next-3').addEventListener('click'") &&
+    appJs3.includes("$('faltas-period-label').textContent"),
+    'Faltas: roda/setas do cabeçalho não ligados no app.js');
+  assert.ok(/\.app-head \{ display: flex; gap: 10px; align-items: center; \}/.test(appCss3),
+    '.app-head sem o layout único');
+  assert.ok(/\.view h1 \{ font-size: 24px;[^}]*font-weight: 800/.test(appCss3) &&
+    /\.settings-head h2 \{ margin: 0; font-size: 24px; font-weight: 800/.test(appCss3),
+    'título dos Ajustes fora da tipografia do padrão');
+  assert.ok(/\.settings-head \{[^}]*padding: calc\(20px \+ env\(safe-area-inset-top/.test(appCss3),
+    'Ajustes com espaçamento superior diferente do padrão');
+  /* Folha Nova: item Faltas lista os tipos (sem saldo); o saldo é
+     destaque no topo do formulário, logo abaixo do seletor de tipo. */
+  assert.ok(appJs3.includes('L.absenceKindsDescription(settings())'),
+    'folha Nova não lista os tipos de falta');
+  assert.ok(!appJs3.includes('typeAvailabilityDescription(t, state.notes'),
+    'folha Nova ainda mostra saldo no item Faltas');
+  assert.ok(appJs3.includes('class="balance-highlight" id="f-balance"'),
+    'formulário de Falta sem destaque de saldo');
+  assert.ok(appCss3.includes('.balance-highlight'),
+    'destaque de saldo sem estilo próprio');
+  passed++;
+  console.log('ok - v0.5.4: cabeçalho único nas abas, Faltas com setas e roda');
+} catch (e) {
+  console.error('FALHOU - v0.5.4\n ', e.message);
   process.exitCode = 1;
 }
 

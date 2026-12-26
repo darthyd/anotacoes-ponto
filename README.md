@@ -24,7 +24,7 @@ variável embutida offline (`shared/www/fonts/`, licença OFL junto).
   guarda antes uma cópia dedicada do estado atual, restaurável em
   Ajustes → Backup e nunca sobrescrita pelos salvamentos do dia a dia. A data
   do último backup fica só no aparelho, fora do arquivo exportado.
-- Versão atual: **0.5.3** (Android versionCode 29 / iOS build 29),
+- Versão atual: **0.5.4** (Android versionCode 30 / iOS build 30),
   package/bundle `click.oliveira.anotacoesponto`. O major é 0
   enquanto as funcionalidades básicas estão em desenvolvimento;
   vira 1.0.0 quando estabilizarem. O versionCode/build sempre
@@ -44,7 +44,7 @@ shared/
     app.js        interface + ponte window.PontoNative
     fonts/        Manrope variável (woff2 latin/latin-ext) + OFL.txt
     splash.png    asset do pacote de ícones (splash_icon 512px
-                  otimizado) — splash de abertura e logo do Início
+                  otimizado) — splash de abertura e identidade no Sobre
   documentos/     os 3 PDFs originais em branco (bytes intactos)
 android/          Activity Java fina + WebView, widget, build manual
   build.sh        sincroniza shared/ para assets gerados e compila o APK
@@ -136,8 +136,10 @@ e-mail do aparelho, sem permissão nova e sem rede no app.
 - **Saldo inicial por ano**: quantidades já usadas fora do app, por ano.
 - Passar de qualquer limite **avisa e pede confirmação, sem bloquear**.
 
-Exibição: Início com logo, mês/ano da vigência e navegação ‹ › entre
-vigências (tocar no mês abre a roda seletora de mês — centralizada,
+Exibição: cabeçalho superior único nas abas com vigência (Início,
+Anotações e Faltas): título da aba, subtítulo com mês/ano e intervalo
+da vigência e setas ‹ › de navegação sempre no mesmo lugar (tocar no
+subtítulo abre a roda seletora de mês — centralizada,
 sem contorno, selecionado maior no centro e vizinhos encolhendo/
 apagando ao rolar, com snap; começa em janeiro/2027 e vai 5 anos à
 frente, vigências anteriores só pelas setas ‹ ›), card "Fecha em X dias" com barra de progresso, primeira
@@ -151,8 +153,11 @@ antiga, com dia da semana, ícone por tipo (não depende só da cor) e
 status Pendente/Resolvida; tocar no card abre o detalhe, a ação primária
 resolve/reabre e o menu "⋯" traz Editar, Duplicar e Excluir (com
 confirmação e desfazer). Nova anotação começa pela escolha de tipo em
-lista com descrição; o formulário mostra a competência, saldo/aviso sem
-bloquear e Cancelar/Salvar fixos — no Registro de Digital há chips de
+lista com descrição (o item Faltas lista os tipos possíveis para o
+vínculo, sem saldo); o formulário de Falta mostra saldo/disponibilidade
+do subtipo escolhido em destaque no topo, logo abaixo do seletor de
+tipo (folga/licença/outra: só registro, sem cota), e o formulário em
+geral mostra a competência, aviso sem bloquear e Cancelar/Salvar fixos — no Registro de Digital há chips de
 **Motivo** opcionais (Esquecimento, Trabalho externo, Falta de energia,
 Outro), guardados no campo `reason` da anotação (backups antigos sem o
 campo migram; importação rejeita tipo errado nomeando a anotação; o

@@ -873,14 +873,12 @@ test('v0.5.0: importação valida subtipo/período nomeando a anotação; antigo
   assert.strictEqual(r3.ok, true, r3.error);
   assert.strictEqual(r3.state.notes[2].absenceKind, 'abonada');
 });
-test('v0.5.0: disponibilidade da folha Faltas e busca por subtipo/motivo', () => {
+test('v0.5.0: disponibilidade por subtipo e busca por subtipo/motivo', () => {
   const s = L.defaultSettings();
-  const desc = L.typeAvailabilityDescription('falta', [], s, '2026-12-26');
-  assert.ok(desc.includes('Abonada:'), desc);
-  assert.ok(desc.includes('Justificada:'), desc);
-  const temp = L.applyPreset(s, 'temporario');
-  const descT = L.typeAvailabilityDescription('falta', [], temp, '2026-12-26');
-  assert.ok(!descT.includes('Justificada'), descT);
+  const desc = L.typeAvailabilityDescription('falta', [], s, '2026-12-26', 'abonada');
+  assert.ok(desc.includes('restam 6 de 6'), desc);
+  const descJ = L.typeAvailabilityDescription('falta', [], s, '2026-12-26', 'justificada');
+  assert.ok(descJ.includes('Restam 6 de 6'), descJ);
   const notes = [
     { type: 'falta', absenceKind: 'outra', absenceReason: 'injustificada',
       date: '2027-01-10', note: '' },
@@ -917,5 +915,14 @@ test('v0.5.2: abonada é de um dia só (sem vários dias)', () => {
     date: '2027-01-10', endDate: '2027-01-12' }), 1);
 });
 
+
+test('v0.5.4: folha Nova lista os tipos de falta, sem saldo', () => {
+  const s = L.defaultSettings();
+  assert.strictEqual(L.absenceKindsDescription(s),
+    'Abonada, justificada, folga aniversário, licença ou outra');
+  const temp = L.applyPreset(s, 'temporario');
+  assert.strictEqual(L.absenceKindsDescription(temp),
+    'Abonada, folga aniversário, licença ou outra');
+});
 
 console.log('\n' + passed + ' testes passaram' + (process.exitCode ? ' (com falhas acima)' : ''));
