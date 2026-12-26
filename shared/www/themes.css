@@ -18,10 +18,14 @@
      borda de highlight), o mesmo vidro do topo. */
   --fab-border: var(--border);
   --fab-sheen: none;
+  --fab-text-shadow: none;
   --modal-bg: var(--surface-strong);
   --modal-border: var(--border);
   --modal-sheen: none;
   --backdrop-bg: rgba(8, 18, 24, .5);
+  /* Blur do véu atrás do modal: só o Liquid Glass desfoca o fundo
+     (v0.5.5); temas opacos ficam em 0. */
+  --backdrop-blur: 0px;
   --shadow: 0 1px 4px rgba(20, 40, 50, .10);
   --shadow-lg: 0 10px 30px rgba(10, 25, 32, .22);
   /* Splash de abertura: cor fixa do pacote de ícones, igual à splash
@@ -159,21 +163,28 @@
   --header-bg: rgba(255, 255, 255, .62);
   --header-text: #0f2a36;
   --header-chip: rgba(255, 255, 255, .60);
-  /* Botão central OPACO também no vidro (v2.3.2, captura do dono):
-     translúcido, a linha superior da barra vazava por trás dele.
-     Turquesa sólido, igual aos temas clean; o vidro fica no resto. */
-  --fab-bg: #3fd0c4;
+  /* Botão central de vidro (v0.5.5, pedido do dono: transparência
+     estilo Apple no "+" e nos modais). Supersede o opaco da v2.3.2:
+     o berço curvo da barra (v0.3.13) e o vão preenchido (v0.4.0) já
+     impedem a linha da barra de vazar por trás. Turquesa tingido
+     translúcido + sheen especular + borda de highlight; o blur fica
+     na regra do vidro em app.css. O "+" escuro mantém AA sobre o
+     composto. */
+  --fab-bg: rgba(63, 208, 196, .52);
   --fab-text: #06222a;
-  --fab-border: #ffffff;
-  --fab-sheen: none;
-  /* Modal no mesmo vidro do topo: translúcido de verdade (alfa perto do
-     .62 do topo, não .88) sobre um véu mais leve, para o fundo colorido
-     aparecer desfocado através da folha. Campos e opções têm superfície
-     própria mais opaca por cima, então a leitura não muda. */
-  --modal-bg: rgba(255, 255, 255, .58);
-  --modal-border: rgba(255, 255, 255, .92);
-  --modal-sheen: linear-gradient(180deg, rgba(255, 255, 255, .45), rgba(255, 255, 255, .10) 130px, rgba(255, 255, 255, 0) 280px);
-  --backdrop-bg: rgba(30, 60, 80, .28);
+  --fab-border: rgba(255, 255, 255, .95);
+  --fab-sheen: linear-gradient(160deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, .12) 45%, rgba(255, 255, 255, 0) 72%);
+  --fab-text-shadow: 0 1px 6px rgba(255, 255, 255, .45);
+  /* Modal no mesmo vidro: translúcido de verdade sobre um véu leve
+     com blur próprio, para o fundo colorido aparecer desfocado
+     através da folha. Campos e opções têm superfície própria mais
+     opaca por cima, então a leitura não muda (texto AA conferido
+     no teste sobre o composto modal+véu+fundo). */
+  --modal-bg: rgba(255, 255, 255, .52);
+  --modal-border: rgba(255, 255, 255, .95);
+  --modal-sheen: linear-gradient(180deg, rgba(255, 255, 255, .50), rgba(255, 255, 255, .12) 130px, rgba(255, 255, 255, 0) 280px);
+  --backdrop-bg: rgba(30, 60, 80, .24);
+  --backdrop-blur: 3px;
   --pending-bg: rgba(255, 243, 214, .88);
   --pending-text: #6e4c08;
   --pending-border: rgba(217, 164, 65, .8);
@@ -232,17 +243,22 @@
   --header-bg: rgba(20, 32, 48, .68);
   --header-text: #f2f7fb;
   --header-chip: rgba(255, 255, 255, .18);
-  /* Botão central OPACO também no vidro (v2.3.2, idem claro). */
-  --fab-bg: #3fd0c4;
-  --fab-text: #06222a;
-  --fab-border: #dff6f3;
-  --fab-sheen: none;
-  /* Modal no mesmo vidro do topo (alfa perto do .68 do topo) sobre véu
-     mais leve: o mesh aparece desfocado através da folha. */
-  --modal-bg: rgba(26, 40, 60, .60);
-  --modal-border: rgba(210, 235, 250, .65);
-  --modal-sheen: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .05) 130px, rgba(255, 255, 255, 0) 280px);
-  --backdrop-bg: rgba(4, 10, 18, .38);
+  /* Botão central de vidro (v0.5.5, idem claro): turquesa tingido
+     translúcido com sheen e borda especular. O "+" vai branco (AA
+     sobre o composto escuro) com sombra suave para não sumir sobre
+     conteúdo claro rolando atrás. */
+  --fab-bg: rgba(63, 208, 196, .50);
+  --fab-text: #ffffff;
+  --fab-border: rgba(220, 250, 246, .90);
+  --fab-sheen: linear-gradient(160deg, rgba(255, 255, 255, .38), rgba(255, 255, 255, .10) 45%, rgba(255, 255, 255, 0) 72%);
+  --fab-text-shadow: 0 1px 8px rgba(0, 20, 24, .45);
+  /* Modal no mesmo vidro sobre véu leve com blur próprio: o mesh
+     aparece desfocado através da folha, texto AA sobre o composto. */
+  --modal-bg: rgba(26, 40, 60, .55);
+  --modal-border: rgba(210, 235, 250, .75);
+  --modal-sheen: linear-gradient(180deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, .06) 130px, rgba(255, 255, 255, 0) 280px);
+  --backdrop-bg: rgba(4, 10, 18, .34);
+  --backdrop-blur: 3px;
   --pending-bg: rgba(74, 56, 18, .85);
   --pending-text: #ffe1a0;
   --pending-border: rgba(255, 201, 94, .55);
@@ -441,16 +457,22 @@
     --surface: rgba(255, 255, 255, .94);
     --header-bg: rgba(255, 255, 255, .96);
     --chip-bg: rgba(255, 255, 255, .94);
-    /* Sem blur, modal translúcido perderia leitura: quase opaco.
-       (O botão central já é opaco em qualquer caso.) */
+    /* Sem blur, modal e botão translúcidos perderiam leitura:
+       quase opacos (v0.5.5). */
     --modal-bg: rgba(255, 255, 255, .96);
+    --fab-bg: rgba(63, 208, 196, .96);
     --backdrop-bg: rgba(8, 18, 24, .5);
+    --backdrop-blur: 0px;
   }
   :root[data-theme="vidro-escuro"] {
     --surface: rgba(24, 36, 52, .96);
     --header-bg: rgba(20, 32, 48, .97);
     --chip-bg: rgba(28, 42, 60, .96);
     --modal-bg: rgba(24, 36, 52, .97);
+    /* Botão quase opaco volta ao turquesa sólido: "+" escuro de novo. */
+    --fab-bg: rgba(63, 208, 196, .96);
+    --fab-text: #06222a;
     --backdrop-bg: rgba(8, 18, 24, .5);
+    --backdrop-blur: 0px;
   }
 }

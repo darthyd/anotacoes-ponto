@@ -388,7 +388,7 @@ button.saldo-card:active { transform: scale(.985); }
   background: var(--accent);
 }
 /* Botão central redondo só com "+" (v2.3.1, saltado na v2.3.2,
-   baixado na v0.3.11): ação primária opaca. Saltado da barra, mas
+   baixado na v0.3.11): ação primária. Saltado da barra, mas
    mais pra dentro do que pra fora (19px acima, 37px dentro),
    assentado no recorte curvo da barra (berço, ver #bottom-nav::
    before) — sem anel pintado por cima. align-self no
@@ -404,19 +404,24 @@ button.saldo-card:active { transform: scale(.985); }
   display: grid; place-items: center;
   transform: translateY(calc(-1 * (var(--nav-nova-raise) + var(--nav-pad-top))));
   background-color: var(--fab-bg); background-image: var(--fab-sheen);
-  color: var(--fab-text);
+  color: var(--fab-text); text-shadow: var(--fab-text-shadow);
   border: var(--border-width) solid var(--fab-border);
   box-shadow: var(--shadow-lg), inset 0 1px 0 var(--glass-highlight);
-  /* Opaco em todos os temas, inclusive Liquid Glass: sem blur nem
-     translucidez; atrás dele a barra é recortada (berço), então
-     nada atravessa por trás do botão. */
+  /* Regra base opaca e sem blur (temas opacos inalterados). O vidro
+     translúcido do Liquid Glass entra só na regra abaixo (v0.5.5):
+     atrás do botão a barra é recortada (berço) com o vão preenchido
+     no material dela, então nenhuma linha vaza por trás. */
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 :root[data-theme^="vidro"] #bottom-nav button.nav-nova {
   border-width: 1.5px;
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--saturate));
+  backdrop-filter: blur(var(--blur)) saturate(var(--saturate));
   box-shadow: var(--shadow-lg),
-    inset 0 1px 0 var(--glass-highlight), inset 0 -1px 0 var(--border);
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 12px 18px -12px var(--glass-highlight),
+    inset 0 -1px 0 var(--border);
 }
 body.first-run #bottom-nav { display: none; }
 /* Respiro medido pela altura REAL da barra (JS): nenhuma ação do último
@@ -586,6 +591,10 @@ body.first-run #bottom-nav { display: none; }
 .backdrop {
   position: fixed; inset: 0; background: var(--backdrop-bg); z-index: 40;
   display: flex; align-items: flex-end; justify-content: center;
+  /* Véu desfoca o fundo só no Liquid Glass (--backdrop-blur, v0.5.5);
+     nos temas opacos é 0 e nada muda. */
+  -webkit-backdrop-filter: blur(var(--backdrop-blur));
+  backdrop-filter: blur(var(--backdrop-blur));
 }
 .modal {
   background-color: var(--modal-bg); background-image: var(--modal-sheen);
@@ -602,7 +611,8 @@ body.first-run #bottom-nav { display: none; }
 :root[data-theme^="vidro"] .modal {
   border-width: 1.5px;
   box-shadow: var(--shadow-lg), inset 0 1px 0 var(--modal-border),
-    inset 0 14px 26px -14px var(--glass-highlight);
+    inset 0 18px 30px -16px var(--glass-highlight),
+    inset 0 -1px 0 var(--border);
 }
 @keyframes sheet-up { from { transform: translateY(36px); opacity: .4; } to { transform: none; opacity: 1; } }
 .modal-head {

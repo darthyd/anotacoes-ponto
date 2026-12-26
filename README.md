@@ -24,7 +24,7 @@ variável embutida offline (`shared/www/fonts/`, licença OFL junto).
   guarda antes uma cópia dedicada do estado atual, restaurável em
   Ajustes → Backup e nunca sobrescrita pelos salvamentos do dia a dia. A data
   do último backup fica só no aparelho, fora do arquivo exportado.
-- Versão atual: **0.5.4** (Android versionCode 30 / iOS build 30),
+- Versão atual: **0.5.5** (Android versionCode 31 / iOS build 31),
   package/bundle `click.oliveira.anotacoesponto`. O major é 0
   enquanto as funcionalidades básicas estão em desenvolvimento;
   vira 1.0.0 quando estabilizarem. O versionCode/build sempre
@@ -73,9 +73,11 @@ vez ao salvar — cancelar ou voltar descarta e o tema anterior volta):
 - **Liquid Glass claro** e **Liquid Glass escuro** — o mesmo layout
   clean recolorido em vidro translúcido com blur + saturação, highlight
   especular e gradiente mesh vivo, inspirados no design atual da Apple;
-  o botão "+" da barra inferior e a folha do formulário são do mesmo
-  material, com o gradiente aparecendo desfocado através deles (com
-  fallback opaco onde `backdrop-filter` não existe)
+  o botão "+" da barra inferior e os modais/folhas são do mesmo
+  vidro translúcido (blur + saturação + brilho especular), com o
+  conteúdo aparecendo desfocado através deles e o véu atrás do modal
+  também desfocado; nos temas opacos o botão continua sólido (com
+  fallback quase opaco onde `backdrop-filter` não existe)
 - **AMOLED** (preto puro), **Alto contraste** e **Corinthians**
   (preto e branco)
 

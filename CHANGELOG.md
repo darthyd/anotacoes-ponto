@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.5.5 — 2026-12-26
+
+Liquid Glass de verdade no botão central "+" e nos modais (pedido do
+dono: transparência do vidro no estilo Apple nos dois). Nos temas
+Liquid Glass claro e escuro o "+" virou vidro tingido de turquesa
+translúcido, com blur + saturação, brilho especular e borda de
+highlight — supersede a exceção opaca da v2.3.2, porque o berço curvo
+da barra (v0.3.13) e o vão preenchido (v0.4.0) já impedem a linha da
+barra de vazar por trás do botão. O "+" mantém contraste AA sobre o
+composto (escuro no vidro claro, branco com sombra suave no escuro).
+Os modais/folhas (Nova anotação, roda de meses, detalhe, resumo,
+documentos, confirmações) e os menus dos seletores ficaram mais
+translúcidos no mesmo material, com o véu atrás desfocando o fundo;
+o texto segue AA sobre o composto modal + véu + fundo, conferido no
+teste. Temas opacos (claro, escuro, AMOLED, alto contraste,
+Corinthians) não mudam: botão sólido e modal sólido. Sem
+`backdrop-filter`, botão e modal voltam a quase opacos. Regressão em
+`tests/themes.test.js` trava o vidro só no Liquid Glass.
+
 ## v0.5.4 — 2026-12-26
 
 Cabeçalho superior unificado (capturas do dono: os headers estavam

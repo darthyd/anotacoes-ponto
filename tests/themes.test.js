@@ -152,18 +152,22 @@ try {
     const modal = parseColor(themes[id]['--modal-bg']);
     const header = parseColor(themes[id]['--header-bg']);
     const backdrop = parseColor(themes[id]['--backdrop-bg']);
-    /* Modal do mesmo material do topo, translúcido de verdade. O botão
-       central é a exceção desde a v2.3.2: OPACO também no vidro, para a
-       linha superior da barra não vazar por trás dele (captura do dono). */
-    assert.strictEqual(fab[3], 1, id + ': botão central translúcido (' + fab[3] + ')');
+    /* Modal e botão central no mesmo vidro do topo, translúcidos de
+       verdade (v0.5.5, pedido do dono: transparência estilo Apple no
+       "+" e nos modais; o berço curvo da barra já impede a linha de
+       vazar por trás do botão, que era o motivo do opaco na v2.3.2). */
+    assert.ok(fab[3] >= 0.35 && fab[3] <= 0.65,
+      id + ': botão central fora do vidro translúcido (' + fab[3] + ')');
     assert.ok(modal[3] <= 0.65, id + ': modal quase opaco (' + modal[3] + ')');
-    assert.ok(Math.abs(modal[3] - header[3]) <= 0.1,
+    /* v0.5.5: modal um pouco mais translúcido que o topo é o vidro
+       pedido; continua no mesmo material (alfa próximo, nunca acima). */
+    assert.ok(modal[3] <= header[3] && header[3] - modal[3] <= 0.2,
       id + ': modal fora do material do topo (alfa ' + modal[3] +
       ' × topo ' + header[3] + ')');
     assert.ok(backdrop[3] <= 0.4,
       id + ': véu do modal escuro demais para o vidro (' + backdrop[3] + ')');
-    assert.strictEqual(themes[id]['--fab-sheen'], 'none',
-      id + ': botão central com sheen translúcido');
+    assert.ok(themes[id]['--fab-sheen'].includes('linear-gradient'),
+      id + ': botão central sem sheen especular de vidro');
     assert.ok(themes[id]['--modal-sheen'].includes('linear-gradient'),
       id + ': modal sem sheen especular na borda superior');
     assert.ok(parseColor(themes[id]['--fab-border'])[3] >= 0.8,
@@ -196,8 +200,8 @@ try {
     'rodapé do modal fora do material da folha');
   const fallback = css.slice(css.indexOf('@supports not'));
   assert.ok((fallback.match(/--modal-bg: rgba\([^)]*\.9[0-9]\)/g) || []).length >= 2 &&
-    !fallback.includes('--fab-bg'),
-    'fallback sem backdrop-filter não volta a quase opaco (ou mexe no botão opaco)');
+    (fallback.match(/--fab-bg: rgba\([^)]*\.9[0-9]\)/g) || []).length >= 2,
+    'fallback sem backdrop-filter não volta modal e botão a quase opacos');
   const borderClaro = parseColor(themes['vidro-claro']['--border']);
   assert.ok(!(borderClaro[0] > 0.9 && borderClaro[1] > 0.9 && borderClaro[2] > 0.9),
     'vidro-claro: borda branca sobre fundo claro voltou');
@@ -362,11 +366,10 @@ try {
     'respiro/toast não incluem a protrusão do botão saltado');
   assert.ok(appCss.includes('calc(var(--nav-nova-raise) + var(--nav-nova-ring) + 6px)'),
     'rodapé de Ajustes não sobe além do botão saltado');
-  /* Opaco em todos os temas: nenhum --fab-bg com alfa, sem blur no botão. */
-  assert.ok(!/--fab-bg:\s*rgba/.test(fs.readFileSync(path.join(__dirname, '../shared/www/themes.css'), 'utf8')),
-    'algum tema voltou a deixar o botão central translúcido');
+  /* Base opaca (temas opacos); o vidro translúcido do "+" é só do
+     Liquid Glass desde a v0.5.5 (bloco próprio no fim do arquivo). */
   assert.ok(navNova.includes('backdrop-filter: none'),
-    'botão central com blur (linha da barra vazando por trás)');
+    'regra base do botão central com blur (temas opacos mudariam)');
   passed++;
   console.log('ok - v2.3.2: botão central saltado e respiro recalculado (anel supersedido na v0.3.13)');
 } catch (e) {
@@ -763,14 +766,15 @@ try {
      (captura do dono) — agora nenhum contorno nítido na camada. */
   assert.ok(!material.includes('drop-shadow(0 -1px'),
     'contorno nítido voltou: vaza segmento sob o botão');
-  /* Botão continua 19px acima, opaco e sem anel pintado. */
+  /* Botão continua 19px acima e sem anel pintado (vidro só no
+     Liquid Glass, v0.5.5; base opaca nos demais temas). */
   const px = name => Number(css.match(new RegExp(name + ': (\\d+)px'))[1]);
   assert.ok(px('--nav-nova-raise') >= 18 && px('--nav-nova-raise') <= 20,
     'protrusão saiu dos ~19px');
   const navNova = css.match(/#bottom-nav button\.nav-nova \{[^}]*\}/)[0];
   assert.ok(!navNova.includes('var(--nav-nova-ring) var(--bg)') &&
     navNova.includes('backdrop-filter: none'),
-    'botão com anel pintado ou translúcido');
+    'botão com anel pintado ou blur na regra base');
   /* Aba ativa sem borda (v0.3.12) mantida. */
   const active = css.match(/#bottom-nav button\[aria-current="page"\] \{[^}]*\}/)[0];
   assert.ok(!/inset 0 0 0 \d+px/.test(active) && !/border/.test(active),
@@ -1034,6 +1038,71 @@ try {
   console.log('ok - v0.5.4: cabeçalho único nas abas, Faltas com setas e roda');
 } catch (e) {
   console.error('FALHOU - v0.5.4\n ', e.message);
+  process.exitCode = 1;
+}
+
+/* v0.5.5: Liquid Glass de verdade no botão central "+" e nos modais
+   (pedido do dono: transparência do vidro estilo Apple nos dois).
+   Supersede a exceção opaca da v2.3.2 — o berço curvo da barra
+   (v0.3.13) + vão preenchido (v0.4.0) já impedem a linha da barra de
+   vazar por trás do botão. Temas opacos não mudam. */
+try {
+  const appCss5 = fs.readFileSync(path.join(__dirname, '../shared/www/app.css'), 'utf8');
+  for (const id of ['vidro-claro', 'vidro-escuro']) {
+    const fab = parseColor(themes[id]['--fab-bg']);
+    assert.ok(fab[3] >= 0.35 && fab[3] <= 0.65,
+      id + ': "+" fora do vidro translúcido (alfa ' + fab[3] + ')');
+    assert.ok(themes[id]['--fab-sheen'].includes('linear-gradient'),
+      id + ': "+" sem brilho especular de vidro');
+    assert.ok(parseColor(themes[id]['--fab-border'])[3] >= 0.8,
+      id + ': "+" sem borda especular perceptível');
+    const modal = parseColor(themes[id]['--modal-bg']);
+    assert.ok(modal[3] <= 0.6,
+      id + ': modal quase opaco (alfa ' + modal[3] + ')');
+    assert.ok(parseInt(themes[id]['--backdrop-blur'], 10) >= 2,
+      id + ': véu do modal sem blur próprio');
+  }
+  /* Temas opacos: botão sólido, sem sheen, modal sólido, véu sem blur. */
+  for (const id of ['claro', 'escuro', 'amoled', 'alto-contraste', 'corinthians']) {
+    assert.strictEqual(parseColor(themes[id]['--fab-bg'])[3], 1,
+      id + ': botão central translúcido fora do Liquid Glass');
+    assert.ok(!themes[id]['--fab-sheen'] || themes[id]['--fab-sheen'] === 'none',
+      id + ': botão central com sheen fora do Liquid Glass');
+    assert.ok(!themes[id]['--backdrop-blur'] ||
+      parseInt(themes[id]['--backdrop-blur'], 10) === 0,
+      id + ': véu com blur fora do Liquid Glass');
+  }
+  /* Blur do "+" só na regra do vidro; a base segue sem blur. */
+  const glassNova5 = appCss5.match(
+    /data-theme\^="vidro"\] #bottom-nav button\.nav-nova \{[^}]*\}/)[0];
+  assert.ok(glassNova5.includes('backdrop-filter: blur(var(--blur)) saturate(var(--saturate))'),
+    '"+" do Liquid Glass sem blur+saturação');
+  const baseNova5 = appCss5.match(/#bottom-nav button\.nav-nova \{[^}]*\}/)[0];
+  assert.ok(baseNova5.includes('backdrop-filter: none'),
+    'regra base do "+" com blur (temas opacos mudariam)');
+  /* Modais/folhas/menus no material de vidro: folha, rodapé, menu dos
+     seletores e véu com blur por token. */
+  const modal5 = appCss5.match(/\.modal \{[^}]*\}/)[0];
+  assert.ok(modal5.includes('background-color: var(--modal-bg)') &&
+    modal5.includes('background-image: var(--modal-sheen)') &&
+    modal5.includes('backdrop-filter: blur(var(--blur)) saturate(var(--saturate))'),
+    'modal fora do vidro (fundo/sheen/blur)');
+  const backdrop5 = appCss5.match(/\.backdrop \{[^}]*\}/)[0];
+  assert.ok(backdrop5.includes('backdrop-filter: blur(var(--backdrop-blur))'),
+    'véu do modal sem blur por token');
+  const filterMenu5 = appCss5.match(/\.filter-menu \{[^}]*\}/)[0];
+  assert.ok(filterMenu5.includes('background: var(--modal-bg)') &&
+    filterMenu5.includes('backdrop-filter: blur(var(--blur))'),
+    'menu dos seletores fora do material do modal');
+  /* Sem backdrop-filter: botão e modal voltam a quase opacos. */
+  const fallback5 = css.slice(css.indexOf('@supports not'));
+  assert.ok((fallback5.match(/--fab-bg: rgba\([^)]*\.9[0-9]\)/g) || []).length >= 2 &&
+    (fallback5.match(/--modal-bg: rgba\([^)]*\.9[0-9]\)/g) || []).length >= 2,
+    'fallback sem backdrop-filter não volta botão/modal a quase opacos');
+  passed++;
+  console.log('ok - v0.5.5: vidro Apple no botão central e nos modais, só no Liquid Glass');
+} catch (e) {
+  console.error('FALHOU - v0.5.5\n ', e.message);
   process.exitCode = 1;
 }
 
