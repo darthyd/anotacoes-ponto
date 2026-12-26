@@ -7,7 +7,7 @@
   /* icon: nome do desenho SVG (app.js) — o tipo nunca se distingue só
      pela cor (daltonismo, temas preto-e-branco). */
   var TYPES = {
-    digital:         { label: 'Esqueci a digital',   color: '#e67e22', icon: 'digital' },
+    digital:         { label: 'Registro de Digital', color: '#ff9a4a', icon: 'digital' },
     atestado:        { label: 'Atestado',            color: '#2980b9', icon: 'atestado' },
     abonada:         { label: 'Abonada',             color: '#27ae60', icon: 'abonada' },
     justificada:     { label: 'Falta justificada',   color: '#8e44ad', icon: 'justificada' },
@@ -21,6 +21,15 @@
     volta_almoco: 'Volta do almoço',
     saida: 'Saída do fim do dia'
   };
+  /* Motivo opcional do Registro de Digital (v2.3.0): código guardado na
+     anotação; anotações antigas sem o campo migram para ''. */
+  var REASONS = {
+    esquecimento: 'Esquecimento',
+    trabalho_externo: 'Trabalho externo',
+    falta_energia: 'Falta de energia',
+    outro: 'Outro'
+  };
+  var REASON_ORDER = ['esquecimento', 'trabalho_externo', 'falta_energia', 'outro'];
   var MONTHS = ['janeiro','fevereiro','março','abril','maio','junho','julho',
                 'agosto','setembro','outubro','novembro','dezembro'];
   var RANGE_TYPES = { atestado: true, abonada: true, justificada: true };
@@ -244,7 +253,8 @@
     var base;
     if (n.type === 'digital') {
       base = formatDateBR(n.date) + ' — ' + (MOMENTS[n.moment] || n.moment) +
-             (n.time ? ' às ' + n.time : '');
+             (n.time ? ' às ' + n.time : '') +
+             (REASONS[n.reason] ? ' — motivo: ' + REASONS[n.reason].toLowerCase() : '');
     } else if (RANGE_TYPES[n.type]) {
       base = (n.endDate && n.endDate !== n.date)
         ? formatDateBR(n.date) + ' a ' + formatDateBR(n.endDate) +
@@ -306,7 +316,7 @@
     if (settings.abonadaMode === 'intervalo') {
       var st = abonadaIntervalStatus(allNotes, settings, todayISO);
       if (st.needsConfig) {
-        lines.push('Abonada: direito disponível (configure o último gozo nas configurações)');
+        lines.push('Abonada: direito disponível (configure o último gozo em Ajustes)');
       } else if (st.available) {
         lines.push('Abonada: disponível desde ' + formatDateBR(st.nextRight) +
                    (st.reference ? ' (último gozo em ' + formatDateBR(st.reference) + ')' : ''));
@@ -384,13 +394,13 @@
   var THEMES = [
     { id: 'sistema', label: 'Sistema', scheme: 'auto',
       description: 'Segue o claro/escuro do aparelho',
-      swatches: ['#f4f6f8', '#10161c', '#0d4d5c'], statusBar: '#0d4d5c', darkIcons: false },
+      swatches: ['#eef4f8', '#101f2e', '#3fd0c4'], statusBar: '#101f2e', darkIcons: false },
     { id: 'claro', label: 'Claro', scheme: 'light',
-      description: 'O visual claro original',
-      swatches: ['#eef2f5', '#ffffff', '#0d4d5c'], statusBar: '#0d4d5c', darkIcons: false },
+      description: 'Azul-petróleo claro com acento turquesa',
+      swatches: ['#eef4f8', '#ffffff', '#3fd0c4'], statusBar: '#eef4f8', darkIcons: true },
     { id: 'escuro', label: 'Escuro', scheme: 'dark',
-      description: 'Cinza-azulado escuro, confortável à noite',
-      swatches: ['#10161c', '#1b242e', '#4db6c9'], statusBar: '#10161c', darkIcons: false },
+      description: 'Gradiente azul-petróleo com acento turquesa',
+      swatches: ['#233e55', '#1d354a', '#3fd0c4'], statusBar: '#233e55', darkIcons: false },
     { id: 'vidro-claro', label: 'Liquid Glass claro', scheme: 'light',
       description: 'Vidro translúcido sobre gradiente vivo, inspirado na Apple',
       swatches: ['#a8e0f0', '#f6c9e0', '#ffffff'], statusBar: '#bfe6f2', darkIcons: true },
@@ -474,6 +484,7 @@
       endDate: RANGE_TYPES[raw.type] ? endDate : raw.date,
       time: TIME_RE.test(raw.time || '') ? raw.time : '',
       moment: MOMENTS[raw.moment] ? raw.moment : 'entrada',
+      reason: raw.type === 'digital' && REASONS[raw.reason] ? raw.reason : '',
       startTime: TIME_RE.test(raw.startTime || '') ? raw.startTime : '',
       endTime: TIME_RE.test(raw.endTime || '') ? raw.endTime : '',
       note: typeof raw.note === 'string' ? raw.note.slice(0, 500) : '',
@@ -618,7 +629,7 @@
     }
     var quotas = [['justQuota', 366, 'cota de justificadas'],
                   ['abonadaQuota', 366, 'cota de abonadas'],
-                  ['abonadaMaxPerPeriod', 31, 'máximo de abonadas por período'],
+                  ['abonadaMaxPerPeriod', 31, 'máximo de abonadas por vigência'],
                   ['intervalMonths', 24, 'intervalo da abonada']];
     for (var i = 0; i < quotas.length; i++) {
       var key = quotas[i][0];
@@ -687,6 +698,12 @@
     }
     if (raw.moment !== undefined && raw.moment !== null && raw.moment !== '' &&
         !MOMENTS[raw.moment]) return 'momento desconhecido';
+    /* Motivo (v2.3.0): ausência é legítima (backup antigo); presente com
+       tipo errado ou código desconhecido rejeita nomeando a anotação. */
+    if (raw.reason !== undefined && raw.reason !== null && raw.reason !== '' &&
+        (typeof raw.reason !== 'string' || !REASONS[raw.reason])) {
+      return 'motivo ilegível';
+    }
     if (raw.note !== undefined && raw.note !== null && typeof raw.note !== 'string') {
       return 'observação ilegível';
     }
@@ -710,7 +727,7 @@
     if (!errors.date && todayISO && draft.date > todayISO &&
         (draft.type === 'digital' || draft.type === 'hora_extra')) {
       errors.date = draft.type === 'digital'
-        ? 'Esquecimento de digital não pode ser em data futura.'
+        ? 'Registro de Digital não pode ser em data futura.'
         : 'Hora extra não pode ser em data futura.';
     }
     if (RANGE_TYPES[draft.type]) {
@@ -724,6 +741,7 @@
     if (draft.type === 'digital') {
       if (!TIME_RE.test(draft.time || '')) errors.time = 'Informe o horário esquecido.';
       if (!MOMENTS[draft.moment]) errors.moment = 'Escolha o momento.';
+      if (draft.reason && !REASONS[draft.reason]) errors.reason = 'Escolha um motivo válido.';
     }
     if (draft.type === 'hora_extra' || draft.type === 'hora_compensada') {
       if (!TIME_RE.test(draft.startTime || '')) errors.startTime = 'Informe a hora inicial.';
@@ -747,7 +765,7 @@
       if (inPeriod + noteDays(note) > settings.abonadaMaxPerPeriod) {
         warnings.push('Isso passa do máximo de ' +
           plural(settings.abonadaMaxPerPeriod, 'abonada', 'abonadas') +
-          ' no período de ' + period.label + '.');
+          ' na vigência de ' + period.label + '.');
       }
       var qa = quotaUsage(notes, settings, 'abonada', period.year,
         settings.closingDay, note.id);
@@ -791,6 +809,7 @@
         formatDateBR(n.date), n.date,
         n.endDate ? formatDateBR(n.endDate) : '',
         MOMENTS[n.moment] || '',
+        REASONS[n.reason] || '',
         n.resolved ? 'resolvida' : 'pendente'
       ].join(' '));
       return q.split(/\s+/).every(function (term) { return hay.indexOf(term) >= 0; });
@@ -806,6 +825,7 @@
 
   var api = {
     TYPES: TYPES, TYPE_ORDER: TYPE_ORDER, MOMENTS: MOMENTS, MONTHS: MONTHS,
+    REASONS: REASONS, REASON_ORDER: REASON_ORDER,
     RANGE_TYPES: RANGE_TYPES,
     pad: pad, toISO: toISO, parseISO: parseISO, isValidISO: isValidISO,
     daysInMonth: daysInMonth, addDays: addDays, diffDays: diffDays,

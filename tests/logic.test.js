@@ -406,11 +406,13 @@ function backupV210() {
     ]
   };
 }
-test('importação: backup v2.1.0 válido importa idêntico', () => {
+test('importação: backup v2.2.x válido importa igual (reason entra vazio)', () => {
   const raw = backupV210();
   const r = L.validateBackup(JSON.parse(JSON.stringify(raw)));
   assert.strictEqual(r.ok, true);
-  assert.deepStrictEqual(r.state.notes, raw.notes);
+  /* v2.3.0: o motivo opcional migra para '' nas anotações antigas. */
+  assert.deepStrictEqual(r.state.notes,
+    raw.notes.map(n => Object.assign({ reason: '' }, n)));
   assert.deepStrictEqual(r.state.settings, raw.settings);
 });
 test('importação: digital futura antiga é aceita (sem regra nova de cadastro)', () => {
@@ -504,5 +506,46 @@ test('alerta de cota calculado para a data escolhida, sem bloquear', () => {
   assert.deepStrictEqual(semAviso, []);
 });
 
+
+test('motivo da digital: sanitize, importação, busca, resumo e duplicar', () => {
+  const comMotivo = backupV210();
+  comMotivo.notes[0].reason = 'trabalho_externo';
+  const r = L.validateBackup(JSON.parse(JSON.stringify(comMotivo)));
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.state.notes[0].reason, 'trabalho_externo');
+  /* Ausência é legítima; tipo errado e código desconhecido rejeitam
+     nomeando a anotação, sem importar nada. */
+  const tipoErrado = backupV210();
+  tipoErrado.notes[0].reason = 42;
+  const r2 = L.validateBackup(tipoErrado);
+  assert.strictEqual(r2.ok, false);
+  assert.ok(r2.error.includes('anotação 1'), r2.error);
+  assert.ok(r2.error.includes('motivo'), r2.error);
+  const desconhecido = backupV210();
+  desconhecido.notes[0].reason = 'chuva';
+  assert.strictEqual(L.validateBackup(desconhecido).ok, false);
+  /* sanitize de dados locais: código inválido vira '' e motivo fora da
+     digital é descartado, sem perder a anotação. */
+  const local = L.sanitizeState({ notes: [
+    { id: 'a', type: 'digital', date: '2026-12-21', reason: 'chuva' },
+    { id: 'b', type: 'abonada', date: '2026-12-21', reason: 'outro' },
+    { id: 'c', type: 'digital', date: '2026-12-21', reason: 'falta_energia' }
+  ], settings: {} });
+  assert.deepStrictEqual(local.notes.map(n => n.reason), ['', '', 'falta_energia']);
+  /* Busca acha pelo motivo; resumo exibe; duplicar preserva. */
+  assert.strictEqual(L.searchNotes(r.state.notes, 'trabalho externo').length, 1);
+  const period = L.periodByKey('2027-01', 17);
+  const txt = L.summaryText(period, r.state.notes, r.state.notes,
+    L.defaultSettings(), '2026-12-26');
+  assert.ok(txt.includes('Registro de Digital'), txt);
+  assert.ok(txt.includes('motivo: trabalho externo'), txt);
+  assert.strictEqual(L.duplicateNote(r.state.notes[0], 'x', 1).reason,
+    'trabalho_externo');
+  assert.deepStrictEqual(
+    L.validateNote({ type: 'digital', date: '2026-12-21', time: '07:00',
+      moment: 'entrada', reason: 'outro' }, '2026-12-26'), {});
+  assert.ok(L.validateNote({ type: 'digital', date: '2026-12-21',
+    time: '07:00', moment: 'entrada', reason: 'chuva' }, '2026-12-26').reason);
+});
 
 console.log('\n' + passed + ' testes passaram' + (process.exitCode ? ' (com falhas acima)' : ''));
