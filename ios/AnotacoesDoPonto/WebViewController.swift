@@ -157,9 +157,6 @@ final class WebViewController: UIViewController {
             },
             haptic: function (kind) { post("haptic", [kind]); }
           };
-          // Compatibilidade com versões do núcleo web que ainda procuram o
-          // nome da ponte do Android.
-          window.AndroidBridge = window.PontoNative;
         })();
         """
     }

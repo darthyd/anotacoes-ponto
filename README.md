@@ -1,112 +1,177 @@
-# Anotações do Ponto — APK Android offline
+# Anotações do Ponto
 
-App Android instalável (APK) para anotar ocorrências do ponto eletrônico:
-esqueci a digital, atestado, abonada, falta justificada, hora extra e hora
-compensada, organizado pelo período de fechamento do ponto, com as folhas de
-requerimento (PDFs em branco) embutidas.
+App **offline** (Android e iOS) para anotar as ocorrências do ponto
+eletrônico — esqueci a digital, atestado, abonada, falta justificada, hora
+extra e hora compensada — organizado pelo **período de fechamento do
+ponto**, com as folhas de requerimento (PDFs em branco) embutidas para
+abrir, compartilhar, salvar ou imprimir de onde estiver.
 
-- **100% offline**: o manifesto não pede permissão de INTERNET (nem nenhuma
-  outra permissão). Os dados ficam só no aparelho, num JSON interno do app.
-- Package `click.oliveira.anotacoesponto`, versão 1.0.0 (versionCode 1),
-  minSdk 26 (Android 8+), targetSdk 34.
-- Arquitetura: Activity Java fina + WebView com assets locais
-  (`assets/www/`). A lógica de regras é JS puro (`assets/www/logic.js`),
-  testável com Node. Persistência, clipboard, backup (Storage Access
-  Framework) e abertura dos PDFs passam pela ponte nativa em
-  `MainActivity.java`; os PDFs são expostos somente-leitura pelo
-  `PdfProvider`.
+- **100% offline, zero permissões**: nem INTERNET o app pede. Os dados
+  ficam só no aparelho, num JSON interno com cópia de segurança (`.bak`)
+  e recuperação automática se o arquivo principal corromper.
+- **Backup exportável** em JSON (anotações + configurações + tema), com o
+  mesmo formato no Android e no iPhone: exporta num, importa no outro.
+- Versão atual: **2.0.0** (Android versionCode 2 / iOS build 2),
+  package/bundle `click.oliveira.anotacoesponto`.
 
-## Configurações (⚙ no topo)
+## Estrutura do repositório (monorepo)
 
-Na primeira abertura o app mostra as configurações para revisar e tocar em
-"Começar a usar". Padrões: fechamento dia 17, perfil efetivo, 6 abonadas/ano
-(máx. 1 por período), 6 faltas justificadas/ano, saldo inicial de 2026 já
-zerado (6 e 6 usadas).
+```
+shared/
+  www/            núcleo único da interface e das regras
+    index.html    estrutura + CSP (sem rede)
+    themes.css    tokens de todos os temas
+    app.css       layout/componentes (só consome tokens)
+    logic.js      regras puras, testáveis com Node (período, cotas,
+                  intervalo de abonada, sanitização/migração, busca…)
+    app.js        interface + ponte window.PontoNative
+  documentos/     os 3 PDFs originais em branco (bytes intactos)
+android/          Activity Java fina + WebView, widget, build manual
+  build.sh        sincroniza shared/ para assets gerados e compila o APK
+ios/              SwiftUI + WKWebView (ver ios/README.md)
+tests/            testes Node de lógica e de temas/contraste
+.github/workflows/  CI Android (testes + APK) e iOS (simulador, sem assinatura)
+signing/          chave de assinatura Android — LOCAL, fora do git
+```
+
+Android e iOS exibem **o mesmo** `shared/www`; cada plataforma só fornece
+a ponte nativa `window.PontoNative` (persistência, backup, PDFs,
+clipboard/compartilhar, barra de status por tema, feedback tátil).
+
+## Temas
+
+Nas ⚙ configurações, com prévia ao vivo (troca instantânea, sem
+recarregar, e a barra de status acompanha):
+
+- **Sistema** (segue o claro/escuro do aparelho), **Claro**, **Escuro**
+- **Liquid Glass claro** e **Liquid Glass escuro** — vidro translúcido
+  com blur + saturação, highlight especular e gradiente mesh vivo,
+  inspirados no design atual da Apple (com fallback opaco onde
+  `backdrop-filter` não existe)
+- **AMOLED** (preto puro), **Alto contraste** e **Corinthians**
+  (preto e branco)
+
+Texto e fundos miram WCAG AA (≥ 4.5:1) em todos os temas — conferido por
+`tests/themes.test.js`. Movimento reduzido do sistema é respeitado.
+
+## Regras e configurações (⚙ no topo)
+
+Na primeira abertura o app mostra as configurações para revisar e tocar
+em "Começar a usar". Padrões: fechamento dia 17, perfil efetivo,
+6 abonadas/ano (máx. 1 por período), 6 faltas justificadas/ano, saldo
+inicial de 2026 já zerado, tema Sistema.
 
 - **Dia de fechamento do ponto (1–31)**: o período vai do dia seguinte ao
   fechamento anterior até o fechamento do mês, nomeado pelo mês do
   fechamento. Em meses curtos o fechamento faz clamp para o último dia
-  (fechamento 31 em fevereiro fecha dia 28/29; o período seguinte começa no
-  dia 1º de março).
-- **Perfil do servidor** (presets editáveis depois; editar campo manualmente
-  marca o perfil como "Personalizado"):
+  (fechamento 31 em fevereiro fecha dia 28/29).
+- **Perfil do servidor** (presets editáveis; editar campo manualmente
+  marca "Personalizado"):
   - *Efetivo*: faltas justificadas ligadas, abonada por cota anual.
-  - *Temporário / processo seletivo*: faltas justificadas desligadas (card e
-    tipo somem das novas anotações; anotações antigas continuam visíveis) e
-    abonada por intervalo.
-- **Faltas justificadas**: liga/desliga + cota anual configurável.
-- **Abonada por cota anual**: cota/ano e máximo por período configuráveis.
-  O ano da cota é o ano do mês de fechamento do período (o período de
-  janeiro/2027, que começa em 18/12/2026, já usa a cota de 2027). Exceder
-  gera aviso e pede confirmação, sem bloquear.
+  - *Temporário / processo seletivo*: faltas justificadas desligadas
+    (card e tipo somem das novas anotações; as antigas continuam
+    visíveis) e abonada por intervalo.
+- **Abonada por cota anual**: cota/ano e máximo por período
+  configuráveis. O ano da cota é o ano do mês de fechamento do período
+  (o período de janeiro/2027 já usa a cota de 2027).
 - **Abonada por intervalo** (temporários/processo seletivo): 1 abonada a
   cada N meses (padrão 2), **contados a partir da data do último gozo**.
   Referência = maior data entre o campo "último gozo" e a abonada mais
-  recente registrada no app; próximo direito = referência + N meses (com
-  clamp de fim de mês: 31/01 + 2 meses = 31/03). Sem gozo anterior, usa o
-  campo "início da contagem/admissão" + N meses; sem nenhum dos dois, o
-  direito é considerado disponível e o app sugere configurar. O direito não
-  acumula além de 1: o relógio reinicia no dia do gozo. Registrar antes do
-  direito avisa e pede confirmação, sem bloquear.
-- **Saldo inicial por ano**: quantidades de abonadas/justificadas já usadas
-  fora do app, por ano, para o saldo ficar certo.
-- **Backup**: exportar/importar JSON (anotações + configurações + saldos)
-  pelo seletor de arquivos do Android. Importar valida o arquivo e pede
-  confirmação antes de substituir tudo.
+  recente registrada; próximo direito = referência + N meses (clamp de
+  fim de mês: 31/01 + 2 = 31/03). Sem gozo anterior, usa o "início da
+  contagem/admissão" + N meses; sem nenhum dos dois, o direito é
+  considerado disponível e o app sugere configurar. O direito não
+  acumula além de 1: o relógio reinicia no gozo.
+- **Saldo inicial por ano**: quantidades já usadas fora do app, por ano.
+- Passar de qualquer limite **avisa e pede confirmação, sem bloquear**.
 
-Regras de exibição: pendências primeiro (destacadas), cada grupo da data
-mais recente para a mais antiga; resumo copiado em ordem cronológica por
-tipo, com totais e saldos. Nota de vários dias pertence ao período da data
-inicial e conta todos os dias nesse período. Hora extra/compensada com fim
-menor que o início é tratada como virada de noite e rotulada.
+Exibição: pendências primeiro (destacadas), cada grupo da data mais
+recente para a mais antiga; busca dentro do período; duplicar e desfazer
+exclusão; resumo copiável/compartilhável em ordem cronológica por tipo,
+com totais e saldos. Nota de vários dias pertence ao período da data
+inicial e conta todos os dias nele. Hora extra/compensada com fim menor
+que o início é virada de noite, rotulada. No Android há ainda um
+**widget de tela inicial** com período, pendências e saldos.
 
-## Como recompilar
+## Como compilar
 
-Pré-requisitos (já instalados nesta máquina em `~/workspace/tools/`):
-Temurin JDK 17 e Android SDK com `platforms;android-34` e
-`build-tools;34.0.0`. Sem Gradle/AGP: o build é manual.
+### Testes (qualquer sistema, só Node)
 
 ```bash
-cd ~/workspace/anotacoes-do-ponto-android
-./build.sh            # gera ~/workspace/your_files/anotacoes-do-ponto.apk
-./build.sh /caminho/para/saida.apk
+node tests/logic.test.js    # regras, migração, backup, busca, temas (metadados)
+node tests/themes.test.js   # tokens completos + contraste AA + liquid glass
 ```
 
-O `build.sh` roda aapt2 (compile/link com assets), javac, d8, zipalign e
-apksigner, e verifica a assinatura no fim. Variáveis `JAVA_HOME` e
-`ANDROID_HOME` podem apontar para outra instalação.
+### Android (APK)
 
-Testes da lógica pura:
+Pré-requisitos: JDK 17 e Android SDK com `platforms;android-34` e
+`build-tools;34.0.0`. Sem Gradle/AGP: o build é manual
+(aapt2 → javac → d8 → zipalign → apksigner) e sincroniza `shared/` para
+os assets gerados.
 
 ```bash
-node tests/logic.test.js
+./android/build.sh                              # gera ~/workspace/your_files/anotacoes-do-ponto.apk
+./android/build.sh /caminho/para/saida.apk
 ```
 
-## Chave de assinatura — IMPORTANTE
+`JAVA_HOME`/`ANDROID_HOME` podem apontar para outra instalação (os
+padrões são os caminhos da máquina onde o projeto nasceu).
 
-A chave que assina o APK fica em `signing/anotacoes-do-ponto.keystore`,
-com a senha em `signing/password.txt` (ambos fora do zip de código-fonte,
-permissão 600). **Atualizações futuras precisam ser assinadas com a mesma
-chave**, senão o Android recusa instalar por cima (seria preciso desinstalar
-e perder os dados locais — por isso o backup exportável). Guarde uma cópia
-da pasta `signing/` em lugar seguro; quem tiver a chave pode assinar apps
-como se fosse você.
+### iOS
 
-## Instalar
+Projeto Xcode em `ios/` (iOS 16+, SwiftUI + WKWebView). Compilar e
+assinar exige **Mac com Xcode** — não há como gerar IPA instalável em
+Linux. Passos, assinatura gratuita de 7 dias × conta Apple Developer e
+TestFlight estão em [`ios/README.md`](ios/README.md). O CI
+(`.github/workflows/ios.yml`) compila para o simulador sem assinatura a
+cada push que toca `ios/`, `shared/` ou `tests/`.
 
-Transfira o APK para o celular e abra o arquivo. O Android vai pedir para
-permitir "instalar apps desconhecidos" para o app de onde você abriu
-(arquivos/navegador) e o Play Protect pode mostrar um aviso — esperado para
-APK fora da Play Store. Depois de instalar, pode revogar a permissão de
-instalação.
+## Chave de assinatura Android — IMPORTANTE
+
+A chave que assina o APK de distribuição fica em
+`signing/anotacoes-do-ponto.keystore`, com a senha em
+`signing/password.txt` (permissão 600, **fora do git** pelo `.gitignore`).
+**Atualizações precisam da mesma chave**, senão o Android recusa instalar
+por cima (seria preciso desinstalar e perder os dados locais — por isso
+o backup exportável). Guarde uma cópia da pasta `signing/` em lugar
+seguro; quem tiver a chave pode assinar apps como se fosse você. No CI
+do GitHub é gerada uma chave descartável só para provar a compilação.
+
+## Instalar (Android)
+
+Transfira o APK para o celular e abra o arquivo. O Android pede para
+permitir "instalar apps desconhecidos" para o app de origem e o Play
+Protect pode mostrar um aviso — esperado para APK fora da Play Store.
+Atualização é instalar o APK novo por cima (mesma chave, dados
+preservados; a v2 migra os dados da v1 automaticamente).
+
+## Git e próximos passos (GitHub)
+
+O repositório local já está versionado (`v1.0.0` baseline, `v2.0.0`
+atual). Os commits foram feitos com a identidade local genérica
+`Basílio (Muse) <muse@local>` — ajuste `git config user.name/email`
+para a sua identidade antes do primeiro push, se quiser. Para publicar:
+
+```bash
+git remote add origin git@github.com:<seu-usuario>/anotacoes-do-ponto.git
+git push -u origin main --tags
+```
+
+Os workflows em `.github/workflows/` passam a rodar no push (testes +
+build Android com chave descartável + build iOS de simulador sem
+assinatura). Observação: dependendo de como o repositório for criado e
+das permissões do token usado, o push de arquivos de workflow pode
+precisar ser feito pelo próprio dono da conta.
 
 ## Limitações honestas
 
 - Os dados são só deste aparelho e **não sincronizam** com o espaço
-  "Anotações do ponto" do Muse; use o backup exportável para migrar.
-- Sem conta na Play Store: instalação é manual (sideload), e atualizações
-  são instalando o APK novo por cima (mesma chave de assinatura).
-- Não foi testado em emulador (esta VM não tem KVM); a instalação real é
-  validada no aparelho. Verificações feitas: testes de lógica com Node,
-  `apksigner verify`, `aapt2 dump badging/permissions` (zero permissões) e
-  hashes dos PDFs dentro do APK idênticos aos originais do kit.
+  "Anotações do ponto" do Muse nem entre aparelhos; a ponte é o backup
+  exportável.
+- Sem Play Store/App Store: Android é sideload manual; iOS exige Mac
+  para compilar/assinar (conta gratuita renova a cada 7 dias).
+- Não há lembrete de fechamento de propósito: ele exigiria declarar
+  permissão de notificação e quebraria o zero-permissões do app. O
+  widget e a faixa de pendências cumprem esse papel sem permissão.
+- A camada nativa (Java/Swift) não tem testes automatizados; a lógica e
+  os temas têm. A compilação iOS só é provada no Mac/CI.
