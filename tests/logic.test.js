@@ -155,7 +155,7 @@ test('horas: 18:00-20:30 = 2h30; 22:00-02:00 vira a noite = 4h; igual = 0', () =
   assert.strictEqual(L.hoursMinutes('08:00', '08:00'), 0);
   assert.strictEqual(L.formatMinutes(150), '2h30');
   assert.strictEqual(L.formatMinutes(240), '4h');
-  assert.strictEqual(L.formatMinutes(45), '45min');
+  assert.strictEqual(L.formatMinutes(45), '45 min');
 });
 
 /* ---------- Nota de vários dias / período da data inicial ---------- */
@@ -349,5 +349,153 @@ test('cada tipo tem ícone próprio e distinto (não só cor)', () => {
   assert.ok(icons.every(Boolean));
   assert.strictEqual(new Set(icons).size, L.TYPE_ORDER.length);
 });
+
+/* ---------- v2.2.0: datas, cotas e importação (plano aprovado) ---------- */
+test('cota: fechamento 17, 17/12/2026 é cota 2026 e 18/12/2026 é cota 2027', () => {
+  const s = L.defaultSettings();
+  assert.strictEqual(L.periodForDate('2026-12-17', 17).year, 2026);
+  assert.strictEqual(L.periodForDate('2026-12-18', 17).year, 2027);
+  const notes = [
+    { id: 'a', type: 'abonada', date: '2026-12-17', endDate: '2026-12-17' },
+    { id: 'b', type: 'abonada', date: '2026-12-18', endDate: '2026-12-18' }
+  ];
+  assert.strictEqual(L.quotaUsage(notes, s, 'abonada', 2026, 17).recorded, 1);
+  assert.strictEqual(L.quotaUsage(notes, s, 'abonada', 2027, 17).recorded, 1);
+});
+test('intervalo: 31/08 + 6 meses = 28/02 (29 em bissexto), clamp aprovado', () => {
+  assert.strictEqual(L.addMonthsClamp('2026-08-31', 6), '2027-02-28');
+  assert.strictEqual(L.addMonthsClamp('2027-08-31', 6), '2028-02-29');
+});
+test('futuro bloqueado em digital e hora extra; planejamento aceita', () => {
+  const hoje = '2026-12-26';
+  assert.ok(L.validateNote({ type: 'digital', date: '2026-12-27', time: '07:00', moment: 'entrada' }, hoje).date);
+  assert.ok(L.validateNote({ type: 'hora_extra', date: '2026-12-27', startTime: '18:00', endTime: '20:00' }, hoje).date);
+  assert.deepStrictEqual(L.validateNote({ type: 'digital', date: hoje, time: '07:00', moment: 'entrada' }, hoje), {});
+  ['atestado', 'abonada', 'justificada'].forEach(t => {
+    assert.deepStrictEqual(
+      L.validateNote({ type: t, date: '2027-01-10', endDate: '2027-01-10' }, hoje), {}, t);
+  });
+  assert.deepStrictEqual(L.validateNote(
+    { type: 'hora_compensada', date: '2027-01-10', startTime: '08:00', endTime: '12:00' }, hoje), {});
+  assert.ok(L.validateNote(
+    { type: 'hora_extra', date: hoje, startTime: '18:00', endTime: '18:00' }, hoje).endTime,
+    'início igual ao fim é erro');
+  assert.deepStrictEqual(L.validateNote(
+    { type: 'hora_extra', date: hoje, startTime: '22:00', endTime: '02:00' }, hoje), {},
+    'fim menor é virada de noite');
+});
+test('plurais corretos e 0 min com espaço', () => {
+  assert.strictEqual(L.plural(0, 'anotação', 'anotações'), '0 anotações');
+  assert.strictEqual(L.plural(1, 'anotação', 'anotações'), '1 anotação');
+  assert.strictEqual(L.plural(2, 'pendência', 'pendências'), '2 pendências');
+  assert.strictEqual(L.formatMinutes(0), '0 min');
+});
+
+function backupV210() {
+  return {
+    app: 'anotacoes-do-ponto', version: 2,
+    exportedAt: '2026-12-26T12:00:00.000Z', onboarded: true,
+    settings: L.defaultSettings(),
+    notes: [
+      { id: 'n1', type: 'digital', date: '2026-12-21', endDate: '2026-12-21',
+        time: '07:55', moment: 'entrada', startTime: '', endTime: '',
+        note: '', resolved: false, createdAt: 1766300000000 },
+      { id: 'n2', type: 'abonada', date: '2027-01-10', endDate: '2027-01-10',
+        time: '', moment: 'entrada', startTime: '', endTime: '',
+        note: 'planejada', resolved: false, createdAt: 1766300001000 }
+    ]
+  };
+}
+test('importação: backup v2.1.0 válido importa idêntico', () => {
+  const raw = backupV210();
+  const r = L.validateBackup(JSON.parse(JSON.stringify(raw)));
+  assert.strictEqual(r.ok, true);
+  assert.deepStrictEqual(r.state.notes, raw.notes);
+  assert.deepStrictEqual(r.state.settings, raw.settings);
+});
+test('importação: digital futura antiga é aceita (sem regra nova de cadastro)', () => {
+  const raw = backupV210();
+  raw.notes[0].date = '2030-01-10';
+  raw.notes[0].endDate = '2030-01-10';
+  assert.strictEqual(L.validateBackup(raw).ok, true);
+});
+test('importação: estrutura quebrada rejeita dizendo qual anotação e por quê', () => {
+  const raw = backupV210();
+  raw.notes.push({ id: 'quebrada', type: 'abonada', date: '2027-02-30', endDate: '2027-02-30' });
+  const r = L.validateBackup(raw);
+  assert.strictEqual(r.ok, false);
+  assert.ok(r.error.includes('anotação 3'), r.error);
+  assert.ok(r.error.includes('Abonada'), r.error);
+  assert.ok(r.error.includes('quebrada'), r.error);
+  assert.ok(r.error.includes('data inválida'), r.error);
+  const dup = backupV210();
+  dup.notes[1].id = 'n1';
+  assert.ok(L.validateBackup(dup).error.includes('duplicado'));
+  const cfg = backupV210();
+  cfg.settings.closingDay = 45;
+  assert.ok(L.validateBackup(cfg).error.includes('fechamento'));
+  assert.strictEqual(L.validateBackup({ app: 'outro', version: 2, notes: [], settings: {} }).ok, false);
+  assert.strictEqual(L.validateBackup(Object.assign(backupV210(), { version: 3 })).ok, false);
+  assert.strictEqual(L.validateBackup(null).ok, false);
+  assert.strictEqual(L.validateBackup({ notes: 'x', settings: {} }).ok, false);
+});
+test('importação: migração e campos opcionais legítimos continuam aceitos', () => {
+  const antigo = {
+    version: 1,
+    settings: { closingDay: 17, profile: 'efetivo' },
+    notes: [{ type: 'digital', date: '2026-01-05' }]
+  };
+  const r = L.validateBackup(antigo);
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.state.notes.length, 1);
+  assert.strictEqual(r.state.settings.theme, 'sistema');
+});
+test('último backup: fora do exportado e inalterado por importação/restauração', () => {
+  const atual = { version: 2, onboarded: true, settings: L.defaultSettings(),
+                  notes: [], lastBackupAt: '2026-12-26T15:00:00.000Z' };
+  const payload = L.buildBackupPayload(atual, '2026-12-26T16:00:00.000Z');
+  assert.ok(!('lastBackupAt' in payload));
+  const importado = L.validateBackup(backupV210()).state;
+  assert.strictEqual(L.withDeviceMeta(atual, importado).lastBackupAt, atual.lastBackupAt);
+  const snap = L.parsePreImportSnapshot(L.makePreImportSnapshot(atual, '2026-12-26T17:00:00.000Z'));
+  assert.strictEqual(L.withDeviceMeta(
+    { lastBackupAt: '2026-12-27T09:00:00.000Z' }, snap.state).lastBackupAt,
+    '2026-12-27T09:00:00.000Z');
+});
+test('restauração: importar, salvar anotação, reiniciar e restaurar volta ao pré-importação', () => {
+  /* Armazenamento simulado com chaves separadas, como na ponte nativa:
+     salvamento comum mexe só em "dados"; a cópia dedicada é outra chave. */
+  const disco = {};
+  const antes = { version: 2, onboarded: true, settings: L.defaultSettings(),
+                  lastBackupAt: '2026-12-26T15:00:00.000Z',
+                  notes: [{ id: 'antes', type: 'digital', date: '2026-12-20',
+                            endDate: '2026-12-20', time: '07:00', moment: 'entrada',
+                            startTime: '', endTime: '', note: '', resolved: true,
+                            createdAt: 1 }] };
+  disco.dados = JSON.stringify(antes);
+  disco.preImport = L.makePreImportSnapshot(antes, '2026-12-26T18:00:00.000Z');
+  const importado = L.withDeviceMeta(antes, L.validateBackup(backupV210()).state);
+  disco.dados = JSON.stringify(importado);
+  const depois = JSON.parse(disco.dados);           /* salvar uma anotação */
+  depois.notes.push({ id: 'nova', type: 'atestado', date: '2026-12-26',
+                      endDate: '2026-12-26', resolved: false, createdAt: 2 });
+  disco.dados = JSON.stringify(depois);
+  const relido = L.sanitizeState(JSON.parse(disco.dados)); /* reiniciar */
+  assert.strictEqual(relido.notes.length, 3);
+  const snap = L.parsePreImportSnapshot(disco.preImport);
+  const restaurado = L.withDeviceMeta(relido, snap.state);
+  assert.deepStrictEqual(restaurado.notes.map(n => n.id), ['antes']);
+  assert.strictEqual(restaurado.lastBackupAt, '2026-12-26T15:00:00.000Z');
+});
+test('alerta de cota calculado para a data escolhida, sem bloquear', () => {
+  const s = L.defaultSettings();
+  const w = L.noteWarnings([], s,
+    { id: null, type: 'abonada', date: '2026-12-10', endDate: '2026-12-10' });
+  assert.ok(w.length >= 1, 'cota 2026 zerada avisa');
+  const semAviso = L.noteWarnings([], s,
+    { id: null, type: 'abonada', date: '2027-01-10', endDate: '2027-01-10' });
+  assert.deepStrictEqual(semAviso, []);
+});
+
 
 console.log('\n' + passed + ' testes passaram' + (process.exitCode ? ' (com falhas acima)' : ''));

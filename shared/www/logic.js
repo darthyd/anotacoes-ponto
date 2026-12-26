@@ -194,8 +194,13 @@
   function crossesMidnight(start, end) { return timeToMinutes(end) < timeToMinutes(start); }
   function formatMinutes(min) {
     var h = Math.floor(min / 60), m = min % 60;
-    if (h === 0) return m + 'min';
+    if (h === 0) return m + ' min';
     return h + 'h' + (m ? pad(m) : '');
+  }
+
+  /* Plural correto sem "(s)"/"(ões)": plural(1,'anotação','anotações'). */
+  function plural(n, singular, pluralForm) {
+    return n + ' ' + (n === 1 ? singular : pluralForm);
   }
 
   function formatDateBR(iso) {
@@ -497,37 +502,210 @@
       version: 2,
       onboarded: !!raw.onboarded,
       settings: sanitizeSettings(raw.settings),
-      notes: notes
+      notes: notes,
+      /* Metadado só do aparelho: nunca vai no arquivo exportado e
+         importar/restaurar não o altera (ver buildBackupPayload). */
+      lastBackupAt: isValidDateTime(raw.lastBackupAt) ? raw.lastBackupAt : ''
     };
   }
 
-  /* Backup importável: exige marcador do app ou estrutura reconhecível e
-     versão não mais nova que a suportada. Evita apagar tudo importando um
-     JSON qualquer por engano. */
+  function isValidDateTime(v) {
+    return typeof v === 'string' && v.length >= 10 &&
+      isValidISO(v.slice(0, 10)) && !isNaN(Date.parse(v));
+  }
+
+  /* Payload exportado: sem metadados do aparelho (lastBackupAt fica). */
+  function buildBackupPayload(state, exportedAt) {
+    return {
+      app: 'anotacoes-do-ponto', version: 2, exportedAt: exportedAt,
+      onboarded: true, settings: state.settings, notes: state.notes
+    };
+  }
+
+  /* Estado que entra (importação ou restauração) preservando o que é só
+     deste aparelho: a data do último backup não muda ao importar. */
+  function withDeviceMeta(currentState, nextState) {
+    var out = JSON.parse(JSON.stringify(nextState));
+    out.lastBackupAt = currentState && isValidDateTime(currentState.lastBackupAt)
+      ? currentState.lastBackupAt : '';
+    return out;
+  }
+
+  /* Cópia dedicada de antes da importação: arquivo próprio na ponte
+     nativa, que salvamentos comuns nunca sobrescrevem. */
+  function makePreImportSnapshot(state, savedAt) {
+    return JSON.stringify({ kind: 'pre-import', savedAt: savedAt, state: state });
+  }
+  function parsePreImportSnapshot(text) {
+    if (!text) return null;
+    var raw;
+    try { raw = JSON.parse(text); } catch (e) { return null; }
+    if (!raw || raw.kind !== 'pre-import' || !raw.state) return null;
+    var state = sanitizeState(raw.state);
+    if (!state) return null;
+    state.onboarded = true;
+    return { savedAt: isValidDateTime(raw.savedAt) ? raw.savedAt : '', state: state };
+  }
+
+  function noteRef(raw, index) {
+    var parts = ['anotação ' + (index + 1)];
+    if (raw && TYPES[raw.type]) parts.push(TYPES[raw.type].label);
+    if (raw && isValidISO(raw.date)) parts.push('de ' + formatDateBR(raw.date));
+    if (raw && typeof raw.id === 'string' && raw.id) parts.push('(id ' + raw.id.slice(0, 64) + ')');
+    return parts.join(' ');
+  }
+
+  /* Importação: validação ESTRUTURAL estrita antes de gravar qualquer
+     coisa — JSON/estrutura quebrada rejeita o arquivo inteiro dizendo
+     qual anotação falhou e por quê. NÃO aplica regras novas de cadastro
+     (ex.: digital em data futura antiga continua aceita), migrações e
+     campos opcionais legítimos passam. Isto vale só para importar; o
+     carregamento dos dados já no aparelho segue com sanitizeState. */
   function validateBackup(raw) {
+    function fail(error) { return { ok: false, error: error }; }
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-      return { ok: false, error: 'O arquivo não é um backup do Anotações do Ponto.' };
+      return fail('O arquivo não é um backup do Anotações do Ponto.');
     }
     if (raw.app !== undefined && raw.app !== 'anotacoes-do-ponto') {
-      return { ok: false, error: 'Esse backup é de outro aplicativo.' };
+      return fail('Esse backup é de outro aplicativo.');
+    }
+    if (raw.version !== undefined &&
+        (typeof raw.version !== 'number' || !isFinite(raw.version))) {
+      return fail('O backup tem uma versão ilegível e não foi importado.');
     }
     if (+raw.version > 2) {
-      return { ok: false, error: 'Backup de uma versão mais nova do app. Atualize o app antes de importar.' };
+      return fail('Backup de uma versão mais nova do app. Atualize o app antes de importar.');
     }
-    if (!Array.isArray(raw.notes) || !raw.settings || typeof raw.settings !== 'object') {
-      return { ok: false, error: 'O arquivo não tem anotações e configurações reconhecíveis.' };
+    if (!Array.isArray(raw.notes)) {
+      return fail('O backup não tem a lista de anotações reconhecível.');
+    }
+    if (!raw.settings || typeof raw.settings !== 'object' || Array.isArray(raw.settings)) {
+      return fail('O backup não tem configurações reconhecíveis.');
+    }
+    var setErr = validateSettingsStructure(raw.settings);
+    if (setErr) return fail('Configurações do backup inválidas: ' + setErr);
+    var seen = {};
+    for (var i = 0; i < raw.notes.length; i++) {
+      var err = validateNoteStructure(raw.notes[i], seen);
+      if (err) {
+        return fail('Não importei nada: a ' + noteRef(raw.notes[i], i) +
+          ' está quebrada (' + err + '). Corrija o arquivo ou exporte de novo.');
+      }
     }
     var state = sanitizeState(raw);
-    if (!state) return { ok: false, error: 'Não consegui ler esse backup.' };
+    if (!state) return fail('Não consegui ler esse backup.');
     state.onboarded = true;
     return { ok: true, state: state };
   }
 
+  function isIntIn(v, min, max) {
+    return typeof v === 'number' && isFinite(v) &&
+      Math.round(v) === v && v >= min && v <= max;
+  }
+  function validateSettingsStructure(s) {
+    if (s.closingDay !== undefined && !isIntIn(s.closingDay, 1, 31)) {
+      return 'dia de fechamento fora de 1–31.';
+    }
+    if (s.profile !== undefined &&
+        ['efetivo', 'temporario', 'personalizado'].indexOf(s.profile) < 0) {
+      return 'perfil desconhecido.';
+    }
+    if (s.justEnabled !== undefined && typeof s.justEnabled !== 'boolean') {
+      return 'controle de justificadas ilegível.';
+    }
+    var quotas = [['justQuota', 366], ['abonadaQuota', 366],
+                  ['abonadaMaxPerPeriod', 31], ['intervalMonths', 24]];
+    for (var i = 0; i < quotas.length; i++) {
+      var key = quotas[i][0];
+      if (s[key] !== undefined && !isIntIn(s[key], key === 'intervalMonths' ? 1 : 0, quotas[i][1])) {
+        return 'valor de cota/intervalo fora da faixa (' + key + ').';
+      }
+    }
+    if (s.abonadaMode !== undefined && ['anual', 'intervalo'].indexOf(s.abonadaMode) < 0) {
+      return 'modo de abonada desconhecido.';
+    }
+    if ((s.lastTaken !== undefined && s.lastTaken !== '' && !isValidISO(s.lastTaken)) ||
+        (s.countStart !== undefined && s.countStart !== '' && !isValidISO(s.countStart))) {
+      return 'data de gozo/início de contagem inválida.';
+    }
+    if (s.theme !== undefined && themeById(s.theme).id !== s.theme) {
+      return 'tema desconhecido.';
+    }
+    if (s.baselines !== undefined) {
+      if (!s.baselines || typeof s.baselines !== 'object' || Array.isArray(s.baselines)) {
+        return 'saldos iniciais ilegíveis.';
+      }
+      var kinds = ['abonada', 'justificada'];
+      for (var k = 0; k < kinds.length; k++) {
+        var src = s.baselines[kinds[k]];
+        if (src === undefined) continue;
+        if (!src || typeof src !== 'object' || Array.isArray(src)) {
+          return 'saldo inicial de ' + kinds[k] + ' ilegível.';
+        }
+        var years = Object.keys(src);
+        for (var y = 0; y < years.length; y++) {
+          if (!/^\d{4}$/.test(years[y]) || +years[y] < 2000 || +years[y] > 2100 ||
+              !isIntIn(src[years[y]], 0, 366)) {
+            return 'saldo inicial de ' + kinds[k] + ' fora da faixa.';
+          }
+        }
+      }
+    }
+    return '';
+  }
+
+  /* Estrutura de uma anotação importada. Campos opcionais ausentes são
+     legítimos (migração); campo presente com tipo/valor quebrado rejeita.
+     Sem regra de cadastro: data futura, cota e perfil não são conferidos. */
+  function validateNoteStructure(raw, seenIds) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return 'não é um objeto';
+    if (!TYPES[raw.type]) return 'tipo desconhecido';
+    if (!isValidISO(raw.date)) return 'data inválida';
+    if (raw.endDate !== undefined && raw.endDate !== '' && raw.endDate !== null) {
+      if (!isValidISO(raw.endDate)) return 'data final inválida';
+      if (raw.endDate < raw.date) return 'data final anterior à inicial';
+      if (diffDays(raw.date, raw.endDate) > 365) return 'intervalo maior que um ano';
+    }
+    if (raw.id !== undefined && raw.id !== null && raw.id !== '') {
+      if (typeof raw.id !== 'string') return 'identificador ilegível';
+      if (seenIds[raw.id]) return 'identificador duplicado';
+      seenIds[raw.id] = true;
+    }
+    var times = ['time', 'startTime', 'endTime'];
+    for (var i = 0; i < times.length; i++) {
+      var v = raw[times[i]];
+      if (v !== undefined && v !== null && v !== '' && !TIME_RE.test(v)) {
+        return 'horário inválido (' + times[i] + ')';
+      }
+    }
+    if (raw.moment !== undefined && raw.moment !== null && raw.moment !== '' &&
+        !MOMENTS[raw.moment]) return 'momento desconhecido';
+    if (raw.note !== undefined && raw.note !== null && typeof raw.note !== 'string') {
+      return 'observação ilegível';
+    }
+    if (raw.resolved !== undefined && typeof raw.resolved !== 'boolean') {
+      return 'status resolvida/pendente ilegível';
+    }
+    if (raw.createdAt !== undefined && raw.createdAt !== null &&
+        (typeof raw.createdAt !== 'number' || !isFinite(raw.createdAt))) {
+      return 'data de criação ilegível';
+    }
+    return '';
+  }
+
   /* ---------------- validação e avisos de anotação ---------------- */
-  function validateNote(draft) {
+  function validateNote(draft, todayISO) {
     var errors = {};
     if (!TYPES[draft.type]) errors.type = 'Escolha o tipo da anotação.';
     if (!isValidISO(draft.date)) errors.date = 'Informe uma data válida.';
+    /* Fato consumado não se registra no futuro: digital e hora extra.
+       Atestado, abonada, justificada e hora compensada são planejamento. */
+    if (!errors.date && todayISO && draft.date > todayISO &&
+        (draft.type === 'digital' || draft.type === 'hora_extra')) {
+      errors.date = draft.type === 'digital'
+        ? 'Esquecimento de digital não pode ser em data futura.'
+        : 'Hora extra não pode ser em data futura.';
+    }
     if (RANGE_TYPES[draft.type]) {
       if (!isValidISO(draft.endDate)) errors.endDate = 'Informe a data final.';
       else if (isValidISO(draft.date) && draft.endDate < draft.date) {
@@ -560,8 +738,9 @@
         .filter(function (n) { return n.type === 'abonada' && n.id !== note.id; })
         .reduce(function (sum, n) { return sum + noteDays(n); }, 0);
       if (inPeriod + noteDays(note) > settings.abonadaMaxPerPeriod) {
-        warnings.push('Isso passa do máximo de ' + settings.abonadaMaxPerPeriod +
-          ' abonada(s) no período de ' + period.label + '.');
+        warnings.push('Isso passa do máximo de ' +
+          plural(settings.abonadaMaxPerPeriod, 'abonada', 'abonadas') +
+          ' no período de ' + period.label + '.');
       }
       var qa = quotaUsage(notes, settings, 'abonada', period.year,
         settings.closingDay, note.id);
@@ -640,7 +819,10 @@
     summaryText: summaryText, defaultSettings: defaultSettings,
     applyPreset: applyPreset, THEMES: THEMES, themeById: themeById,
     resolveTheme: resolveTheme, sanitizeSettings: sanitizeSettings,
-    sanitizeState: sanitizeState, validateBackup: validateBackup,
+    sanitizeState: sanitizeState, validateBackup: validateBackup, plural: plural,
+    buildBackupPayload: buildBackupPayload, withDeviceMeta: withDeviceMeta,
+    makePreImportSnapshot: makePreImportSnapshot,
+    parsePreImportSnapshot: parsePreImportSnapshot, isValidDateTime: isValidDateTime,
     validateNote: validateNote, noteWarnings: noteWarnings,
     searchNotes: searchNotes, duplicateNote: duplicateNote,
     normalizeText: normalizeText
