@@ -1,5 +1,21 @@
 # Changelog
 
+## v2.2.2 — 2026-12-26
+
+Novo pacote de ícones do dono, sem mudança de comportamento, regra,
+permissões ou formato de dados/backup.
+
+- **Ícone novo** (relógio com órbita turquesa e check laranja sobre
+  azul-marinho): adaptive icon com foreground/background e camada
+  monochrome para ícones temáticos, `roundIcon` e PNGs por densidade
+  substituindo o ícone vetorial anterior.
+- **Splash Android 12+** com o ícone novo sobre `#1A3044`
+  (`values-v31`); versões anteriores mantêm o tema de sempre.
+- **iOS com a mesma identidade**: AppIcon regenerado do master
+  (1024 sem alfa); compila só em Mac/CI, como antes.
+- Ativos de loja (ícone 512, master 2048, feature graphic e prévia)
+  guardados em `store/`, fora do APK.
+
 ## v2.2.1 — 2026-12-26
 
 Correções do ciclo 2 de melhorias, sem mudar regra de negócio,

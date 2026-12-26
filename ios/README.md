@@ -17,7 +17,7 @@ ios/
 │   ├── WebViewController.swift          # WKWebView + ponte window.PontoNative
 │   ├── DataStore.swift                  # persistência (dados.json + .bak)
 │   ├── Info.plist
-│   └── Assets.xcassets/                 # ícone (relógio + check) e cor de launch
+│   └── Assets.xcassets/                 # ícone (mesmo pacote do Android) e cor de launch
 └── README.md                            # este arquivo
 ```
 
@@ -28,7 +28,7 @@ arquivos usados pelo Android — não há cópia duplicada no repositório.
 
 - Bundle ID: `click.oliveira.anotacoesponto`
 - iOS mínimo: **16.0** (iPhone e iPad, retrato e paisagem)
-- Versão: `MARKETING_VERSION 2.2.1`, build `CURRENT_PROJECT_VERSION 6`
+- Versão: `MARKETING_VERSION 2.2.2`, build `CURRENT_PROJECT_VERSION 7`
 - Sem permissões: o app não pede câmera, localização, contatos etc.
 
 ## Como a ponte nativa funciona
