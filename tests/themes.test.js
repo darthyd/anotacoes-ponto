@@ -58,6 +58,9 @@ const REQUIRED = ['--bg', '--surface', '--surface-strong', '--text', '--muted',
 const PAIRS = [['--text', '--surface'], ['--text', '--bg'], ['--muted', '--surface'],
   ['--muted', '--bg'], ['--on-accent', '--accent-fill'], ['--fab-text', '--fab-bg'],
   ['--pending-text', '--pending-bg'], ['--ok-text', '--ok-bg'],
+  /* O selo "Resolvida" (.pill.resolved) fica sobre o card (--surface),
+     não sobre --ok-bg: contraste AA também aí (v0.5.3, Corinthians). */
+  ['--ok-text', '--surface'],
   ['--danger', '--surface'], ['--chip-text', '--chip-bg'], ['--accent', '--surface'],
   ['--warn-text', '--surface'], ['--alert', '--surface'],
   ['--text', '--nav-bg'], ['--muted', '--input-bg'],
@@ -952,6 +955,28 @@ try {
   console.log('ok - v0.5.2: abonada sem opção Vários dias no formulário');
 } catch (e) {
   console.error('FALHOU - v0.5.2\n ', e.message);
+  process.exitCode = 1;
+}
+
+try {
+  const appCss2 = fs.readFileSync(path.join(__dirname, '../shared/www/app.css'), 'utf8');
+  const appJs2 = fs.readFileSync(path.join(__dirname, '../shared/www/app.js'), 'utf8');
+  /* Selo Resolvida sobre o card: par --ok-text/--surface já entra nos
+     PAIRS de contraste AA de todos os temas (acima). Aqui trava a
+     grade que alinha as tags de pendência numa coluna fixa. */
+  assert.ok(/\.vigencia-row \{[^}]*display: grid;[^}]*grid-template-columns: minmax\(0, 1fr\) auto/.test(appCss2),
+    'Nesta vigência sem grade de colunas fixas (tags desalinhadas)');
+  assert.ok(/\.v-pending \{[^}]*grid-column: 2/.test(appCss2),
+    'tag pendente fora da coluna fixa');
+  assert.ok(/\.vigencia-row \.v-value \{[^}]*grid-column: 3/.test(appCss2),
+    'contagem fora da coluna da direita');
+  assert.ok(appCss2.includes('.kv-row.faltas-row') &&
+    appJs2.includes('kv-row faltas-row'),
+    'compilado da aba Faltas sem a mesma grade');
+  passed++;
+  console.log('ok - v0.5.3: selo Resolvida com contraste e tags alinhadas em grade');
+} catch (e) {
+  console.error('FALHOU - v0.5.3\n ', e.message);
   process.exitCode = 1;
 }
 

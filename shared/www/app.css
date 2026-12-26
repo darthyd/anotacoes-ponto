@@ -247,7 +247,11 @@ button.saldo-card:active { transform: scale(.985); }
 }
 .quota-bar i { display: block; height: 100%; background: var(--accent-fill); }
 .vigencia-row {
-  display: flex; justify-content: space-between; align-items: center;
+  /* Grade fixa: ícone+rótulo | tag pendente | contagem — as tags
+     alinham numa coluna só, sem depender do comprimento do rótulo
+     (v0.5.3, captura do dono). */
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(72px, auto);
+  align-items: center;
   gap: 10px; width: 100%; min-height: 48px; padding: 6px 2px;
   background: none; border: none; border-top: var(--border-width) solid var(--border);
   font-size: 15px; text-align: left;
@@ -255,11 +259,11 @@ button.saldo-card:active { transform: scale(.985); }
 .vigencia-row:first-of-type { border-top: none; }
 .vigencia-row .v-label { display: inline-flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: break-word; }
 .vigencia-row .v-label .type-icon { color: var(--note-color, var(--accent)); }
-.vigencia-row .v-value { font-weight: 800; flex: none; text-align: right; }
+.vigencia-row .v-value { font-weight: 800; grid-column: 3; text-align: right; }
 /* Priorização do card (v0.4.0): pendência com referência de alerta,
    zerados discretos e recolhidos atrás de um toque. */
 .v-pending {
-  flex: none; font-size: 12px; font-weight: 800; color: var(--alert);
+  grid-column: 2; justify-self: start; white-space: nowrap; font-size: 12px; font-weight: 800; color: var(--alert);
   border: var(--border-width) solid var(--pending-border);
   border-radius: 999px; padding: 2px 8px;
 }
@@ -572,6 +576,11 @@ body.first-run #bottom-nav { display: none; }
 }
 .kv-row:first-of-type { border-top: none; }
 .kv-row .kv-value { font-weight: 800; text-align: right; overflow-wrap: break-word; }
+/* Compilado da aba Faltas: mesma grade do Início (rótulo | tag | valor). */
+.kv-row.faltas-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(72px, auto);
+}
+.kv-row.faltas-row .kv-value { grid-column: 3; }
 
 /* ---------- modal / folha ---------- */
 .backdrop {

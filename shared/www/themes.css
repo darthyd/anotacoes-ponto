@@ -407,8 +407,10 @@
   --pending-text: #ffffff;
   --pending-border: #ffffff;
   --note-pending-bg: #1d1d1d;
-  --ok-bg: #ffffff;
-  --ok-text: #000000;
+  /* Selo "Resolvida" sobre o card escuro: cinza claro monocromático
+     (antes preto sobre preto, v0.5.3). */
+  --ok-bg: #262626;
+  --ok-text: #e8e8e8;
   --warn-text: #ffd98a;
   --danger: #ff8a80;
   --danger-bg: #330f0c;

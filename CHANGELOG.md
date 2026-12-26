@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.5.3 — 2026-12-26
+
+Correção visual: no tema Corinthians o selo "Resolvida" do card
+aparecia em preto sobre fundo preto, sem contraste (captura do dono).
+O token `--ok-text` do Corinthians virou cinza claro monocromático
+(`#e8e8e8`, fundo `#262626`). O teste de temas agora exige contraste
+AA de `--ok-text` também sobre `--surface` — onde o selo realmente
+fica — em todos os temas, não só sobre `--ok-bg`. No cartão "Nesta
+vigência" do Início (e no compilado da aba Faltas), as tags
+"N pendente(s)" agora alinham numa coluna fixa de grade
+(rótulo | tag | contagem), sem deslocar conforme o comprimento
+do nome do tipo.
+
 ## v0.5.2 — 2026-12-26
 
 Abonada não tem mais opção "Vários dias": é de um dia só, porque só

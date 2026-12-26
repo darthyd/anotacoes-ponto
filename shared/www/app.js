@@ -643,13 +643,13 @@
     html += '<div class="panel"><h2>Nesta vigência</h2>' +
       (activeRows.length
         ? activeRows.map(function (r) {
-            return '<div class="kv-row"><span>' +
-              esc(r.label) +
+            return '<div class="kv-row faltas-row"><span class="v-label">' +
+              esc(r.label) + '</span>' +
               (r.pending
-                ? ' · <span class="v-pending">' +
+                ? '<span class="v-pending">' +
                   L.plural(r.pending, 'pendente', 'pendentes') + '</span>'
                 : '') +
-              '</span><span class="kv-value">' + esc(r.value) +
+              '<span class="kv-value">' + esc(r.value) +
               '</span></div>';
           }).join('')
         : '<p class="vigencia-empty">Nenhuma falta nesta vigência ainda.</p>') +
