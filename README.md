@@ -24,7 +24,7 @@ variável embutida offline (`shared/www/fonts/`, licença OFL junto).
   guarda antes uma cópia dedicada do estado atual, restaurável em
   Ajustes → Backup e nunca sobrescrita pelos salvamentos do dia a dia. A data
   do último backup fica só no aparelho, fora do arquivo exportado.
-- Versão atual: **0.5.0** (Android versionCode 26 / iOS build 26),
+- Versão atual: **0.5.1** (Android versionCode 27 / iOS build 27),
   package/bundle `click.oliveira.anotacoesponto`. O major é 0
   enquanto as funcionalidades básicas estão em desenvolvimento;
   vira 1.0.0 quando estabilizarem. O versionCode/build sempre

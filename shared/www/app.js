@@ -463,7 +463,7 @@
         (r.pending ? ', ' + L.plural(r.pending, 'pendente', 'pendentes') : '') +
         '">' +
         '<span class="v-label">' + iconHTML(r.type) +
-        esc(r.label) + '</span>' +
+        esc(r.label || L.TYPES[r.type].label) + '</span>' +
         (r.pending
           ? '<span class="v-pending">' +
             L.plural(r.pending, 'pendente', 'pendentes') + '</span>'
@@ -658,15 +658,9 @@
             return esc(r.label.toLowerCase());
           }).join(', ') + '.</p>'
         : '') +
-      '</div>' +
-      '<div class="home-actions">' +
-      '<button type="button" class="btn secondary" id="faltas-resumo">Resumo</button>' +
-      '<button type="button" class="btn secondary" id="faltas-documentos">Documentos</button>' +
       '</div>';
     $('faltas-body').innerHTML = html;
     $('faltas-period-btn').addEventListener('click', openMonthPicker);
-    $('faltas-resumo').addEventListener('click', openSummary);
-    $('faltas-documentos').addEventListener('click', openDocs);
   }
 
   /* Filtros Status/Tipo como seletores lado a lado com menu ancorado

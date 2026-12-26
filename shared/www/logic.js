@@ -88,8 +88,8 @@
   /* Versão do app (seção Sobre dos Ajustes). Bump de versão atualiza
      junto: manifesto Android, build.sh, projeto iOS e estas constantes
      (ver AGENTS.md) — o teste de temas confere que não divergem. */
-  var APP_VERSION = '0.5.0';
-  var APP_VERSION_CODE = 26;
+  var APP_VERSION = '0.5.1';
+  var APP_VERSION_CODE = 27;
 
   /* Contato do desenvolvedor (seção Sobre). O mailto é a única
      navegação externa permitida: Android e iOS interceptam só este
@@ -270,7 +270,8 @@
         value = plural(days, 'dia', 'dias');
       }
       rows.push({
-        type: type, count: items.length, pending: pending,
+        type: type, label: TYPES[type].label,
+        count: items.length, pending: pending,
         days: days, minutes: minutes, value: value,
         priority: pending > 0 ? 0 : items.length > 0 ? 1 : 2,
         order: idx

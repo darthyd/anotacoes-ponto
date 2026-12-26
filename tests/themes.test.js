@@ -920,5 +920,26 @@ try {
 }
 
 
+try {
+  const appJs = fs.readFileSync(path.join(__dirname, '../shared/www/app.js'), 'utf8');
+  const indexHtml = fs.readFileSync(path.join(__dirname, '../shared/www/index.html'), 'utf8');
+  const iDoc = indexHtml.indexOf('id="btn-documentos"');
+  const iRes = indexHtml.indexOf('id="btn-resumo"');
+  const iPend = indexHtml.indexOf('id="pending-highlight"');
+  assert.ok(iDoc > -1 && iRes > iDoc && iPend > iRes,
+    'Documentos/Resumo fora do topo do Início (antes da pendência, Documentos à esquerda)');
+  assert.strictEqual(indexHtml.split('id="btn-documentos"').length - 1, 1,
+    'Documentos duplicado fora do Início');
+  assert.ok(!appJs.includes('faltas-resumo') && !appJs.includes('faltas-documentos'),
+    'Documentos/Resumo continuam aparecendo na aba Faltas');
+  assert.ok(appJs.includes('r.label || L.TYPES[r.type].label'),
+    'render do Nesta vigência sem trava de rótulo');
+  passed++;
+  console.log('ok - v0.5.1: Documentos/Resumo só no topo do Início; rótulo do Nesta vigência');
+} catch (e) {
+  console.error('FALHOU - v0.5.1\n ', e.message);
+  process.exitCode = 1;
+}
+
 console.log('\n' + passed + ' testes de tema passaram' +
   (process.exitCode ? ' (com falhas acima)' : ''));

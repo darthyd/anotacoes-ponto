@@ -769,6 +769,22 @@ test('v0.4.0: vigenciaSummary — priorização e valores por tipo', () => {
   assert.strictEqual(by.hora_extra.value, '1h30');
   assert.strictEqual(by.hora_compensada.value, '0 min');
 });
+test('v0.5.1: vigenciaSummary — toda linha traz o rótulo do tipo (texto não some no Início)', () => {
+  const s = L.defaultSettings();
+  const period = L.periodByKey('2027-01', s.closingDay);
+  const rows = L.vigenciaSummary([
+    { type: 'digital', date: '2026-12-26', resolved: false },
+    { type: 'falta', absenceKind: 'justificada', date: '2026-12-26', endDate: '2026-12-26', resolved: false }
+  ], period, s);
+  assert.ok(rows.every(r => typeof r.label === 'string' && r.label.length > 0),
+    'nenhuma linha sem rótulo (pendente, ocorrência ou zerado)');
+  const by = {}; rows.forEach(r => { by[r.type] = r; });
+  assert.strictEqual(by.digital.label, 'Registro de Digital');
+  assert.strictEqual(by.falta.label, 'Faltas');
+  assert.strictEqual(by.atestado.label, 'Atestado');
+  assert.strictEqual(by.hora_extra.label, 'Hora extra');
+  assert.strictEqual(by.hora_compensada.label, 'Hora compensada');
+});
 test('v0.5.0: faltasSummary — temporário sem justificada; antiga com ocorrência aparece', () => {
   const s = L.defaultSettings();
   s.profile = 'temporario'; s.justEnabled = false; s.abonadaMode = 'intervalo';

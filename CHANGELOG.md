@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.5.1 — 2026-12-26
+
+Correção visual: no cartão "Nesta vigência" do Início, o nome do
+tipo tinha sumido das linhas (só ícone, selo de pendência e
+contagem apareciam) — a remodelagem de faltas da v0.5.0 tirou o
+`label` das linhas de `vigenciaSummary` e o render lia um campo
+vazio. O rótulo voltou em todas as linhas (pendentes, ocorrências
+e zerados expandidos), com regressão travando. Documentos e
+Resumo subiram para o topo do Início (antes do cartão de
+pendência, Documentos à esquerda) e deixaram de aparecer na aba
+Faltas — só no Início.
+
 ## v0.5.0 — 2026-12-26
 
 **Remodelagem de faltas** (especificada pelo dono): a aba **Saldos
