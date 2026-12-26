@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.3.13 — 2026-12-26
+
+Correção visual a pedido do dono: a borda superior da barra inferior
+deixou de ser uma linha reta e passou a acompanhar o botão central
+saltado, num recorte curvo (berço) que abraça o "+" — escolha entre
+as duas opções que ele deu ("tira a borda superior… ou faça a borda
+acompanhar também o botão saltado pra parecer mais integrado e
+natural"). O material da barra vive numa camada própria
+(`#bottom-nav::before`) recortada por máscara radial ancorada ao
+topo e ao centro, como o botão (19px acima/37px dentro, opaco,
+inalterado); o contorno segue a curva via `drop-shadow` e, no Liquid
+Glass, o blur acompanha o recorte sem retângulo fantasma. Saiu o
+anel pintado na cor do fundo ao redor do botão — a folga de 6px
+agora é o espaço entre botão e berço. Abas, rótulos, alvo de toque
+e safe-area intactos; fonte grande não desalinha recorte e botão.
+Com o rodapé Cancelar/Salvar dos Ajustes presente (rascunho sujo),
+rodapé e navegação seguem uma superfície só: o recorte sai junto e
+nenhuma linha reta reaparece. Aba ativa continua sem borda (v0.3.12).
+
 ## v0.3.12 — 2026-12-26
 
 Correção visual a pedido do dono ao ver a v0.3.11 ("ficou ruim"):

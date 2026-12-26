@@ -30,8 +30,9 @@
   --gap: 14px;
   /* Geometria do botão central "+": 56px saltado, mas mais pra
      dentro do que pra fora — 19px acima da linha da barra, 37px
-     dentro (pedido do dono; antes era meio a meio, 28/28) — e anel
-     de separação de 6px na cor do fundo. */
+     dentro (pedido do dono; antes era meio a meio, 28/28). O
+     --nav-nova-ring é a folga de 6px entre o botão e o recorte
+     curvo da barra (berço) e entra nos respiros. */
   --nav-pad-top: 10px;
   --nav-nova-size: 56px;
   --nav-nova-raise: 19px;
@@ -201,12 +202,37 @@ button.saldo-card:active { transform: scale(.985); }
   padding: var(--nav-pad-top) max(8px, env(safe-area-inset-right, 0px))
            calc(10px + env(safe-area-inset-bottom, 0px))
            max(8px, env(safe-area-inset-left, 0px));
+}
+/* Material da barra numa camada própria, sem borda superior reta:
+   a borda acompanha o botão central num recorte curvo (berço) que
+   abraça o "+" saltado, para parecer integrado e natural (pedido
+   do dono na v0.3.13; antes havia linha reta + anel pintado na cor
+   do fundo por cima da barra). Só esta camada é recortada — abas,
+   rótulos, alvo de toque e safe-area ficam intactos. O recorte é
+   ancorado ao topo da barra e ao centro, como o botão: fonte
+   grande quebrando rótulos não desalinha os dois. Centro do botão
+   a (56/2 − 19) = 9px do topo; raio do recorte = 28 + folga 6.
+   O drop-shadow desenha o contorno seguindo a curva (inclusive no
+   vidro, onde o blur da camada acompanha o recorte). "black" na
+   máscara é alfa, não cor visual. */
+#bottom-nav::before {
+  content: ""; position: absolute; inset: 0; z-index: 0;
   background: var(--nav-bg);
-  border-top: var(--border-width) solid var(--border);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
   -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--saturate));
   backdrop-filter: blur(var(--blur)) saturate(var(--saturate));
+  -webkit-mask-image: radial-gradient(
+    circle calc(var(--nav-nova-size) / 2 + var(--nav-nova-ring))
+    at 50% calc(var(--nav-nova-size) / 2 - var(--nav-nova-raise)),
+    transparent calc(var(--nav-nova-size) / 2 + var(--nav-nova-ring) - 1px),
+    black calc(var(--nav-nova-size) / 2 + var(--nav-nova-ring)));
+  mask-image: radial-gradient(
+    circle calc(var(--nav-nova-size) / 2 + var(--nav-nova-ring))
+    at 50% calc(var(--nav-nova-size) / 2 - var(--nav-nova-raise)),
+    transparent calc(var(--nav-nova-size) / 2 + var(--nav-nova-ring) - 1px),
+    black calc(var(--nav-nova-size) / 2 + var(--nav-nova-ring)));
+  filter: drop-shadow(0 -1px 0 var(--border));
 }
+#bottom-nav button { z-index: 1; }
 #bottom-nav button {
   position: relative;
   flex: 1 1 0; min-width: 0; min-height: 48px;
@@ -234,8 +260,9 @@ button.saldo-card:active { transform: scale(.985); }
 }
 /* Botão central redondo só com "+" (v2.3.1, saltado na v2.3.2,
    baixado na v0.3.11): ação primária opaca. Saltado da barra, mas
-   mais pra dentro do que pra fora (19px acima, 37px dentro), com
-   anel na cor do fundo recortando a barra atrás dele. align-self no
+   mais pra dentro do que pra fora (19px acima, 37px dentro),
+   assentado no recorte curvo da barra (berço, ver #bottom-nav::
+   before) — sem anel pintado por cima. align-self no
    topo + deslocamento fixo: a elevação não depende da altura da
    barra (rótulos quebrando com fonte grande não afundam o botão).
    Respiro e toast são medidos com a protrusão incluída
@@ -246,21 +273,20 @@ button.saldo-card:active { transform: scale(.985); }
   align-self: flex-start; border-radius: 50%; padding: 0;
   font-size: 30px; font-weight: 800; line-height: 1;
   display: grid; place-items: center;
-  transform: translateY(calc(-1 * (var(--nav-nova-raise) + var(--nav-pad-top) + var(--border-width))));
+  transform: translateY(calc(-1 * (var(--nav-nova-raise) + var(--nav-pad-top))));
   background-color: var(--fab-bg); background-image: var(--fab-sheen);
   color: var(--fab-text);
   border: var(--border-width) solid var(--fab-border);
-  box-shadow: 0 0 0 var(--nav-nova-ring) var(--bg), var(--shadow-lg),
-    inset 0 1px 0 var(--glass-highlight);
+  box-shadow: var(--shadow-lg), inset 0 1px 0 var(--glass-highlight);
   /* Opaco em todos os temas, inclusive Liquid Glass: sem blur nem
-     translucidez, a linha superior da barra não vaza por trás dele —
-     ela para no anel de separação. */
+     translucidez; atrás dele a barra é recortada (berço), então
+     nada atravessa por trás do botão. */
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 :root[data-theme^="vidro"] #bottom-nav button.nav-nova {
   border-width: 1.5px;
-  box-shadow: 0 0 0 var(--nav-nova-ring) var(--bg), var(--shadow-lg),
+  box-shadow: var(--shadow-lg),
     inset 0 1px 0 var(--glass-highlight), inset 0 -1px 0 var(--border);
 }
 body.first-run #bottom-nav { display: none; }
@@ -627,7 +653,7 @@ body.first-run #settings-back { display: none; }
   flex: 1; min-height: 0; overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   /* Sem a barra Cancelar/Salvar (sem alteração), o fim do conteúdo
-     precisa passar do botão central saltado + anel; com a barra
+     precisa passar do botão central saltado + folga; com a barra
      presente (ou no primeiro acesso) o rodapé absorve isso. */
   padding: 8px max(20px, env(safe-area-inset-right, 0px))
            calc(var(--nav-nova-raise) + var(--nav-nova-ring) + 14px)
@@ -641,7 +667,7 @@ body.first-run .settings-body { padding-bottom: 32px; }
   position: relative;
   flex: none; display: flex; gap: 10px; flex-wrap: wrap;
   /* Rodapé de Ajustes fica acima da barra: o padding inferior sobe
-     Cancelar/Salvar para além do botão central saltado e seu anel. */
+     Cancelar/Salvar para além do botão central saltado e sua folga. */
   padding: 10px max(20px, env(safe-area-inset-right, 0px))
            calc(var(--nav-nova-raise) + var(--nav-nova-ring) + 6px)
            max(20px, env(safe-area-inset-left, 0px));
@@ -663,10 +689,13 @@ body.first-run .settings-body { padding-bottom: 32px; }
 .modal-foot::before {
   background: linear-gradient(to top, var(--modal-bg), transparent);
 }
-/* Fusão rodapé+navegação só com a barra presente (rascunho sujo);
-   sem alteração a barra some e a navegação volta ao normal. */
-body.settings-open.settings-dirty #bottom-nav {
-  border-top-color: transparent; box-shadow: none;
+/* Fusão rodapé+navegação só com a barra presente (rascunho sujo):
+   rodapé e barra viram uma superfície só, então o recorte curvo
+   sai junto (o material do rodapé já cobre atrás do botão) e
+   nenhuma linha reta reaparece. Sem alteração a barra some e o
+   berço volta ao normal. */
+body.settings-open.settings-dirty #bottom-nav::before {
+  -webkit-mask-image: none; mask-image: none; filter: none;
 }
 /* Barra surge deslizando de baixo (só na transição limpo → sujo;
    reduced-motion zera a duração na regra global). */

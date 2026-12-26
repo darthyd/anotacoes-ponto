@@ -344,13 +344,16 @@ try {
     'botão central não está saltado da barra');
   const navNova = appCss.match(/#bottom-nav button\.nav-nova \{[^}]*\}/)[0];
   assert.ok(navNova.includes('align-self: flex-start') &&
-    navNova.includes('translateY(calc(-1 * (var(--nav-nova-raise) + var(--nav-pad-top) + var(--border-width))))'),
+    navNova.includes('translateY(calc(-1 * (var(--nav-nova-raise) + var(--nav-pad-top))))'),
     'elevação depende da altura da barra (fonte grande afunda o botão)');
-  assert.ok(navNova.includes('0 0 0 var(--nav-nova-ring) var(--bg)'),
-    'sem anel de separação na cor do fundo');
+  /* O anel pintado na cor do fundo travado aqui foi supersedido na
+     v0.3.13 pelo recorte curvo da barra (berço): agora trava-se a
+     AUSÊNCIA do anel pintado (detalhe no bloco v0.3.13). */
+  assert.ok(!navNova.includes('0 0 0 var(--nav-nova-ring) var(--bg)'),
+    'anel pintado por cima da barra voltou');
   const glassNova = appCss.match(/data-theme\^="vidro"\] #bottom-nav button\.nav-nova \{[^}]*\}/)[0];
-  assert.ok(glassNova.includes('0 0 0 var(--nav-nova-ring) var(--bg)'),
-    'Liquid Glass sem o anel de separação');
+  assert.ok(!glassNova.includes('0 0 0 var(--nav-nova-ring) var(--bg)'),
+    'Liquid Glass com anel pintado por cima da barra');
   /* Respiro/toast: barra + protrusão (19) + anel (6) + folga (10). */
   assert.ok(appJs.includes("(h + 35) + 'px'"),
     'respiro/toast não incluem a protrusão do botão saltado');
@@ -362,7 +365,7 @@ try {
   assert.ok(navNova.includes('backdrop-filter: none'),
     'botão central com blur (linha da barra vazando por trás)');
   passed++;
-  console.log('ok - v2.3.2: botão central saltado com anel e respiro recalculado');
+  console.log('ok - v2.3.2: botão central saltado e respiro recalculado (anel supersedido na v0.3.13)');
 } catch (e) {
   console.error('FALHOU - v2.3.2\n ', e.message);
   process.exitCode = 1;
@@ -732,6 +735,46 @@ try {
   console.log('ok - v0.3.11: barra condicional, seletores, botão mais pra dentro, aba ativa');
 } catch (e) {
   console.error('FALHOU - v0.3.11\n ', e.message);
+  process.exitCode = 1;
+}
+
+/* v0.3.13: borda superior da barra acompanhando o botão — recorte
+   curvo (berço) na camada de material, sem linha reta e sem anel
+   pintado; aba ativa continua sem borda (v0.3.12). */
+try {
+  const css = fs.readFileSync(path.join(__dirname, '../shared/www/app.css'), 'utf8');
+  const nav = css.match(/#bottom-nav \{[^}]*\}/)[0];
+  assert.ok(!/border-top/.test(nav) && !/background:/.test(nav),
+    'barra voltou a ter borda superior reta ou material sem recorte');
+  const material = css.match(/#bottom-nav::before \{[^}]*\}/)[0];
+  assert.ok(material.includes('background: var(--nav-bg)') &&
+    material.includes('backdrop-filter: blur(var(--blur))'),
+    'material da barra fora da camada recortável (blur não acompanha)');
+  assert.ok(material.includes('mask-image: radial-gradient(') &&
+    material.includes('at 50% calc(var(--nav-nova-size) / 2 - var(--nav-nova-raise))'),
+    'recorte curvo ausente ou não ancorado ao centro/topo como o botão');
+  assert.ok(material.includes('drop-shadow(0 -1px 0 var(--border))'),
+    'contorno não acompanha a curva do recorte');
+  /* Botão continua 19px acima, opaco e sem anel pintado. */
+  const px = name => Number(css.match(new RegExp(name + ': (\\d+)px'))[1]);
+  assert.ok(px('--nav-nova-raise') >= 18 && px('--nav-nova-raise') <= 20,
+    'protrusão saiu dos ~19px');
+  const navNova = css.match(/#bottom-nav button\.nav-nova \{[^}]*\}/)[0];
+  assert.ok(!navNova.includes('var(--nav-nova-ring) var(--bg)') &&
+    navNova.includes('backdrop-filter: none'),
+    'botão com anel pintado ou translúcido');
+  /* Aba ativa sem borda (v0.3.12) mantida. */
+  const active = css.match(/#bottom-nav button\[aria-current="page"\] \{[^}]*\}/)[0];
+  assert.ok(!/inset 0 0 0 \d+px/.test(active) && !/border/.test(active),
+    'aba ativa voltou a ter borda/anel de seleção');
+  /* Fusão com o rodapé dos Ajustes: recorte sai, sem linha reta. */
+  assert.ok(css.includes('body.settings-open.settings-dirty #bottom-nav::before') &&
+    css.includes('-webkit-mask-image: none; mask-image: none; filter: none;'),
+    'rodapé fundido recria linha/recorte na navegação');
+  passed++;
+  console.log('ok - v0.3.13: recorte curvo da barra abraçando o botão, sem linha reta');
+} catch (e) {
+  console.error('FALHOU - v0.3.13\n ', e.message);
   process.exitCode = 1;
 }
 
