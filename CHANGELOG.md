@@ -1,5 +1,35 @@
 # Changelog
 
+## v0.6.0 — 2026-12-26
+
+Auditoria de proporções aprovada inteira pelo dono (itens 1–15,
+incluindo os cards da lista) + folga aniversário de um dia só.
+Só proporção/layout, sem mudar regra nem fluxo (além dos rótulos
+curtos): cartão de pendência compacto com "Pendências (N)" e
+botões no ritmo de 48px; Backup com "Exportar"/"Importar" sem
+esticar o par; bolinhas de cota nos cartões de saldo do Início e
+da aba Faltas (mesma altura); linhas do "Nesta vigência" uniformes
+em 48px com o rótulo numa linha; painel de detalhe da aba Faltas
+enxuto (abonada/justificada em linhas próprias, ano da cota em
+duas linhas); item Faltas da folha Nova com descrição curta
+("Abonada, justificada e outras faltas"), mesma altura dos outros;
+cartões de vínculo sem vão (descrições curtas, altura pelo
+conteúdo) e cartões de tema regulares (descrições curtas, altura
+mínima única); Documentos com "Abrir" + menu ⋯ (Imprimir/
+Compartilhar/Salvar cópia) em vez de 4 botões por PDF; detalhe
+com ação principal em largura total e Editar/Excluir lado a lado;
+menu ⋯ em 48px; roda de meses mais baixa, sem vão no topo; campos
+numéricos curtos com largura máxima de 140px; cards da lista de
+Anotações compactos (ação pela largura do conteúdo, alvo de 48px
+mantido, mais cards por tela); Resumo com respiro inferior para o
+painel de saldos não nascer cortado atrás do rodapé.
+
+Folga aniversário também é de um dia só (só uma por
+ano-calendário, regra do dono): sem opção "Vários dias", aviso no
+lugar do interruptor, intervalo antigo colapsa para o dia inicial
+na leitura contando 1 dia (mesmo tratamento da abonada), e aviso
+sem bloquear se já houver outra folga aniversário no mesmo ano.
+
 ## v0.5.5 — 2026-12-26
 
 Liquid Glass de verdade no botão central "+" e nos modais (pedido do

@@ -1106,5 +1106,60 @@ try {
   process.exitCode = 1;
 }
 
+
+try {
+  /* v0.6.0: auditoria de proporções (itens 1–15 aprovados pelo dono)
+     + folga aniversário de um dia só. Trava os desvios de ritmo. */
+  const appJs6 = fs.readFileSync('shared/www/app.js', 'utf8');
+  const appCss6 = fs.readFileSync('shared/www/app.css', 'utf8');
+  /* 1/2: rótulos curtos nos pares de botões (não quebram/esticam). */
+  assert.ok(appJs6.includes("'Pendências (' + pending.length"),
+    'cartão de pendência sem rótulo curto');
+  assert.ok(!appJs6.includes('Exportar backup</button>') &&
+    appJs6.includes('id="cfg-export">Exportar</button>') &&
+    appJs6.includes('id="cfg-import">Importar</button>'),
+    'Backup com rótulos que quebram o par');
+  /* 3: bolinhas de cota nos dois cartões de saldo. */
+  assert.ok(!appJs6.includes('asButtons ? \'\' : quotaMarkersHTML'),
+    'bolinhas só num dos cartões de saldo');
+  /* 4: linhas da vigência sem mínimo fixo na contagem. */
+  assert.ok(!appCss6.includes('minmax(72px, auto)'),
+    'contagem da vigência ainda com mínimo de 72px');
+  /* 6: descrição curta do item Faltas (lógica). */
+  assert.strictEqual(L.absenceKindsDescription(L.defaultSettings()),
+    'Abonada, justificada e outras faltas');
+  /* 9: Documentos com Abrir + menu, sem grade 2x2. */
+  assert.ok(appJs6.includes('data-doc="menu"') &&
+    appJs6.includes('function openDocMenu'),
+    'Documentos sem ação principal + menu');
+  assert.ok(!appJs6.includes('data-doc="print"'),
+    'Documentos ainda com 4 botões por PDF');
+  /* 10: detalhe com par Editar/Excluir. */
+  assert.ok(appJs6.includes('detail-actions-pair'),
+    'detalhe sem Editar/Excluir lado a lado');
+  /* 11: menu do card em 48px. */
+  const menuItem = appCss6.match(/\.menu-item \{[^}]*\}/)[0];
+  assert.ok(menuItem.includes('min-height: 48px'),
+    'menu do card fora do ritmo de 48px');
+  /* 12: roda mais baixa. */
+  assert.ok(appCss6.includes('--wheel-h: min(300px, 44dvh)'),
+    'roda de meses ainda alta com vão');
+  /* 13: campos numéricos curtos. */
+  assert.ok(appCss6.includes('.field-short input { max-width: 140px; }') &&
+    (appJs6.match(/field field-short/g) || []).length >= 4,
+    'campos numéricos curtos em largura total');
+  /* 14: card da lista compacto, ação pela largura do conteúdo. */
+  assert.ok(appCss6.includes('.note-actions .btn { flex: none;'),
+    'botão do card ainda em largura total');
+  /* Folga aniversário: aviso de um dia só no formulário. */
+  assert.ok(appJs6.includes('só uma por ano-calendário'),
+    'formulário sem aviso da folga aniversário');
+  passed++;
+  console.log('ok - v0.6.0: proporções da auditoria e folga aniversário um dia só');
+} catch (e) {
+  console.error('FALHOU - v0.6.0\n ', e.message);
+  process.exitCode = 1;
+}
+
 console.log('\n' + passed + ' testes de tema passaram' +
   (process.exitCode ? ' (com falhas acima)' : ''));

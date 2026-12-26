@@ -24,7 +24,7 @@ variável embutida offline (`shared/www/fonts/`, licença OFL junto).
   guarda antes uma cópia dedicada do estado atual, restaurável em
   Ajustes → Backup e nunca sobrescrita pelos salvamentos do dia a dia. A data
   do último backup fica só no aparelho, fora do arquivo exportado.
-- Versão atual: **0.5.5** (Android versionCode 31 / iOS build 31),
+- Versão atual: **0.6.0** (Android versionCode 32 / iOS build 32),
   package/bundle `click.oliveira.anotacoesponto`. O major é 0
   enquanto as funcionalidades básicas estão em desenvolvimento;
   vira 1.0.0 quando estabilizarem. O versionCode/build sempre
@@ -155,17 +155,20 @@ antiga, com dia da semana, ícone por tipo (não depende só da cor) e
 status Pendente/Resolvida; tocar no card abre o detalhe, a ação primária
 resolve/reabre e o menu "⋯" traz Editar, Duplicar e Excluir (com
 confirmação e desfazer). Nova anotação começa pela escolha de tipo em
-lista com descrição (o item Faltas lista os tipos possíveis para o
+lista com descrição (o item Faltas resume os tipos possíveis para o
 vínculo, sem saldo); o formulário de Falta mostra saldo/disponibilidade
 do subtipo escolhido em destaque no topo, logo abaixo do seletor de
-tipo (folga/licença/outra: só registro, sem cota), e o formulário em
+tipo (licença/outra: só registro, sem cota; folga aniversário: um dia
+por ano-calendário, com aviso sem bloquear se já houver outra no ano),
+e o formulário em
 geral mostra a competência, aviso sem bloquear e Cancelar/Salvar fixos — no Registro de Digital há chips de
 **Motivo** opcionais (Esquecimento, Trabalho externo, Falta de energia,
 Outro), guardados no campo `reason` da anotação (backups antigos sem o
 campo migram; importação rejeita tipo errado nomeando a anotação; o
 motivo aparece no detalhe, na lista, na busca e no resumo). Uma data só
 por padrão (interruptor "Vários dias" para intervalo — exceto
-abonada, que é de um dia só, 1 por vigência) e dia da semana
+abonada, 1 por vigência, e folga aniversário, 1 por ano-calendário,
+que são de um dia só) e dia da semana
 sob o campo. Resumo da vigência visual com hierarquia por tipo e saldos,
 Copiar texto/Compartilhar fixos — o texto copiado continua cronológico
 por tipo, com totais e saldos. Nota de vários dias pertence à vigência

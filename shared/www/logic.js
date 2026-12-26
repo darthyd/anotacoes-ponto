@@ -21,7 +21,8 @@
   var TYPE_ORDER = ['digital', 'atestado', 'falta', 'hora_extra', 'hora_compensada'];
   /* Subtipos de falta. Injustificada NÃO é opção fixa: quem quiser
      controlar lança "outra" e escreve o motivo (absenceReason).
-     Folga aniversário, licença e outra são só registro, sem cota. */
+     Licença e outra são só registro, sem cota; folga aniversário é
+     um dia por ano-calendário (aviso sem bloquear). */
   var ABSENCE_KINDS = {
     abonada: 'Abonada',
     justificada: 'Justificada',
@@ -84,19 +85,21 @@
   var MONTHS = ['janeiro','fevereiro','março','abril','maio','junho','julho',
                 'agosto','setembro','outubro','novembro','dezembro'];
   var RANGE_TYPES = { atestado: true, falta: true };
-  /* Abonada é de um dia só (só pode haver 1 por vigência — regra do
-     dono, v0.5.2): sem opção "Vários dias" no formulário. Os demais
-     subtipos de falta e o atestado mantêm intervalo. */
+  /* Abonada (1 por vigência, v0.5.2) e folga aniversário (1 por
+     ano-calendário, v0.6.0) são de um dia só: sem opção "Vários
+     dias" no formulário. Os demais subtipos de falta e o atestado
+     mantêm intervalo. */
+  var SINGLE_DAY_KINDS = { abonada: true, folga_aniversario: true };
   function allowsMultiDay(note) {
     return !!(note && RANGE_TYPES[note.type] &&
-      absenceKindOf(note) !== 'abonada');
+      !SINGLE_DAY_KINDS[absenceKindOf(note)]);
   }
 
   /* Versão do app (seção Sobre dos Ajustes). Bump de versão atualiza
      junto: manifesto Android, build.sh, projeto iOS e estas constantes
      (ver AGENTS.md) — o teste de temas confere que não divergem. */
-  var APP_VERSION = '0.5.5';
-  var APP_VERSION_CODE = 31;
+  var APP_VERSION = '0.6.0';
+  var APP_VERSION_CODE = 32;
 
   /* Contato do desenvolvedor (seção Sobre). O mailto é a única
      navegação externa permitida: Android e iOS interceptam só este
@@ -342,7 +345,7 @@
   }
 
   function noteDays(note) {
-    if (absenceKindOf(note) === 'abonada') return 1;
+    if (SINGLE_DAY_KINDS[absenceKindOf(note)]) return 1;
     if ((RANGE_TYPES[note.type] || absenceKindOf(note)) &&
         note.endDate && note.endDate >= note.date) {
       return diffDays(note.date, note.endDate) + 1;
@@ -597,11 +600,12 @@
      sem saldo — saldo/disponibilidade é destaque dentro do formulário
      ao escolher o subtipo (v0.5.4, pedido do dono). */
   function absenceKindsDescription(settings) {
-    var kinds = ABSENCE_KIND_ORDER.filter(function (k) {
-      return k !== 'justificada' || settings.justEnabled;
-    }).map(function (k) { return ABSENCE_KINDS[k].toLowerCase(); });
-    var txt = kinds.slice(0, -1).join(', ') + ' ou ' + kinds[kinds.length - 1];
-    return txt.charAt(0).toUpperCase() + txt.slice(1);
+    /* Curta de propósito (auditoria v0.6.0, item 6): a lista completa
+       quebrava em duas linhas e o item Faltas ficava mais alto que os
+       outros da folha. Os subtipos aparecem no formulário. */
+    return settings.justEnabled
+      ? 'Abonada, justificada e outras faltas'
+      : 'Abonada e outras faltas';
   }
 
   /* Disponibilidade/saldo do subtipo escolhido, em destaque no topo
@@ -716,25 +720,25 @@
      escuros sobre fundo claro. */
   var THEMES = [
     { id: 'sistema', label: 'Sistema', scheme: 'auto',
-      description: 'Segue o claro/escuro do aparelho',
+      description: 'Segue o aparelho',
       swatches: ['#eef4f8', '#101f2e', '#3fd0c4'], statusBar: '#101f2e', darkIcons: false },
     { id: 'claro', label: 'Claro', scheme: 'light',
-      description: 'Azul-petróleo claro com acento turquesa',
+      description: 'Azul-petróleo claro',
       swatches: ['#eef4f8', '#ffffff', '#3fd0c4'], statusBar: '#eef4f8', darkIcons: true },
     { id: 'escuro', label: 'Escuro', scheme: 'dark',
-      description: 'Gradiente azul-petróleo com acento turquesa',
+      description: 'Azul-petróleo escuro',
       swatches: ['#233e55', '#1d354a', '#3fd0c4'], statusBar: '#233e55', darkIcons: false },
     { id: 'vidro-claro', label: 'Liquid Glass claro', scheme: 'light',
-      description: 'Vidro translúcido sobre gradiente vivo, inspirado na Apple',
+      description: 'Vidro translúcido claro',
       swatches: ['#a8e0f0', '#f6c9e0', '#ffffff'], statusBar: '#bfe6f2', darkIcons: true },
     { id: 'vidro-escuro', label: 'Liquid Glass escuro', scheme: 'dark',
-      description: 'Vidro fumê sobre gradiente profundo',
+      description: 'Vidro fumê escuro',
       swatches: ['#16283f', '#3a2a55', '#7fd4e8'], statusBar: '#16283f', darkIcons: false },
     { id: 'amoled', label: 'AMOLED', scheme: 'dark',
-      description: 'Preto puro para telas OLED',
+      description: 'Preto puro p/ OLED',
       swatches: ['#000000', '#0a0a0a', '#35c4dc'], statusBar: '#000000', darkIcons: false },
     { id: 'alto-contraste', label: 'Alto contraste', scheme: 'light',
-      description: 'Contraste máximo e bordas fortes',
+      description: 'Bordas fortes',
       swatches: ['#ffffff', '#000000', '#0033cc'], statusBar: '#ffffff', darkIcons: true },
     { id: 'corinthians', label: 'Corinthians', scheme: 'dark',
       description: 'Preto e branco do Timão',
@@ -837,12 +841,13 @@
     }
     seenIds[id] = true;
     var endDate = isValidISO(raw.endDate) && raw.endDate >= raw.date ? raw.endDate : raw.date;
-    /* Abonada antiga de vários dias (backup/dado anterior à v0.5.2)
-       colapsa para o dia inicial na leitura — não recusa a anotação,
-       só passa a contar o 1 dia que a regra permite. */
+    /* Abonada/folga aniversário antiga de vários dias (backup/dado
+       anterior à regra de um dia só) colapsa para o dia inicial na
+       leitura — não recusa a anotação, só passa a contar o 1 dia
+       que a regra permite. */
     var kind = legacyKind || (type === 'falta' && ABSENCE_KINDS[raw.absenceKind]
       ? raw.absenceKind : '');
-    if (kind === 'abonada') endDate = raw.date;
+    if (SINGLE_DAY_KINDS[kind]) endDate = raw.date;
     return {
       id: id,
       type: type,
@@ -1148,9 +1153,11 @@
       if (draft.reason && !REASONS[draft.reason]) errors.reason = 'Escolha um motivo válido.';
     }
     if (draft.type === 'falta') {
-      if (draft.absenceKind === 'abonada' && isValidISO(draft.date) &&
+      if (SINGLE_DAY_KINDS[draft.absenceKind] && isValidISO(draft.date) &&
           isValidISO(draft.endDate) && draft.endDate > draft.date) {
-        errors.endDate = 'Abonada é de um dia só — só pode haver 1 por vigência.';
+        errors.endDate = draft.absenceKind === 'folga_aniversario'
+          ? 'Folga aniversário é de um dia só — só uma por ano-calendário.'
+          : 'Abonada é de um dia só — só pode haver 1 por vigência.';
       }
       if (!ABSENCE_KINDS[draft.absenceKind]) {
         errors.absenceKind = 'Escolha o tipo da falta.';
@@ -1209,6 +1216,19 @@
           formatDateBR(st.nextRight) +
           (st.reference ? ' (' + st.months + ' meses do último gozo em ' +
             formatDateBR(st.reference) + ')' : '') + '.');
+      }
+    }
+    if (absenceKindOf(note) === 'folga_aniversario') {
+      /* Só uma por ano-calendário (regra do dono, v0.6.0): avisa se já
+         houver outra no mesmo ano da data, sem bloquear. */
+      var year = parseISO(note.date).y;
+      var outra = notes.filter(function (n) {
+        return absenceKindOf(n) === 'folga_aniversario' &&
+          n.id !== note.id && parseISO(n.date).y === year;
+      })[0];
+      if (outra) {
+        warnings.push('Já existe uma folga aniversário em ' + year +
+          ' (' + formatDateBR(outra.date) + ') — só uma por ano-calendário.');
       }
     }
     if (absenceKindOf(note) === 'justificada') {

@@ -893,7 +893,7 @@ test('v0.5.0: disponibilidade por subtipo e busca por subtipo/motivo', () => {
 test('v0.5.2: abonada é de um dia só (sem vários dias)', () => {
   assert.strictEqual(L.allowsMultiDay({ type: 'falta', absenceKind: 'abonada' }), false);
   assert.strictEqual(L.allowsMultiDay({ type: 'abonada' }), false);
-  ['justificada','folga_aniversario','licenca','outra'].forEach(k =>
+  ['justificada','licenca','outra'].forEach(k =>
     assert.strictEqual(L.allowsMultiDay({ type: 'falta', absenceKind: k }), true, k));
   assert.strictEqual(L.allowsMultiDay({ type: 'atestado' }), true);
   const erros = L.validateNote({ type: 'falta', absenceKind: 'abonada',
@@ -918,11 +918,48 @@ test('v0.5.2: abonada é de um dia só (sem vários dias)', () => {
 
 test('v0.5.4: folha Nova lista os tipos de falta, sem saldo', () => {
   const s = L.defaultSettings();
+  /* v0.6.0 (auditoria, item 6): descrição curta p/ o item Faltas ter
+     a mesma altura dos outros da folha. */
   assert.strictEqual(L.absenceKindsDescription(s),
-    'Abonada, justificada, folga aniversário, licença ou outra');
+    'Abonada, justificada e outras faltas');
   const temp = L.applyPreset(s, 'temporario');
   assert.strictEqual(L.absenceKindsDescription(temp),
-    'Abonada, folga aniversário, licença ou outra');
+    'Abonada e outras faltas');
+});
+
+test('v0.6.0: folga aniversário é de um dia só, uma por ano-calendário', () => {
+  const s = L.defaultSettings();
+  assert.strictEqual(L.allowsMultiDay(
+    { type: 'falta', absenceKind: 'folga_aniversario' }), false);
+  const erros = L.validateNote({ type: 'falta',
+    absenceKind: 'folga_aniversario', date: '2027-05-10',
+    endDate: '2027-05-12' }, '2026-12-26');
+  assert.ok(erros.endDate && erros.endDate.includes('ano-calendário'),
+    JSON.stringify(erros));
+  /* Migração: intervalo antigo colapsa p/ o dia inicial, conta 1 dia. */
+  const st = L.sanitizeState({ notes: [
+    { id: 'f', type: 'falta', absenceKind: 'folga_aniversario',
+      date: '2027-05-10', endDate: '2027-05-12' }] });
+  assert.strictEqual(st.notes[0].endDate, '2027-05-10');
+  assert.strictEqual(L.noteDays({ type: 'falta',
+    absenceKind: 'folga_aniversario', date: '2027-05-10',
+    endDate: '2027-05-12' }), 1);
+  /* Aviso sem bloquear: outra folga no mesmo ano-calendário. */
+  const existing = [{ id: 'f1', type: 'falta',
+    absenceKind: 'folga_aniversario', date: '2027-05-10',
+    endDate: '2027-05-10' }];
+  const w = L.noteWarnings(existing, s, { id: null, type: 'falta',
+    absenceKind: 'folga_aniversario', date: '2027-09-01',
+    endDate: '2027-09-01' });
+  assert.strictEqual(w.length, 1);
+  assert.ok(w[0].includes('ano-calendário'), w[0]);
+  /* Ano diferente não avisa; editar a própria também não. */
+  assert.deepStrictEqual(L.noteWarnings(existing, s, { id: null,
+    type: 'falta', absenceKind: 'folga_aniversario', date: '2028-05-10',
+    endDate: '2028-05-10' }), []);
+  assert.deepStrictEqual(L.noteWarnings(existing, s, { id: 'f1',
+    type: 'falta', absenceKind: 'folga_aniversario', date: '2027-05-10',
+    endDate: '2027-05-10' }), []);
 });
 
 console.log('\n' + passed + ' testes passaram' + (process.exitCode ? ' (com falhas acima)' : ''));

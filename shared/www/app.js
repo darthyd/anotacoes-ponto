@@ -412,8 +412,8 @@
         '<button type="button" class="btn secondary alert-border" id="hl-resolve">' +
         'Marcar resolvida</button>' +
         (pending.length > 1
-          ? '<button type="button" class="btn secondary" id="hl-all">Ver ' +
-            L.plural(pending.length, 'pendência', 'pendências') + '</button>'
+          ? '<button type="button" class="btn secondary" id="hl-all">' +
+            'Pendências (' + pending.length + ')</button>'
           : '') +
         '</div>' + olderHTML + '</div>';
       $('hl-resolve').addEventListener('click', function () {
@@ -549,7 +549,7 @@
         balA.remaining + '</span>' +
         '<span class="saldo-sub">de ' + balA.quota + ' em ' + period.year +
         '</span>' +
-        (asButtons ? '' : quotaMarkersHTML(balA)),
+        quotaMarkersHTML(balA),
         'Abonadas: restam ' + balA.remaining + ' de ' + balA.quota + ' em ' +
         period.year + '. Abrir Faltas');
     }
@@ -563,7 +563,7 @@
         balJ.remaining + '</span>' +
         '<span class="saldo-sub">de ' + balJ.quota + ' em ' + period.year +
         '</span>' +
-        (asButtons ? '' : quotaMarkersHTML(balJ)),
+        quotaMarkersHTML(balJ),
         'Faltas justificadas: restam ' + balJ.remaining + ' de ' + balJ.quota +
         ' em ' + period.year + '. Abrir Faltas');
     }
@@ -620,15 +620,17 @@
         '<div class="kv-row"><span>Máximo por vigência</span>' +
         '<span class="kv-value">' +
         L.plural(s.abonadaMaxPerPeriod, 'abonada', 'abonadas') + '</span></div>' +
-        '<div class="kv-row"><span>Nesta vigência</span>' +
+        '<div class="kv-row"><span>Abonada nesta vigência</span>' +
         '<span class="kv-value">' +
-        L.plural(daysOfKind('abonada'), 'dia', 'dias') + ' de abonada' +
+        L.plural(daysOfKind('abonada'), 'dia', 'dias') + '</span></div>' +
         (s.justEnabled
-          ? ' · ' + L.plural(daysOfKind('justificada'), 'dia', 'dias') + ' de justificada'
-          : '') + '</span></div>' +
-        '<p class="muted"><strong>Ano da cota:</strong> é o ano do mês em que ' +
-        'a vigência termina (a vigência de janeiro/2027 já usa a cota de 2027). ' +
-        'Passar do limite só gera aviso, não bloqueia.</p></div>';
+          ? '<div class="kv-row"><span>Justificada nesta vigência</span>' +
+            '<span class="kv-value">' +
+            L.plural(daysOfKind('justificada'), 'dia', 'dias') +
+            '</span></div>'
+          : '') +
+        '<p class="muted"><strong>Ano da cota:</strong> o do fechamento da ' +
+        'vigência (jan/2027 já usa 2027). Passar do limite só avisa.</p></div>';
     }
 
     /* Compilado por tipo de falta + atestado, mesma priorização do
@@ -907,12 +909,13 @@
         : '') +
       '<div class="detail-kv"><span class="k">Observação</span>' +
       '<span class="v">' + esc(note.note || 'Sem observação.') + '</span></div>' +
-      '<div class="menu-list" style="margin-top:var(--gap)">' +
+      '<div class="detail-actions">' +
       '<button type="button" class="btn primary" data-detail="toggle">' +
       (note.resolved ? 'Reabrir como pendente' : 'Marcar resolvida') + '</button>' +
+      '<div class="detail-actions-pair">' +
       '<button type="button" class="btn secondary" data-detail="edit">Editar</button>' +
       '<button type="button" class="btn danger" data-detail="delete">Excluir</button>' +
-      '</div>',
+      '</div></div>',
       function (body) {
         Array.prototype.forEach.call(body.querySelectorAll('[data-detail]'), function (el) {
           el.addEventListener('click', function () {
@@ -1224,8 +1227,10 @@
             fieldHTML('f-enddate', 'Até', 'date') + '</div>'
           : fieldHTML('f-date', 'Data', 'date')) +
           (canMulti ? multiDaySwitchHTML() :
-            '<div class="hint">Abonada é de um dia só — só pode haver ' +
-            '1 por vigência.</div>') +
+            '<div class="hint">' + (draft.absenceKind === 'folga_aniversario'
+              ? 'Folga aniversário é de um dia só — só uma por ano-calendário.'
+              : 'Abonada é de um dia só — só pode haver 1 por vigência.') +
+            '</div>') +
           dateShortcutsHTML() +
           (draft.multiDay
             ? '<div class="hint">Vários dias contam todos na vigência da data inicial.</div>' +
@@ -1360,6 +1365,8 @@
             : (L.isValidISO(draft.date) ? draft.date : todayISO());
           balance.textContent = L.typeAvailabilityDescription(
             'falta', refNotes, s, refDate, kind) || '';
+        } else if (draft.type === 'falta' && kind === 'folga_aniversario') {
+          balance.textContent = 'Um dia por ano-calendário.';
         } else if (draft.type === 'falta') {
           balance.textContent = 'Sem cota: é só registro no seu caderno.';
         } else if (draft.type === 'atestado') {
@@ -1561,9 +1568,9 @@
         return '<div class="doc"><div class="doc-name">' + esc(d.name) + '</div>' +
           '<div class="doc-sub">PDF em branco</div><div class="doc-actions">' +
           '<button type="button" data-doc="open" data-i="' + i + '">Abrir</button>' +
-          '<button type="button" class="alt" data-doc="print" data-i="' + i + '">Imprimir</button>' +
-          '<button type="button" class="alt" data-doc="share" data-i="' + i + '">Compartilhar</button>' +
-          '<button type="button" class="alt" data-doc="save" data-i="' + i + '">Salvar cópia</button>' +
+          '<button type="button" class="alt doc-more" data-doc="menu" data-i="' + i +
+          '" aria-haspopup="dialog" aria-label="Mais ações para ' +
+          esc(d.name) + '">⋯</button>' +
           '</div></div>';
       }).join(''),
       function (body) {
@@ -1572,8 +1579,35 @@
             var doc = DOCS[+el.dataset.i];
             if (!Bridge) { toast('Disponível no app instalado'); return; }
             var act = el.dataset.doc;
+            if (act === 'menu') { openDocMenu(doc); return; }
             if (act === 'open') nativeCall('openPdf', doc.file, doc.name);
             else if (act === 'print') {
+              if (typeof Bridge.printPdf === 'function') nativeCall('printPdf', doc.file, doc.name);
+              else nativeCall('openPdf', doc.file, doc.name);
+            }
+            else if (act === 'share') nativeCall('sharePdf', doc.file, doc.name);
+            else nativeCall('savePdf', doc.file);
+          });
+        });
+      });
+  }
+
+  /* Ações secundárias do documento recolhidas (auditoria v0.6.0,
+     item 9): mesmo padrão do menu ⋯ do card de anotação. */
+  function openDocMenu(doc) {
+    openModal(doc.name,
+      '<div class="menu-list" role="menu">' +
+      '<button type="button" class="menu-item" data-docmenu="print" role="menuitem">Imprimir</button>' +
+      '<button type="button" class="menu-item" data-docmenu="share" role="menuitem">Compartilhar</button>' +
+      '<button type="button" class="menu-item" data-docmenu="save" role="menuitem">Salvar cópia</button>' +
+      '</div>',
+      function (body) {
+        Array.prototype.forEach.call(body.querySelectorAll('[data-docmenu]'), function (el) {
+          el.addEventListener('click', function () {
+            closeModal();
+            if (!Bridge) { toast('Disponível no app instalado'); return; }
+            var act = el.dataset.docmenu;
+            if (act === 'print') {
               if (typeof Bridge.printPdf === 'function') nativeCall('printPdf', doc.file, doc.name);
               else nativeCall('openPdf', doc.file, doc.name);
             }
@@ -1703,13 +1737,13 @@
       'Vínculo atual: <strong>' + esc(profileLabel) + '</strong>.</p>' +
       '<div class="radio-row">' +
       '<button type="button" class="radio-option' + (d.profile === 'efetivo' ? ' selected' : '') + '" data-profile="efetivo" aria-pressed="' + (d.profile === 'efetivo') + '">' +
-      'Efetivo<small>Tem faltas justificadas e abonadas por cota anual</small></button>' +
+      'Efetivo<small>Justificadas + abonada anual</small></button>' +
       '<button type="button" class="radio-option' + (d.profile === 'temporario' ? ' selected' : '') + '" data-profile="temporario" aria-pressed="' + (d.profile === 'temporario') + '">' +
-      'Temporário / processo seletivo<small>Sem faltas justificadas; abonada a cada N meses do último gozo</small></button>' +
+      'Temporário / processo seletivo<small>Sem justificadas; abonada por intervalo</small></button>' +
       '</div></section>';
 
     html += '<section class="settings-section"><h3>Vigência do ponto</h3>' +
-      '<div class="field"><label for="cfg-closing">Dia do mês em que o ponto fecha (1–31)</label>' +
+      '<div class="field field-short"><label for="cfg-closing">Dia do mês em que o ponto fecha (1–31)</label>' +
       '<input id="cfg-closing" type="number" min="1" max="31" inputmode="numeric" value="' + d.closingDay + '">' +
       '<div class="hint">A vigência vai do dia seguinte ao fechamento anterior até o fechamento do mês. ' +
       'Em meses curtos, fecha no último dia (ex.: fechamento 31 em fevereiro fecha dia 28/29).</div></div></section>';
@@ -1721,7 +1755,7 @@
       '<p>Só servidores efetivos têm faltas justificadas. Desligado, o card e o tipo somem ' +
       'das novas anotações (as antigas continuam visíveis).</p>' +
       (d.justEnabled
-        ? '<div class="field"><label for="cfg-just-quota">Cota de faltas justificadas por ano</label>' +
+        ? '<div class="field field-short"><label for="cfg-just-quota">Cota de faltas justificadas por ano</label>' +
           '<input id="cfg-just-quota" type="number" min="0" inputmode="numeric" value="' + d.justQuota + '"></div>'
         : '') +
       '</section>';
@@ -1729,9 +1763,9 @@
     html += '<section class="settings-section"><h3>Abonadas</h3>' +
       '<div class="radio-row">' +
       '<button type="button" class="radio-option' + (d.abonadaMode === 'anual' ? ' selected' : '') + '" data-abmode="anual" aria-pressed="' + (d.abonadaMode === 'anual') + '">' +
-      'Cota anual<small>Ex.: 6 por ano, no máximo 1 por vigência</small></button>' +
+      'Cota anual<small>Ex.: 6/ano, máx. 1/vigência</small></button>' +
       '<button type="button" class="radio-option' + (d.abonadaMode === 'intervalo' ? ' selected' : '') + '" data-abmode="intervalo" aria-pressed="' + (d.abonadaMode === 'intervalo') + '">' +
-      'Por intervalo<small>1 a cada N meses contados do último gozo</small></button>' +
+      'Por intervalo<small>1 a cada N meses do gozo</small></button>' +
       '</div>';
     if (d.abonadaMode === 'anual') {
       html += '<div class="field-row">' +
@@ -1742,7 +1776,7 @@
         '</div><p>O ano da cota é o ano do mês de fechamento da vigência ' +
         '(a vigência de janeiro/2027 já usa a cota de 2027). Passar do limite só gera aviso, não bloqueia.</p>';
     } else {
-      html += '<div class="field"><label for="cfg-interval-months">Uma abonada a cada quantos meses?</label>' +
+      html += '<div class="field field-short"><label for="cfg-interval-months">Uma abonada a cada quantos meses?</label>' +
         '<input id="cfg-interval-months" type="number" min="1" inputmode="numeric" value="' + d.intervalMonths + '"></div>' +
         '<div class="field"><label for="cfg-last-taken">Data do último gozo de abonada (opcional)</label>' +
         '<input id="cfg-last-taken" type="date" value="' + esc(d.lastTaken || '') + '">' +
@@ -1761,7 +1795,7 @@
 
     html += '<section class="settings-section"><h3>Cotas e saldo inicial</h3>' +
       '<p>Quantidade já usada antes de começar a anotar aqui, para o saldo do ano ficar certo.</p>' +
-      '<div class="field"><label for="cfg-base-year">Ano do ajuste</label>' +
+      '<div class="field field-short"><label for="cfg-base-year">Ano do ajuste</label>' +
       '<input id="cfg-base-year" type="number" inputmode="numeric" value="' + baselineYear + '"></div>' +
       '<div class="field-row">' +
       '<div class="field"><label for="cfg-base-abonada">Abonadas já usadas em ' + baselineYear + '</label>' +
@@ -1804,8 +1838,8 @@
       '<p><strong>Último backup:</strong> ' +
       (state.lastBackupAt ? esc(formatDateTimeBR(state.lastBackupAt)) : 'nunca') + '</p>' +
       '<div class="settings-actions">' +
-      '<button type="button" class="btn secondary" id="cfg-export">Exportar backup</button>' +
-      '<button type="button" class="btn secondary" id="cfg-import">Importar arquivo</button>' +
+      '<button type="button" class="btn secondary" id="cfg-export">Exportar</button>' +
+      '<button type="button" class="btn secondary" id="cfg-import">Importar</button>' +
       (preImport
         ? '<button type="button" class="btn secondary" id="cfg-restore">' +
           'Restaurar cópia de antes da última importação' +
