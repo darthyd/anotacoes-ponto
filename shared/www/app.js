@@ -285,19 +285,20 @@
 
   /* Respiro no fim das telas medido pela altura REAL da barra inferior
      (com fonte grande os rótulos quebram e a barra cresce) mais a
-     protrusão do botão central saltado (28px acima da barra + anel de
-     6px + 10px de folga = 44px): nenhuma ação do último card fica
+     protrusão do botão central saltado (19px acima da barra + anel de
+     6px + 10px de folga = 35px): nenhuma ação do último card fica
      encoberta ao rolar até o fim, e o toast nasce acima do botão. */
   function syncNavSpace() {
     var nav = $('bottom-nav');
     if (!nav) return;
     var h = nav.offsetHeight || 68;
     document.documentElement.style.setProperty('--nav-height', h + 'px');
-    document.documentElement.style.setProperty('--nav-space', (h + 44) + 'px');
+    document.documentElement.style.setProperty('--nav-space', (h + 35) + 'px');
   }
   window.addEventListener('resize', syncNavSpace);
 
   function showView(name) {
+    closeFilterMenu(false);
     currentView = name;
     ['inicio', 'anotacoes', 'saldos'].forEach(function (v) {
       $('view-' + v).hidden = v !== name;
@@ -588,51 +589,132 @@
     $('saldos-documentos').addEventListener('click', openDocs);
   }
 
-  function renderList(period, periodNotes) {
-    var s = settings();
-    /* filtros */
-    $('filter-status').innerHTML = [
-      { id: 'todas', label: 'Todas' },
-      { id: 'pendentes', label: 'Pendentes' },
-      { id: 'resolvidas', label: 'Resolvidas' }
-    ].map(function (c) {
-      return '<button type="button" class="chip" data-fstatus="' + c.id +
-        '" aria-pressed="' + (filterStatus === c.id) + '">' + c.label + '</button>';
-    }).join('');
-    var typeChips = [{ id: 'todos', label: 'Todos os tipos' }];
+  /* Filtros Status/Tipo como seletores lado a lado com menu ancorado
+     (protótipo aprovado pelo dono): sem fileiras de chips rolando de
+     lado. openFilterMenu: null | 'status' | 'type'. */
+  var openFilterMenu = null;
+  function filterOptions(kind) {
+    if (kind === 'status') {
+      return [
+        { id: 'todas', label: 'Todas' },
+        { id: 'pendentes', label: 'Pendentes' },
+        { id: 'resolvidas', label: 'Resolvidas' }
+      ];
+    }
+    var opts = [{ id: 'todos', label: 'Todos os tipos' }];
     L.TYPE_ORDER.forEach(function (t) {
-      if (t === 'justificada' && !s.justEnabled &&
+      /* Temporário sem justificada: a opção some (anotação antiga do
+         tipo mantém a opção, para continuar filtrável). */
+      if (t === 'justificada' && !settings().justEnabled &&
           !state.notes.some(function (n) { return n.type === 'justificada'; })) return;
-      typeChips.push({ id: t, label: L.TYPES[t].label });
+      opts.push({ id: t, label: L.TYPES[t].label });
     });
-    $('filter-types').innerHTML = typeChips.map(function (c) {
-      var isType = c.id !== 'todos';
-      return '<button type="button" class="chip" data-ftype="' + c.id +
-        '" aria-pressed="' + (filterType === c.id) + '"' +
-        (isType ? ' style="--chip-color:' + typeColorVar(c.id) + '"' : '') + '>' +
-        (isType ? iconHTML(c.id) : '') + esc(c.label) + '</button>';
+    return opts;
+  }
+  function closeFilterMenu(refocus) {
+    if (!openFilterMenu) return;
+    var kind = openFilterMenu;
+    openFilterMenu = null;
+    var menu = $('filter-menu');
+    if (menu) { menu.hidden = true; menu.innerHTML = ''; }
+    ['status', 'type'].forEach(function (k) {
+      var btn = $('filter-' + k + '-btn');
+      if (btn) {
+        btn.setAttribute('aria-expanded', 'false');
+        btn.classList.remove('open');
+      }
+    });
+    if (refocus) {
+      var btn = $('filter-' + kind + '-btn');
+      if (btn) btn.focus({ preventScroll: true });
+    }
+  }
+  function renderFilters() {
+    var statusOpts = filterOptions('status');
+    var typeOpts = filterOptions('type');
+    function labelOf(opts, id) {
+      var found = opts.filter(function (o) { return o.id === id; })[0];
+      return found ? found.label : opts[0].label;
+    }
+    $('filter-status-value').textContent = labelOf(statusOpts, filterStatus);
+    $('filter-type-value').textContent = labelOf(typeOpts, filterType);
+    ['status', 'type'].forEach(function (kind) {
+      var btn = $('filter-' + kind + '-btn');
+      btn.setAttribute('aria-expanded', String(openFilterMenu === kind));
+      btn.classList.toggle('open', openFilterMenu === kind);
+      btn.onclick = function () {
+        if (openFilterMenu === kind) { closeFilterMenu(true); return; }
+        openFilterMenu = kind;
+        render();
+        var sel = document.querySelector(
+          '#filter-menu [aria-selected="true"]') ||
+          document.querySelector('#filter-menu .filter-option');
+        if (sel) sel.focus({ preventScroll: true });
+      };
+    });
+    var menu = $('filter-menu');
+    if (!openFilterMenu) {
+      menu.hidden = true;
+      menu.innerHTML = '';
+      return;
+    }
+    var kind = openFilterMenu;
+    var opts = kind === 'status' ? statusOpts : typeOpts;
+    var current = kind === 'status' ? filterStatus : filterType;
+    menu.className = 'filter-menu filter-menu-' + kind;
+    menu.setAttribute('aria-labelledby', 'filter-' +
+      (kind === 'status' ? 'status' : 'types') + '-label');
+    menu.innerHTML = opts.map(function (o) {
+      var isType = kind === 'type' && o.id !== 'todos';
+      var selected = o.id === current;
+      return '<button type="button" class="filter-option' +
+        (selected ? ' selected' : '') + '" role="option" data-fopt="' +
+        esc(o.id) + '" aria-selected="' + selected + '"' +
+        (isType ? ' style="--chip-color:' + typeColorVar(o.id) + '"' : '') + '>' +
+        (kind === 'type' ? iconHTML(isType ? o.id : 'filtro') : '') +
+        '<span class="filter-option-label">' + esc(o.label) + '</span>' +
+        (selected
+          ? '<svg class="filter-check" viewBox="0 0 24 24" fill="none" ' +
+            'stroke="currentColor" stroke-width="2.6" stroke-linecap="round" ' +
+            'stroke-linejoin="round" aria-hidden="true" focusable="false">' +
+            '<path d="m4.5 12.5 5 5 10-11"/></svg>'
+          : '') +
+        '</button>';
     }).join('');
-    Array.prototype.forEach.call(document.querySelectorAll('[data-ftype]'), function (el) {
-      el.addEventListener('click', function () {
-        filterType = el.dataset.ftype; render();
-        var again = document.querySelector('[data-ftype="' + filterType + '"]');
-        if (again) again.focus({ preventScroll: true });
+    menu.hidden = false;
+    Array.prototype.forEach.call(menu.querySelectorAll('[data-fopt]'),
+      function (el) {
+        el.addEventListener('click', function () {
+          if (kind === 'status') filterStatus = el.dataset.fopt;
+          else filterType = el.dataset.fopt;
+          openFilterMenu = null;
+          render();
+          var btn = $('filter-' + kind + '-btn');
+          if (btn) btn.focus({ preventScroll: true });
+        });
       });
-    });
-    Array.prototype.forEach.call(document.querySelectorAll('[data-fstatus]'), function (el) {
-      el.addEventListener('click', function () {
-        filterStatus = el.dataset.fstatus; render();
-        var again = document.querySelector('[data-fstatus="' + filterStatus + '"]');
-        if (again) again.focus({ preventScroll: true });
-      });
-    });
-    requestAnimationFrame(function () {
-      ['filter-types', 'filter-status'].forEach(function (id) {
-        var box = $(id);
-        var active = box.querySelector('[aria-pressed="true"]');
-        if (active) box.scrollLeft = Math.max(0, active.offsetLeft - box.offsetLeft - 8);
-      });
-    });
+    /* Teclado no menu: setas/Home/End movem, Tab circula contido,
+       Escape fecha e devolve o foco ao seletor. */
+    menu.onkeydown = function (e) {
+      var options = Array.prototype.slice.call(
+        menu.querySelectorAll('.filter-option'));
+      var idx = options.indexOf(document.activeElement);
+      function go(i) {
+        e.preventDefault();
+        options[(i + options.length) % options.length]
+          .focus({ preventScroll: true });
+      }
+      if (e.key === 'ArrowDown') go(idx + 1);
+      else if (e.key === 'ArrowUp') go(idx - 1);
+      else if (e.key === 'Home') go(0);
+      else if (e.key === 'End') go(options.length - 1);
+      else if (e.key === 'Tab') go(idx + (e.shiftKey ? -1 : 1));
+      else if (e.key === 'Escape') { e.preventDefault(); closeFilterMenu(true); }
+    };
+  }
+
+  function renderList(period, periodNotes) {
+    renderFilters();
 
     var visible = periodNotes.filter(function (n) {
       if (filterType !== 'todos' && n.type !== filterType) return false;
@@ -709,6 +791,7 @@
     }
   }
   function clearFilters() {
+    openFilterMenu = null;
     filterType = 'todos'; filterStatus = 'todas'; searchQuery = '';
     $('search-input').value = ''; $('search-clear').hidden = true;
     render();
@@ -1354,6 +1437,7 @@
     baselineYear = L.periodForDate(todayISO(), draftSettings.closingDay).year;
     $('settings-page').hidden = false;
     settingsOpen = true;
+    settingsFootVisible = false;
     document.body.classList.toggle('first-run', firstRun);
     document.body.classList.toggle('settings-open', !firstRun);
     $('settings-title').textContent = firstRun ? 'Vamos ajustar seu ponto' : 'Ajustes';
@@ -1370,15 +1454,37 @@
   function closeSettings(revertTheme) {
     $('settings-page').hidden = true;
     settingsOpen = false;
+    settingsFootVisible = false;
     document.body.classList.remove('first-run');
     document.body.classList.remove('settings-open');
+    document.body.classList.remove('settings-dirty');
     if (revertTheme) applyTheme(settings().theme);
     showView(currentView);
   }
   function settingsDirty() {
     if (!draftSettings) return false;
     readSettingsForm();
-    return JSON.stringify(draftSettings) !== draftSnapshot;
+    return L.settingsChanged(JSON.parse(draftSnapshot), draftSettings);
+  }
+  /* Barra Cancelar/Salvar só com alteração de verdade: sem mexer (ou
+     desfazendo de volta ao salvo) ela some e o conteúdo usa o
+     espaço; primeiro acesso sempre mostra o "Começar" (não há estado
+     salvo). A fusão com a navegação (body.settings-dirty) só vale
+     com a barra presente. */
+  var settingsFootVisible = false;
+  function syncSettingsFoot() {
+    var foot = $('settings-foot');
+    if (!foot || !settingsOpen) return;
+    var show = firstRun || settingsDirty();
+    document.body.classList.toggle('settings-dirty', show && !firstRun);
+    if (show === settingsFootVisible) { foot.hidden = !show; return; }
+    settingsFootVisible = show;
+    foot.hidden = !show;
+    if (show) {
+      foot.classList.remove('foot-enter');
+      void foot.offsetWidth; /* reinicia a animação de entrada */
+      foot.classList.add('foot-enter');
+    }
   }
   function requestCloseSettings(onClosed) {
     if (firstRun) return;
@@ -1687,6 +1793,13 @@
       toast(firstRun ? 'Pronto! Bom uso ✔' : 'Ajustes salvos ✔');
       firstRun = false;
     });
+
+    /* Digitar/mexer em qualquer campo revela (ou esconde, ao desfazer)
+       a barra na hora. oninput/onchange como propriedade: substituem
+       a cada render, sem acumular listener no corpo persistente. */
+    $('settings-body').oninput = syncSettingsFoot;
+    $('settings-body').onchange = syncSettingsFoot;
+    syncSettingsFoot();
   }
 
   function formatDateTimeBR(iso) {
@@ -1822,8 +1935,10 @@
     toast(ok ? 'Cópia salva ✔' : 'Salvar cancelado');
   };
 
-  /* botão Voltar (Android): confirmação > modal > ajustes > Início */
+  /* botão Voltar (Android): menu de filtro > confirmação > modal >
+     ajustes > Início */
   window.__handleBack = function () {
+    if (openFilterMenu) { closeFilterMenu(true); return true; }
     if (confirmOverlayOpen()) {
       var noBtn = document.querySelector('[data-confirm-overlay="1"] [data-act="no"]');
       if (noBtn) noBtn.click();
@@ -1852,6 +1967,12 @@
   $('btn-documentos').addEventListener('click', openDocs);
   $('btn-resumo').addEventListener('click', openSummary);
   $('settings-back').addEventListener('click', function () { requestCloseSettings(); });
+  /* Menu de filtro fecha tocando fora dele e dos seletores. */
+  document.addEventListener('click', function (e) {
+    if (!openFilterMenu) return;
+    var section = $('filters-section');
+    if (section && !section.contains(e.target)) closeFilterMenu(false);
+  });
   Array.prototype.forEach.call(
     document.querySelectorAll('#bottom-nav [data-nav]'), function (el) {
       el.addEventListener('click', function () {

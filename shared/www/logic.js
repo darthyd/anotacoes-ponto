@@ -526,6 +526,34 @@
     return themeById(id);
   }
 
+  /* Rascunho dos Ajustes difere do salvo? Comparação normalizada:
+     baseline de ano ausente vale 0 (o formulário grava o ano exibido
+     mesmo sem mexer — isso não é alteração), e profile
+     "personalizado" com todos os controles iguais ao salvo também
+     não é (ele só aparece ao editar um campo; desfazer a edição de
+     volta ao valor salvo limpa o rascunho). É o que decide a barra
+     Cancelar/Salvar aparecer e o descarte pedir confirmação. */
+  function settingsChanged(saved, draft) {
+    if (!saved || !draft) return !!draft !== !!saved;
+    function canon(s) {
+      var c = JSON.parse(JSON.stringify(s));
+      ['abonada', 'justificada'].forEach(function (kind) {
+        var years = (c.baselines && c.baselines[kind]) || {};
+        Object.keys(years).forEach(function (y) {
+          if (!years[y]) delete years[y];
+        });
+      });
+      return c;
+    }
+    var a = canon(saved), b = canon(draft);
+    if (JSON.stringify(a) === JSON.stringify(b)) return false;
+    if (b.profile === 'personalizado' && a.profile !== 'personalizado') {
+      b.profile = a.profile;
+      if (JSON.stringify(a) === JSON.stringify(b)) return false;
+    }
+    return true;
+  }
+
   /* ---------------- sanitização / migração de estado ---------------- */
   function clampInt(v, min, max, fallback) {
     var n = Math.round(+v);
@@ -955,6 +983,7 @@
     typeAvailabilityDescription: typeAvailabilityDescription,
     summaryText: summaryText, defaultSettings: defaultSettings,
     applyPreset: applyPreset, requestJustEnabled: requestJustEnabled,
+    settingsChanged: settingsChanged,
     THEMES: THEMES, themeById: themeById,
     resolveTheme: resolveTheme, sanitizeSettings: sanitizeSettings,
     sanitizeState: sanitizeState, validateBackup: validateBackup, plural: plural,

@@ -28,11 +28,13 @@
 
 :root {
   --gap: 14px;
-  /* Geometria do botão central "+": 56px com metade (28px) acima da
-     linha da barra e anel de separação de 6px na cor do fundo. */
+  /* Geometria do botão central "+": 56px saltado, mas mais pra
+     dentro do que pra fora — 19px acima da linha da barra, 37px
+     dentro (pedido do dono; antes era meio a meio, 28/28) — e anel
+     de separação de 6px na cor do fundo. */
   --nav-pad-top: 10px;
   --nav-nova-size: 56px;
-  --nav-nova-raise: 28px;
+  --nav-nova-raise: 19px;
   --nav-nova-ring: 6px;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -206,20 +208,31 @@ button.saldo-card:active { transform: scale(.985); }
   backdrop-filter: blur(var(--blur)) saturate(var(--saturate));
 }
 #bottom-nav button {
+  position: relative;
   flex: 1 1 0; min-width: 0; min-height: 48px;
   border: none; border-radius: var(--radius-btn);
-  background: transparent; color: var(--text);
-  font-size: 12px; font-weight: 700; padding: 4px 2px;
+  background: transparent; color: var(--muted);
+  font-size: 12px; font-weight: 700; padding: 4px 2px 12px;
   overflow-wrap: break-word; line-height: 1.2;
 }
+/* Aba atual lendo de imediato: fundo suave + anel reforçado + peso
+   máximo + indicador embaixo — sem virar turquesa sólido, que
+   competiria com o botão central "+". */
 #bottom-nav button[aria-current="page"] {
   background: var(--accent-soft); color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
+  font-weight: 800;
+  box-shadow: inset 0 0 0 2px var(--accent),
+    inset 0 1px 0 var(--glass-highlight);
 }
-/* Botão central redondo só com "+" (v2.3.1, saltado na v2.3.2): ação
-   primária no mesmo material do antigo FAB, inclusive vidro
-   translúcido com sheen nos temas Liquid Glass. O centro do botão
-   fica sobre a linha da barra — metade acima, metade dentro — com
+#bottom-nav button[aria-current="page"]::after {
+  content: ""; position: absolute; left: 50%; bottom: 5px;
+  transform: translateX(-50%);
+  width: 18px; height: 3px; border-radius: 999px;
+  background: var(--accent);
+}
+/* Botão central redondo só com "+" (v2.3.1, saltado na v2.3.2,
+   baixado na v0.3.11): ação primária opaca. Saltado da barra, mas
+   mais pra dentro do que pra fora (19px acima, 37px dentro), com
    anel na cor do fundo recortando a barra atrás dele. align-self no
    topo + deslocamento fixo: a elevação não depende da altura da
    barra (rótulos quebrando com fonte grande não afundam o botão).
@@ -270,21 +283,67 @@ body.first-run #bottom-nav { display: none; }
 }
 .search-clear { display: grid; place-items: center; }
 .search-clear svg { width: 18px; height: 18px; display: block; }
-/* Sem margin aqui: um `margin: 0` nesta regra (mesma especificidade,
+/* Filtros como seletores lado a lado (protótipo aprovado): rótulo
+   pequeno em caixa-alta acima de cada campo, valor + chevron, Tipo
+   mais largo. Sem scroll horizontal; com fonte grande os campos
+   quebram para duas linhas e o valor quebra de linha, sem corte.
+   Sem margin aqui: um `margin: 0` nesta regra (mesma especificidade,
    depois no arquivo) anulava o gap de 14px entre Buscar e os filtros. */
-.filters { display: flex; flex-direction: column; gap: 6px; }
-.filter-row { display: flex; align-items: center; gap: 7px; }
+.filters {
+  position: relative; display: flex; flex-wrap: wrap; gap: 8px 12px;
+}
+.filter-field { flex: 1 1 130px; min-width: 0; }
+.filter-field-type { flex: 1.45 1 170px; }
 .filter-label {
-  flex: none; font-size: 13px; font-weight: 800; color: var(--muted);
-  width: 48px; text-align: right;
+  display: block; font-size: 12px; font-weight: 700;
+  letter-spacing: .8px; text-transform: uppercase; color: var(--muted);
+  margin: 0 2px 6px; overflow-wrap: break-word;
 }
-.chips {
-  display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto;
-  flex: 1; min-width: 0;
-  padding: 2px; margin: -2px; scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
+.filter-select {
+  width: 100%; min-height: 52px;
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px; text-align: left;
+  background: var(--surface); color: var(--text);
+  border: var(--border-width) solid var(--btn-border);
+  border-radius: var(--radius-btn);
+  font-size: 15px; font-weight: 700;
+  box-shadow: var(--shadow), inset 0 1px 0 var(--glass-highlight);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--saturate));
+  backdrop-filter: blur(var(--blur)) saturate(var(--saturate));
 }
-.chips::-webkit-scrollbar { display: none; }
+.filter-select .filter-value { flex: 1; min-width: 0; overflow-wrap: break-word; }
+.filter-chev { flex: none; width: 18px; height: 18px; color: var(--accent); }
+.filter-select.open {
+  border-color: var(--accent); background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent),
+    inset 0 1px 0 var(--glass-highlight);
+}
+/* Menu ancorado no campo: Status à esquerda, Tipo à direita. Quase
+   opaco (material do modal) para o texto dos cards não vazar atrás. */
+.filter-menu {
+  position: absolute; top: calc(100% + 8px); z-index: 30;
+  width: min(280px, calc(100vw - 40px));
+  padding: 6px; border-radius: var(--radius);
+  background: var(--modal-bg); color: var(--text);
+  border: var(--border-width) solid var(--modal-border);
+  box-shadow: var(--shadow-lg), inset 0 1px 0 var(--glass-highlight);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--saturate));
+  backdrop-filter: blur(var(--blur)) saturate(var(--saturate));
+}
+.filter-menu-status { left: 0; }
+.filter-menu-type { right: 0; }
+.filter-option {
+  width: 100%; min-height: 48px;
+  display: flex; align-items: center; gap: 11px;
+  padding: 10px 12px; text-align: left;
+  background: transparent; color: var(--text);
+  border: none; border-radius: var(--radius-sm);
+  font-size: 15px; font-weight: 600;
+}
+.filter-option .type-icon { color: var(--chip-color, var(--accent)); }
+.filter-option-label { flex: 1; min-width: 0; overflow-wrap: break-word; }
+.filter-option.selected { background: var(--accent-soft); font-weight: 700; }
+.filter-check { flex: none; width: 18px; height: 18px; color: var(--accent); }
 .chip {
   flex: none; display: inline-flex; align-items: center; gap: 6px;
   border: var(--border-width) solid var(--btn-border); background: transparent;
@@ -565,11 +624,17 @@ body.first-run #settings-back { display: none; }
 .settings-body {
   flex: 1; min-height: 0; overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: 8px max(20px, env(safe-area-inset-right, 0px)) 32px
+  /* Sem a barra Cancelar/Salvar (sem alteração), o fim do conteúdo
+     precisa passar do botão central saltado + anel; com a barra
+     presente (ou no primeiro acesso) o rodapé absorve isso. */
+  padding: 8px max(20px, env(safe-area-inset-right, 0px))
+           calc(var(--nav-nova-raise) + var(--nav-nova-ring) + 14px)
            max(20px, env(safe-area-inset-left, 0px));
   scroll-padding-bottom: 32px;
   width: 100%; max-width: 640px; margin: 0 auto;
 }
+body.settings-dirty .settings-body,
+body.first-run .settings-body { padding-bottom: 32px; }
 .settings-foot {
   position: relative;
   flex: none; display: flex; gap: 10px; flex-wrap: wrap;
@@ -596,9 +661,18 @@ body.first-run #settings-back { display: none; }
 .modal-foot::before {
   background: linear-gradient(to top, var(--modal-bg), transparent);
 }
-body.settings-open #bottom-nav {
+/* Fusão rodapé+navegação só com a barra presente (rascunho sujo);
+   sem alteração a barra some e a navegação volta ao normal. */
+body.settings-open.settings-dirty #bottom-nav {
   border-top-color: transparent; box-shadow: none;
 }
+/* Barra surge deslizando de baixo (só na transição limpo → sujo;
+   reduced-motion zera a duração na regra global). */
+@keyframes settings-foot-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.settings-foot.foot-enter { animation: settings-foot-in .22s ease; }
 .settings-section {
   background: var(--surface); border: var(--border-width) solid var(--border);
   border-radius: var(--radius); padding: 14px; margin-bottom: var(--gap);

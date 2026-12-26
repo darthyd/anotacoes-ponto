@@ -201,8 +201,11 @@ try {
   assert.ok(indexHtml.includes('id="modal-foot"'), 'modal sem rodapé fixo');
   assert.ok(indexHtml.includes('id="settings-foot"'), 'configurações sem rodapé fixo');
   assert.ok(indexHtml.includes('id="list-count"'), 'sem contagem N de M');
-  assert.ok(indexHtml.includes('Tipo:') && indexHtml.includes('Status:'),
-    'fileiras de filtro sem rótulo');
+  /* Rótulos dos filtros: eram "Status:"/"Tipo:" nas fileiras de chips;
+     desde a v0.3.11 são os rótulos caixa-alta dos seletores. */
+  assert.ok(indexHtml.includes('id="filter-status-label">Status<') &&
+    indexHtml.includes('id="filter-types-label">Tipo<'),
+    'seletores de filtro sem rótulo');
   assert.ok(appJs.includes('Vários dias'), 'formulário sem interruptor Vários dias');
   assert.ok(!appJs.includes('deixe as duas datas iguais'),
     'dica antiga das duas datas iguais voltou');
@@ -327,15 +330,18 @@ try {
 }
 
 
-/* v2.3.2: botão central claramente saltado — metade acima da barra,
-   anel de separação, respiro/toast e rodapé de Ajustes acompanhando. */
+/* v2.3.2: botão central claramente saltado, anel de separação,
+   respiro/toast e rodapé de Ajustes acompanhando. (A protrusão era
+   metade/metade; na v0.3.11 o dono baixou para ~19px acima — a
+   faixa exata é travada no bloco v0.3.11.) */
 try {
   const appCss = fs.readFileSync(path.join(__dirname, '../shared/www/app.css'), 'utf8');
   const appJs = fs.readFileSync(path.join(__dirname, '../shared/www/app.js'), 'utf8');
   const px = name => Number(appCss.match(new RegExp(name + ': (\\d+)px'))[1]);
   assert.strictEqual(px('--nav-nova-size'), 56, 'botão central fora dos 56px');
-  assert.strictEqual(px('--nav-nova-raise'), px('--nav-nova-size') / 2,
-    'elevação não é metade do botão acima da barra');
+  assert.ok(px('--nav-nova-raise') > 0 &&
+    px('--nav-nova-raise') < px('--nav-nova-size'),
+    'botão central não está saltado da barra');
   const navNova = appCss.match(/#bottom-nav button\.nav-nova \{[^}]*\}/)[0];
   assert.ok(navNova.includes('align-self: flex-start') &&
     navNova.includes('translateY(calc(-1 * (var(--nav-nova-raise) + var(--nav-pad-top) + var(--border-width))))'),
@@ -345,8 +351,8 @@ try {
   const glassNova = appCss.match(/data-theme\^="vidro"\] #bottom-nav button\.nav-nova \{[^}]*\}/)[0];
   assert.ok(glassNova.includes('0 0 0 var(--nav-nova-ring) var(--bg)'),
     'Liquid Glass sem o anel de separação');
-  /* Respiro/toast: barra + protrusão (28) + anel (6) + folga (10). */
-  assert.ok(appJs.includes("(h + 44) + 'px'"),
+  /* Respiro/toast: barra + protrusão (19) + anel (6) + folga (10). */
+  assert.ok(appJs.includes("(h + 35) + 'px'"),
     'respiro/toast não incluem a protrusão do botão saltado');
   assert.ok(appCss.includes('calc(var(--nav-nova-raise) + var(--nav-nova-ring) + 6px)'),
     'rodapé de Ajustes não sobe além do botão saltado');
@@ -623,12 +629,100 @@ try {
   assert.ok(!/border-top:[^;]*solid var\(--border\)/.test(modalFoot),
     'rodapé do modal ainda com linha dura no topo');
   assert.ok(appJs.includes("classList.toggle('settings-open'") &&
-    css.includes('body.settings-open #bottom-nav'),
+    css.includes('body.settings-open.settings-dirty #bottom-nav'),
     'barra de navegação não funde com o rodapé dos Ajustes');
   passed++;
   console.log('ok - v2.3.10: seta SVG e rodapé integrado ao material');
 } catch (e) {
   console.error('FALHOU - v2.3.10\n ', e.message);
+  process.exitCode = 1;
+}
+
+/* v0.3.11 — leva pendente aprovada pelo dono:
+   1) barra Cancelar/Salvar dos Ajustes só com alteração (dirty);
+   2) filtros Status/Tipo como seletores lado a lado (sem chips
+      roláveis), menu ancorado com listbox/option e ✓;
+   3) botão central mais pra dentro (~19px acima, resto dentro);
+   4) aba ativa da barra inferior lendo de imediato. */
+try {
+  const read = f => fs.readFileSync(path.join(__dirname, '../', f), 'utf8');
+  const html = read('shared/www/index.html');
+  const css = read('shared/www/app.css');
+  const appJs = read('shared/www/app.js');
+
+  /* 1) Rodapé condicional: visibilidade pelo dirty normalizado,
+     primeiro acesso sempre com "Começar", fusão com a navegação só
+     quando a barra está presente. */
+  assert.ok(appJs.includes('function syncSettingsFoot()') &&
+    appJs.includes('L.settingsChanged('),
+    'rodapé dos Ajustes sem sincronização pelo dirty');
+  assert.ok(appJs.includes("firstRun || settingsDirty()"),
+    'primeiro acesso pode ficar sem o Começar');
+  assert.ok(appJs.includes("classList.toggle('settings-dirty'"),
+    'body sem marca de rascunho sujo');
+  assert.ok(css.includes('body.settings-open.settings-dirty #bottom-nav'),
+    'navegação funde com rodapé mesmo sem barra presente');
+  assert.ok(css.includes('@keyframes settings-foot-in'),
+    'barra surge sem transição');
+  assert.ok(appJs.includes("oninput") && appJs.includes('syncSettingsFoot'),
+    'digitar num campo não revela a barra na hora');
+
+  /* 2) Seletores: HTML com os dois campos + menu, sem fileiras de
+     chips roláveis; JS com listbox/option, aria-expanded/selected,
+     voltar fecha o menu e temporário sem justificada. */
+  for (const id of ['filter-status-btn', 'filter-type-btn', 'filter-menu',
+                    'filter-status-value', 'filter-type-value']) {
+    assert.ok(html.includes('id="' + id + '"'), 'seletor de filtro ausente: ' + id);
+  }
+  assert.ok(!html.includes('class="chips"') && !html.includes('filter-row'),
+    'fileiras de chips roláveis voltaram ao HTML');
+  assert.ok(!/\.chips \{[^}]*overflow-x/.test(css),
+    'CSS ainda tem scroll horizontal de chips');
+  assert.ok(appJs.includes('role="listbox"') || html.includes('role="listbox"'),
+    'menu de filtro sem listbox');
+  assert.ok(appJs.includes('role="option"') && appJs.includes('aria-selected'),
+    'opções do menu sem option/aria-selected');
+  assert.ok(appJs.includes('aria-expanded'),
+    'seletor sem aria-expanded');
+  assert.ok(appJs.includes('openFilterMenu'),
+    'estado do menu de filtro ausente');
+  const backStart = appJs.indexOf('window.__handleBack');
+  const back = appJs.slice(backStart,
+    appJs.indexOf('document.addEventListener(\'keydown\'', backStart));
+  assert.ok(back.indexOf('openFilterMenu') >= 0 &&
+    back.indexOf('openFilterMenu') < back.indexOf('settingsOpen'),
+    'voltar do Android não fecha o menu de filtro antes da tela');
+  assert.ok(css.includes('.filter-select') && css.includes('.filter-menu') &&
+    css.includes('.filter-option'),
+    'seletores/menu sem estilo');
+  assert.ok(!/\.filter-select \{[^}]*white-space:\s*nowrap/.test(css),
+    'valor do seletor corta em fonte grande (nowrap)');
+
+  /* 3) Botão central: ~19px acima da linha, resto dentro; respiro
+     acompanha (19 + anel 6 + folga 10 = 35). */
+  const px = name => Number(css.match(new RegExp(name + ': (\\d+)px'))[1]);
+  assert.strictEqual(px('--nav-nova-size'), 56);
+  assert.ok(px('--nav-nova-raise') >= 18 && px('--nav-nova-raise') <= 20,
+    'protrusão fora de ~19px: ' + px('--nav-nova-raise'));
+  assert.ok(px('--nav-nova-raise') < px('--nav-nova-size') / 2,
+    'botão ainda meio a meio ou mais pra fora');
+  assert.ok(appJs.includes("(h + 35) + 'px'"),
+    'respiro/toast não acompanham a nova protrusão');
+
+  /* 4) Aba ativa: peso maior, anel reforçado e indicador — sem
+     virar botão turquesa sólido competindo com o "+". */
+  const active = css.match(/#bottom-nav button\[aria-current="page"\] \{[^}]*\}/)[0];
+  assert.ok(active.includes('font-weight: 800'), 'aba ativa sem peso reforçado');
+  assert.ok(/inset 0 0 0 2px var\(--accent\)/.test(active),
+    'aba ativa sem anel reforçado');
+  assert.ok(!active.includes('var(--accent-fill)'),
+    'aba ativa virou turquesa sólido (compete com o +)');
+  assert.ok(css.includes('#bottom-nav button[aria-current="page"]::after'),
+    'aba ativa sem indicador');
+  passed++;
+  console.log('ok - v0.3.11: barra condicional, seletores, botão mais pra dentro, aba ativa');
+} catch (e) {
+  console.error('FALHOU - v0.3.11\n ', e.message);
   process.exitCode = 1;
 }
 

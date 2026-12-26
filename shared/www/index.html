@@ -61,15 +61,28 @@
         <button id="search-clear" class="search-clear" aria-label="Limpar busca" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       </div>
     </div>
+    <!-- Filtros como seletores lado a lado (protótipo aprovado):
+         nada de fileiras de chips rolando de lado. -->
     <section class="filters" id="filters-section" aria-label="Filtros da lista">
-      <div class="filter-row">
-        <span class="filter-label" id="filter-status-label">Status:</span>
-        <div id="filter-status" class="chips" role="group" aria-labelledby="filter-status-label"></div>
+      <div class="filter-field">
+        <span class="filter-label" id="filter-status-label">Status</span>
+        <button type="button" class="filter-select" id="filter-status-btn"
+                aria-haspopup="listbox" aria-expanded="false"
+                aria-labelledby="filter-status-label filter-status-value">
+          <span class="filter-value" id="filter-status-value"></span>
+          <svg class="filter-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5.5 9.5 6.5 6.5 6.5-6.5"/></svg>
+        </button>
       </div>
-      <div class="filter-row">
-        <span class="filter-label" id="filter-types-label">Tipo:</span>
-        <div id="filter-types" class="chips" role="group" aria-labelledby="filter-types-label"></div>
+      <div class="filter-field filter-field-type">
+        <span class="filter-label" id="filter-types-label">Tipo</span>
+        <button type="button" class="filter-select" id="filter-type-btn"
+                aria-haspopup="listbox" aria-expanded="false"
+                aria-labelledby="filter-types-label filter-type-value">
+          <span class="filter-value" id="filter-type-value"></span>
+          <svg class="filter-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5.5 9.5 6.5 6.5 6.5-6.5"/></svg>
+        </button>
       </div>
+      <div id="filter-menu" class="filter-menu" role="listbox" hidden></div>
     </section>
     <div id="list-count" class="list-count" hidden>
       <span id="list-count-text" aria-live="polite"></span>
@@ -106,7 +119,8 @@
   </div>
 </div>
 
-<!-- Ajustes: página única com seções; rodapé Cancelar/Salvar sempre visível -->
+<!-- Ajustes: página única com seções; rodapé Cancelar/Salvar só com
+     alteração no rascunho (primeiro acesso sempre mostra o Começar) -->
 <div id="settings-page" class="settings-page" hidden>
   <div class="settings-head">
     <button id="settings-back" class="icon-btn dark" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>

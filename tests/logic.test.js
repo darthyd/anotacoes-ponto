@@ -666,4 +666,35 @@ test('v2.3.4: importação/estado antigo temporário+justificada é normalizado'
   assert.strictEqual(L.sanitizeSettings(invalido.settings).justEnabled, false);
 });
 
+/* v0.3.11: barra Cancelar/Salvar dos Ajustes só com alteração de
+   verdade — comparação normalizada do rascunho com o salvo. */
+test('v0.3.11: settingsChanged — igual não é alteração (baseline 0 ausente × gravado)', () => {
+  const salvo = L.defaultSettings();
+  const rascunho = JSON.parse(JSON.stringify(salvo));
+  assert.strictEqual(L.settingsChanged(salvo, rascunho), false);
+  /* readSettingsForm grava o baseline do ano exibido mesmo sem mexer:
+     ano ausente com 0 não pode virar "alteração" fantasma. */
+  rascunho.baselines.abonada['2027'] = 0;
+  rascunho.baselines.justificada['2027'] = 0;
+  assert.strictEqual(L.settingsChanged(salvo, rascunho), false);
+  /* Editar um campo e desfazer de volta ao valor salvo limpa; o
+     profile vira "personalizado" no caminho, mas com os controles
+     idênticos ao salvo não há o que salvar. */
+  rascunho.profile = 'personalizado';
+  assert.strictEqual(L.settingsChanged(salvo, rascunho), false);
+});
+test('v0.3.11: settingsChanged — tema/campo/baseline alterados contam', () => {
+  const salvo = L.defaultSettings();
+  const muda = fn => {
+    const d = JSON.parse(JSON.stringify(salvo)); fn(d);
+    return L.settingsChanged(salvo, d);
+  };
+  assert.strictEqual(muda(d => { d.theme = 'vidro-escuro'; }), true, 'prévia de tema');
+  assert.strictEqual(muda(d => { d.closingDay = 20; }), true, 'fechamento');
+  assert.strictEqual(muda(d => { d.justQuota = 5; }), true, 'cota');
+  assert.strictEqual(muda(d => { d.baselines.abonada['2027'] = 2; }), true, 'baseline');
+  assert.strictEqual(muda(d => { d.profile = 'temporario'; d.justEnabled = false; }), true, 'vínculo');
+  assert.strictEqual(muda(d => { d.lastTaken = '2026-12-01'; }), true, 'último gozo');
+});
+
 console.log('\n' + passed + ' testes passaram' + (process.exitCode ? ' (com falhas acima)' : ''));
