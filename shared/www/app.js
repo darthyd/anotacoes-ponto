@@ -1355,6 +1355,7 @@
     $('settings-page').hidden = false;
     settingsOpen = true;
     document.body.classList.toggle('first-run', firstRun);
+    document.body.classList.toggle('settings-open', !firstRun);
     $('settings-title').textContent = firstRun ? 'Vamos ajustar seu ponto' : 'Ajustes';
     $('settings-back').style.visibility = firstRun ? 'hidden' : 'visible';
     Array.prototype.forEach.call(
@@ -1370,6 +1371,7 @@
     $('settings-page').hidden = true;
     settingsOpen = false;
     document.body.classList.remove('first-run');
+    document.body.classList.remove('settings-open');
     if (revertTheme) applyTheme(settings().theme);
     showView(currentView);
   }

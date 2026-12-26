@@ -590,5 +590,47 @@ try {
   process.exitCode = 1;
 }
 
+
+/* v2.3.10: voltar/fechar/setas de vigência são SVG (sem glifo solto
+   desalinhado no círculo) e os rodapés fixos usam o material da barra
+   de navegação, sem linha dura — fade do conteúdo sob eles. */
+try {
+  const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const html = read('shared/www/index.html');
+  const css = read('shared/www/app.css');
+  const appJs = read('shared/www/app.js');
+  for (const glyph of ['\u2190', '\u2039', '\u203a', '\u2715']) {
+    assert.ok(!html.includes('>' + glyph + '<'),
+      'glifo solto ainda no HTML: ' + glyph);
+  }
+  const back = html.slice(html.indexOf('id="settings-back"'),
+    html.indexOf('</button>', html.indexOf('id="settings-back"')));
+  assert.ok(back.includes('<svg') && back.includes('currentColor'),
+    'voltar sem SVG currentColor');
+  assert.ok((html.match(/<svg/g) || []).length >= 6,
+    'setas/fechar sem SVG (esperado voltar, fechar, busca, 2x vigência)');
+  const foot = css.slice(css.indexOf('.settings-foot {'),
+    css.indexOf('.settings-section {'));
+  assert.ok(foot.includes('background: var(--nav-bg)'),
+    'rodapé de Ajustes fora do material da navegação');
+  assert.ok(!/border-top:[^;]*solid var\(--border\)/.test(foot),
+    'rodapé de Ajustes ainda com linha dura no topo');
+  assert.ok(css.includes('.settings-foot::before') &&
+    css.includes('.modal-foot::before'),
+    'rodapés sem fade do conteúdo');
+  const modalFoot = css.slice(css.indexOf('.modal-foot {'),
+    css.indexOf('.modal-subtitle'));
+  assert.ok(!/border-top:[^;]*solid var\(--border\)/.test(modalFoot),
+    'rodapé do modal ainda com linha dura no topo');
+  assert.ok(appJs.includes("classList.toggle('settings-open'") &&
+    css.includes('body.settings-open #bottom-nav'),
+    'barra de navegação não funde com o rodapé dos Ajustes');
+  passed++;
+  console.log('ok - v2.3.10: seta SVG e rodapé integrado ao material');
+} catch (e) {
+  console.error('FALHOU - v2.3.10\n ', e.message);
+  process.exitCode = 1;
+}
+
 console.log('\n' + passed + ' testes de tema passaram' +
   (process.exitCode ? ' (com falhas acima)' : ''));
