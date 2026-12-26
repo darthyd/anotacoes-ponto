@@ -1,5 +1,19 @@
 # Changelog
 
+## v2.0.1 — 2026-12-26
+
+- Correção das "vibradas malucas" ao trocar de tema (relatado no S25):
+  o seletor dos botões de tema (`[data-theme]`) também casava com o
+  elemento `<html data-theme="...">`, acumulando um listener de clique
+  nele a cada render das configurações; cada toque num tema disparava
+  todos os listeners acumulados, cada um com feedback tátil e um novo
+  render que acumulava mais — vibração em rajada crescente, e a escolha
+  "Sistema" era sobrescrita pelo tema já resolvido. Seletor agora
+  escopado nos botões (`.theme-option[data-theme]`), prévia de tema sem
+  feedback tátil e trava anti-rajada no `haptic()` (no máximo um toque
+  a cada 200 ms). Vale para Android e iOS (núcleo compartilhado), com
+  teste de regressão em `tests/themes.test.js`.
+
 ## v2.0.0 — 2026-12-26
 
 Revisão completa de design e funcionalidade, sistema de temas e port iOS.

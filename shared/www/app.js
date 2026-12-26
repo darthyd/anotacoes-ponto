@@ -19,7 +19,16 @@
       return Bridge[name].apply(Bridge, Array.prototype.slice.call(arguments, 1));
     } catch (e) { return undefined; }
   }
-  function haptic(kind) { nativeCall('haptic', kind || 'light'); }
+  /* Trava anti-rajada: no máximo um toque tátil a cada 200 ms, mesmo se
+     algum handler disparar duplicado (bug das "vibradas malucas" na troca
+     de tema, v2.0.0). */
+  var lastHapticAt = 0;
+  function haptic(kind) {
+    var now = Date.now();
+    if (now - lastHapticAt < 200) return;
+    lastHapticAt = now;
+    nativeCall('haptic', kind || 'light');
+  }
 
   function todayISO() {
     var d = new Date();
@@ -893,7 +902,7 @@
       '</div></section>';
 
     html += '<section class="settings-section"><h3>Sobre</h3>' +
-      '<p>Anotações do Ponto v2.0.0 — app offline, sem conta e sem internet. ' +
+      '<p>Anotações do Ponto v2.0.1 — app offline, sem conta e sem internet. ' +
       'As anotações não saem do aparelho, exceto no backup que você exportar.</p></section>';
 
     html += '<div class="settings-actions">' +
@@ -903,15 +912,21 @@
 
     $('settings-body').innerHTML = html;
 
-    Array.prototype.forEach.call(document.querySelectorAll('[data-theme]'), function (el) {
-      el.addEventListener('click', function () {
-        readSettingsForm();
-        draftSettings.theme = el.dataset.theme;
-        applyTheme(draftSettings.theme); /* prévia ao vivo */
-        haptic('light');
-        renderSettings();
+    /* Seletor escopado nos botões: '[data-theme]' sozinho também casa com
+       o <html data-theme="..."> e acumulava um listener de clique nele a
+       cada renderSettings() — cada toque num tema disparava todos os
+       acumulados (vibração em rajada) e sobrescrevia a escolha pelo tema
+       já resolvido. Sem haptic aqui: prévia de tema não vibra. */
+    Array.prototype.forEach.call(
+      document.querySelectorAll('#settings-body .theme-option[data-theme]'),
+      function (el) {
+        el.addEventListener('click', function () {
+          readSettingsForm();
+          draftSettings.theme = el.dataset.theme;
+          applyTheme(draftSettings.theme); /* prévia ao vivo */
+          renderSettings();
+        });
       });
-    });
     Array.prototype.forEach.call(document.querySelectorAll('[data-profile]'), function (el) {
       el.addEventListener('click', function () {
         readSettingsForm();

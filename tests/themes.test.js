@@ -103,5 +103,31 @@ try {
   process.exitCode = 1;
 }
 
+/* Regressão v2.0.1 ("vibradas malucas" ao trocar de tema): o seletor dos
+   botões de tema precisa ser escopado — '[data-theme]' sozinho casa com o
+   <html data-theme="..."> e acumulava listeners nele a cada render das
+   configurações, disparando haptic em rajada. A prévia de tema também não
+   pode chamar haptic, e o haptic() global tem trava anti-rajada. */
+try {
+  const appJs = fs.readFileSync(path.join(__dirname, '../shared/www/app.js'), 'utf8');
+  assert.ok(!appJs.includes("querySelectorAll('[data-theme]')"),
+    'seletor [data-theme] sem escopo voltou (casa com o <html>)');
+  assert.ok(appJs.includes("'.theme-option[data-theme]'") ||
+    appJs.includes('".theme-option[data-theme]"') ||
+    appJs.includes(".theme-option[data-theme]'"),
+    'seletor dos botões de tema não está escopado em .theme-option');
+  const themeHandler = appJs.slice(appJs.indexOf('.theme-option[data-theme]'));
+  const handlerBlock = themeHandler.slice(0, themeHandler.indexOf('[data-profile]'));
+  assert.ok(!handlerBlock.includes('haptic('),
+    'prévia de tema não deve disparar haptic');
+  assert.ok(appJs.includes('lastHapticAt'),
+    'haptic() sem trava anti-rajada');
+  passed++;
+  console.log('ok - regressão vibração: seletor de tema escopado, sem haptic na prévia');
+} catch (e) {
+  console.error('FALHOU - regressão vibração\\n ', e.message);
+  process.exitCode = 1;
+}
+
 console.log('\n' + passed + ' testes de tema passaram' +
   (process.exitCode ? ' (com falhas acima)' : ''));
