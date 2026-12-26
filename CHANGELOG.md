@@ -1,5 +1,24 @@
 # Changelog
 
+## v2.3.4 — 2026-12-26
+
+Temporário não ativa falta justificada sem virar efetivo, a partir de
+observação do dono nos Ajustes.
+
+- **Ajustes (e primeiro acesso)**: com vínculo temporário / processo
+  seletivo, tentar ligar "Tenho direito a faltas justificadas" abre a
+  confirmação "Mudar para servidor efetivo?", explicando que falta
+  justificada é só para efetivos. Confirmar muda tudo como se o vínculo
+  efetivo tivesse sido selecionado (justificada ativada junto, abonada
+  volta à cota anual); recusar não muda nada e o interruptor continua
+  desligado. Efetivo/personalizado ligam e desligam sem pergunta, e
+  trocar para temporário continua desligando a justificada.
+- **Sem caminho para a combinação inválida**: estado antigo no aparelho
+  ou backup importado com temporário + justificada ligada é normalizado
+  no `sanitizeSettings` (cobre carregamento, importação e salvamento
+  dos Ajustes) desligando a justificada, sem apagar anotações antigas
+  nem o saldo inicial guardado.
+
 ## v2.3.3 — 2026-12-26
 
 Modo temporário/contratado/seletivo sem card de justificadas, a partir de

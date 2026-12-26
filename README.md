@@ -23,7 +23,7 @@ variável embutida offline (`shared/www/fonts/`, licença OFL junto).
   guarda antes uma cópia dedicada do estado atual, restaurável em
   Ajustes → Backup e nunca sobrescrita pelos salvamentos do dia a dia. A data
   do último backup fica só no aparelho, fora do arquivo exportado.
-- Versão atual: **2.3.3** (Android versionCode 12 / iOS build 12),
+- Versão atual: **2.3.4** (Android versionCode 13 / iOS build 13),
   package/bundle `click.oliveira.anotacoesponto`.
 
 ## Estrutura do repositório (monorepo)
@@ -94,7 +94,13 @@ de tema e Salvar/Cancelar fixos, em vez de subpáginas.
   - *Efetivo*: faltas justificadas ligadas, abonada por cota anual.
   - *Temporário / processo seletivo*: faltas justificadas desligadas
     (card de saldo e tipo somem das novas anotações; as antigas continuam
-    visíveis) e abonada por intervalo.
+    visíveis) e abonada por intervalo. Não dá para ligar a falta
+    justificada mantendo esse vínculo: ao tentar, o app pergunta se quer
+    mudar para servidor efetivo e, confirmando, muda tudo como se o
+    vínculo efetivo tivesse sido selecionado; recusando, nada muda.
+    Estado antigo ou backup importado com temporário + justificada
+    ligada é normalizado desligando a justificada (sem apagar anotações
+    nem saldo inicial).
 - **Abonada por cota anual**: cota/ano e máximo por vigência
   configuráveis. O ano da cota é o ano do mês de fechamento da vigência
   (a vigência de janeiro/2027 já usa a cota de 2027).
@@ -188,7 +194,7 @@ preservados; a v2 migra os dados da v1 automaticamente).
 
 ## Git e próximos passos (GitHub)
 
-O repositório local já está versionado (`v1.0.0` baseline até a `v2.3.3` atual; o ciclo 1 de melhoria foi
+O repositório local já está versionado (`v1.0.0` baseline até a `v2.3.4` atual; o ciclo 1 de melhoria foi
 aprovado na rodada 3 — ver `docs/melhorias/ciclo-01/avaliacao.md`; o
 aceite da v2.2.0 está em `docs/aceite-v2.2.0.md`). Os commits foram feitos com a identidade local genérica
 `Basílio (Muse) <muse@local>` — ajuste `git config user.name/email`
