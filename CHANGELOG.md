@@ -1,5 +1,14 @@
 # Changelog
 
+## v2.3.9 — 2026-12-26
+
+Espaçamento removido entre "Desenvolvido por Lucas Oliveira" e o
+e-mail na seção **Sobre** dos Ajustes, a pedido do dono: o texto do
+link encosta no topo do alvo de toque de 48px (que cresce para
+baixo, com margem negativa devolvendo o respiro até a isenção como
+estava). As duas linhas viram um bloco só; alvo, mailto e
+acessibilidade inalterados; teste de regressão trava o gap zero.
+
 ## v2.3.8 — 2026-12-26
 
 Ordem da seção **Sobre** dos Ajustes ajustada a pedido do dono: o
