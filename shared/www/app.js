@@ -66,7 +66,7 @@
 
   /* ---------------- estado ---------------- */
   function freshState() {
-    return { version: 2, onboarded: false, settings: L.defaultSettings(), notes: [] };
+    return { version: 2, onboarded: false, settings: L.defaultSettings(), notes: [], lastBackupAt: '' };
   }
   function tryParseState(txt) {
     if (!txt) return null;
@@ -156,6 +156,13 @@
   /* ---------------- modal ---------------- */
   var modalOpen = false;
   var lastFocused = null;
+  /* Guarda de fechamento do modal (formulário alterado pede confirmação
+     em Cancelar, ✕, toque fora e voltar). Retorna Promise<boolean>. */
+  var modalCloseGuard = null;
+  function requestCloseModal() {
+    if (!modalCloseGuard) { closeModal(); return; }
+    modalCloseGuard().then(function (ok) { if (ok) closeModal(); });
+  }
   /* footHTML (opcional): barra de ações fixa no rodapé do modal —
      Salvar/Copiar sempre visíveis, sem rolar e acima do teclado. */
   function openModal(title, html, onMount, footHTML) {
@@ -174,6 +181,7 @@
     else $('modal-close').focus({ preventScroll: true });
   }
   function closeModal() {
+    modalCloseGuard = null;
     $('modal-backdrop').hidden = true;
     $('modal-body').innerHTML = '';
     $('modal-foot').innerHTML = '';
@@ -203,9 +211,30 @@
     window.visualViewport.addEventListener('resize', syncViewport);
     syncViewport();
   }
-  $('modal-close').addEventListener('click', closeModal);
+  $('modal-close').addEventListener('click', requestCloseModal);
   $('modal-backdrop').addEventListener('click', function (e) {
-    if (e.target === this) closeModal();
+    if (e.target === this) requestCloseModal();
+  });
+
+  /* Contenção de foco: Tab circula dentro do modal/confirmação aberto. */
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Tab') return;
+    var overlay = document.querySelector('[data-confirm-overlay="1"] .modal') ||
+      (modalOpen ? $('modal') : null);
+    if (!overlay) return;
+    var focusables = overlay.querySelectorAll(
+      'button:not([disabled]), input:not([disabled]), select:not([disabled]), ' +
+      'textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])');
+    var visible = Array.prototype.filter.call(focusables, function (el) {
+      return el.offsetParent !== null || el === document.activeElement;
+    });
+    if (!visible.length) return;
+    var first = visible[0], last = visible[visible.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault(); last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault(); first.focus();
+    }
   });
 
   /* Confirmação por cima do modal (não perde o formulário aberto). */
@@ -271,6 +300,17 @@
     }
     return '<span class="quota-dots" aria-hidden="true">' + dots + '</span>';
   }
+
+  /* Respiro no fim da lista medido pela altura REAL do FAB (com fonte
+     grande o texto quebra e o botão cresce): nenhuma ação do último
+     card fica encoberta ao rolar até o fim. */
+  function syncFabSpace() {
+    var fab = $('fab');
+    if (!fab) return;
+    var h = fab.offsetHeight || 56;
+    document.documentElement.style.setProperty('--fab-space', (h + 44) + 'px');
+  }
+  window.addEventListener('resize', syncFabSpace);
 
   function render() {
     var s = settings();
@@ -341,7 +381,10 @@
         title: t === 'hora_compensada' ? 'Hora compens.' : L.TYPES[t].label,
         badge: 'filtrar', active: active,
         aria: (active ? 'Filtro ativo: ' : 'Filtrar lista por ') +
-          L.TYPES[t].label.toLowerCase() + (active ? '. Toque para limpar o filtro' : ''),
+          L.TYPES[t].label.toLowerCase() + '. ' +
+          String(big).replace(/<[^>]+>/g, '') + ', ' +
+          String(sub).replace(/<[^>]+>/g, '') +
+          (active ? '. Toque para limpar o filtro' : ''),
         big: big, sub: sub, extra: opts.markers || '',
         bigClass: opts.bigClass || '', span2: !!opts.span2
       });
@@ -349,21 +392,21 @@
     var cards = [];
     var pendDigital = ofType('digital').filter(function (n) { return !n.resolved; }).length;
     cards.push(filterCard('digital', ofType('digital').length,
-      'anotação(ões) no período · ' + pendDigital + ' pendente(s)'));
+      L.plural(ofType('digital').length, 'anotação', 'anotações').split(' ').slice(1).join(' ') + ' no período · ' + L.plural(pendDigital, 'pendente', 'pendentes')));
     cards.push(filterCard('atestado', daysOf('atestado'),
       (daysOf('atestado') === 1 ? 'dia' : 'dias') + ' no período · ' +
-      ofType('atestado').length + ' anotação(ões)'));
+      L.plural(ofType('atestado').length, 'anotação', 'anotações')));
 
     if (s.abonadaMode === 'intervalo') {
       var st = L.abonadaIntervalStatus(state.notes, s, today);
       var big, sub;
       if (st.needsConfig) {
         big = 'Disponível agora';
-        sub = 'Configure o último gozo nas ⚙ configurações · ' + daysOf('abonada') + ' dia(s) neste período';
+        sub = 'Configure o último gozo nas ⚙ configurações · ' + L.plural(daysOf('abonada'), 'dia', 'dias') + ' neste período';
       } else if (st.available) {
         big = 'Disponível desde ' + L.formatDateBR(st.nextRight);
         sub = (st.reference ? 'Último gozo em ' + L.formatDateBR(st.reference) + ' · ' : '') +
-              daysOf('abonada') + ' dia(s) neste período';
+              L.plural(daysOf('abonada'), 'dia', 'dias') + ' neste período';
       } else {
         big = 'Próxima a partir de ' + L.formatDateBR(st.nextRight);
         sub = (st.reference ? 'Último gozo em ' + L.formatDateBR(st.reference) : 'Contagem desde o início configurado') +
@@ -379,7 +422,7 @@
         '<span class="' + (balA.alert === 'esgotado' ? 'alert-zero' :
           balA.alert === 'acabando' ? 'alert-low' : '') + '">Restam ' + balA.remaining + '</span>',
         'de ' + balA.quota + ' em ' + period.year + ' · ' + daysOf('abonada') +
-          ' dia(s) no período · usadas ' + balA.used,
+          ' · ' + L.plural(daysOf('abonada'), 'dia', 'dias') + ' no período · usadas ' + balA.used,
         { bigClass: 'quota', span2: !s.justEnabled, markers: quotaMarkersHTML(balA) }));
     }
 
@@ -389,27 +432,27 @@
         '<span class="' + (balJ.alert === 'esgotado' ? 'alert-zero' :
           balJ.alert === 'acabando' ? 'alert-low' : '') + '">Restam ' + balJ.remaining + '</span>',
         'de ' + balJ.quota + ' em ' + period.year + ' · ' + daysOf('justificada') +
-          ' dia(s) no período · usadas ' + balJ.used,
+          ' · ' + L.plural(daysOf('justificada'), 'dia', 'dias') + ' no período · usadas ' + balJ.used,
         { bigClass: 'quota', markers: quotaMarkersHTML(balJ) }));
     }
 
     cards.push(filterCard('hora_extra', L.formatMinutes(hoursOf('hora_extra')),
-      'horas no período · ' + ofType('hora_extra').length + ' registro(s)',
+      'horas no período · ' + L.plural(ofType('hora_extra').length, 'registro', 'registros'),
       hoursOf('hora_extra') > 0 ? { bigClass: 'small' } : null));
     cards.push(filterCard('hora_compensada', L.formatMinutes(hoursOf('hora_compensada')),
-      'horas no período · ' + ofType('hora_compensada').length + ' registro(s)',
+      'horas no período · ' + L.plural(ofType('hora_compensada').length, 'registro', 'registros'),
       hoursOf('hora_compensada') > 0 ? { bigClass: 'small' } : null));
     cards.push(cardHTML({
       id: 'resumo', icon: 'resumo', color: typeColorVar('resumo'), title: 'Resumo',
       badge: 'abrir',
-      aria: 'Abrir o resumo do período para ver, copiar ou compartilhar',
+      aria: 'Abrir o resumo do período para ver, copiar ou compartilhar. ' + L.plural(pending.length, 'pendência', 'pendências') + ' no período',
       big: pending.length,
-      sub: 'pendência(s) · ver, copiar ou compartilhar'
+      sub: L.plural(pending.length, 'pendência', 'pendências').split(' ').slice(1).join(' ') + ' · ver, copiar ou compartilhar'
     }));
     cards.push(cardHTML({
       id: 'documentos', icon: 'documentos', color: typeColorVar('documentos'), title: 'Documentos',
       badge: 'abrir',
-      aria: 'Abrir as folhas em branco para imprimir',
+      aria: 'Abrir as folhas em branco para imprimir. ' + L.plural(DOCS.length, 'folha', 'folhas') + ' em branco',
       big: DOCS.length, sub: 'folhas em branco para imprimir'
     }));
     $('cards').innerHTML = cards.join('');
@@ -529,6 +572,7 @@
         el.addEventListener('click', function () { noteAction(el.dataset.act, el.dataset.id); });
       });
     }
+    syncFabSpace();
   }
 
   function noteDetail(n) {
@@ -628,17 +672,39 @@
     openModal(existing ? 'Editar anotação' : 'Nova anotação',
       '<div class="type-grid" id="f-types" role="group" aria-label="Tipo da anotação"></div>' +
       '<div id="f-fields"></div>' +
+      '<div class="quota-warnings" id="f-warnings" role="alert" hidden></div>' +
       '<div class="field"><label for="f-note">Observação (opcional)</label>' +
       '<input id="f-note" type="text" maxlength="500" placeholder="Ex.: entreguei a folha no RH"></div>',
       function (body, foot) {
         body.querySelector('#f-note').value = draft.note || '';
         renderTypeGrid();
         renderFields();
-        foot.querySelector('#f-cancel').addEventListener('click', closeModal);
+        initialSnapshot = draftSnapshot();
+        foot.querySelector('#f-cancel').addEventListener('click', requestCloseModal);
         foot.querySelector('#f-save').addEventListener('click', function () { saveNote(existing, draft); });
       },
       '<button type="button" class="btn secondary" id="f-cancel">Cancelar</button>' +
       '<button type="button" class="btn primary" id="f-save">Salvar</button>');
+
+    /* Formulário alterado pede confirmação ao descartar (Cancelar, ✕,
+       toque fora, voltar); limpo fecha direto. */
+    function draftSnapshot() {
+      readFields();
+      return JSON.stringify({
+        type: draft.type, date: draft.date, endDate: draft.endDate,
+        multiDay: !!draft.multiDay, time: draft.time, moment: draft.moment,
+        startTime: draft.startTime, endTime: draft.endTime, note: draft.note
+      });
+    }
+    var initialSnapshot = null;
+    modalCloseGuard = function () {
+      if (initialSnapshot === null || draftSnapshot() === initialSnapshot) {
+        return Promise.resolve(true);
+      }
+      return confirmDialog('Descartar anotação?',
+        'Você alterou o formulário e ainda não salvou. Descartar as alterações?',
+        'Descartar', 'Continuar editando');
+    };
 
     function renderTypeGrid() {
       $('f-types').innerHTML = availableTypes(existing).map(function (t) {
@@ -672,10 +738,13 @@
         '><span class="slider"></span></label></div>';
     }
     function dateShortcutsHTML() {
+      /* Digital e hora extra são fato consumado: sem atalho "Amanhã". */
+      var noFuture = draft.type === 'digital' || draft.type === 'hora_extra';
       return '<div class="date-shortcuts" role="group" aria-label="Atalhos de data">' +
         '<button type="button" data-shortcut="0">Hoje</button>' +
         '<button type="button" data-shortcut="-1">Ontem</button>' +
-        '<button type="button" data-shortcut="1">Amanhã</button></div>';
+        (noFuture ? '' : '<button type="button" data-shortcut="1">Amanhã</button>') +
+        '</div>';
     }
 
     function renderFields() {
@@ -773,6 +842,24 @@
             (L.crossesMidnight(draft.startTime, draft.endTime) ? ' (vira a noite)' : '');
         } else $('f-total').textContent = '';
       }
+      /* Alerta de cota ao escolher data/tipo/data final: avisa sem
+         impedir salvar (a confirmação ao salvar continua). */
+      var warnBox = $('f-warnings');
+      if (warnBox) {
+        var warnings = [];
+        if (L.isValidISO(draft.date) &&
+            (draft.type === 'abonada' || draft.type === 'justificada')) {
+          warnings = L.noteWarnings(state.notes, settings(), {
+            id: existing ? existing.id : null, type: draft.type,
+            date: draft.date,
+            endDate: L.RANGE_TYPES[draft.type] ? draft.endDate : draft.date
+          });
+        }
+        warnBox.hidden = !warnings.length;
+        warnBox.innerHTML = warnings.map(function (w) {
+          return '<p>⚠ ' + esc(w) + ' Você ainda pode salvar.</p>';
+        }).join('');
+      }
     }
 
     function readFields() {
@@ -805,7 +892,7 @@
   function saveNote(existing, draft) {
     draft._read();
     var s = settings();
-    var errors = L.validateNote(draft);
+    var errors = L.validateNote(draft, todayISO());
     if (Object.keys(errors).length) {
       draft._showErrors(errors);
       haptic('warning');
@@ -1106,17 +1193,31 @@
       }).join('') + '</div></section>';
 
 
+    var preImport = loadPreImportSnapshot();
     html += '<section class="settings-section"><h3>Backup</h3>' +
       '<p>Os dados ficam <strong>só neste aparelho</strong> — o app não usa internet. ' +
       'Exporte um backup de vez em quando e guarde onde quiser; ao trocar de celular ' +
       '(Android ou iPhone), instale o app e importe o arquivo: o formato é o mesmo.</p>' +
+      '<p><strong>Último backup:</strong> ' +
+      (state.lastBackupAt ? esc(formatDateTimeBR(state.lastBackupAt)) : 'nunca') + '</p>' +
       '<div class="settings-actions">' +
       '<button type="button" class="btn secondary" id="cfg-export">Exportar backup</button>' +
       '<button type="button" class="btn secondary" id="cfg-import">Importar backup</button>' +
-      '</div></section>';
+      (preImport
+        ? '<button type="button" class="btn secondary" id="cfg-restore">' +
+          'Restaurar cópia de antes da última importação' +
+          (preImport.savedAt ? ' (' + esc(formatDateTimeBR(preImport.savedAt)) + ')' : '') +
+          '</button>'
+        : '') +
+      '</div>' +
+      (preImport
+        ? '<p>A cópia de antes da importação fica guardada separada e não é ' +
+          'sobrescrita pelos salvamentos do dia a dia.</p>'
+        : '') +
+      '</section>';
 
     html += '<section class="settings-section"><h3>Sobre</h3>' +
-      '<p>Anotações do Ponto v2.1.0 — app offline, sem conta e sem internet. ' +
+      '<p>Anotações do Ponto v2.2.0 — app offline, sem conta e sem internet. ' +
       'As anotações não saem do aparelho, exceto no backup que você exportar.</p></section>';
 
     $('settings-body').innerHTML = html;
@@ -1182,9 +1283,22 @@
 
     $('cfg-export').addEventListener('click', exportBackup);
     $('cfg-import').addEventListener('click', function () {
-      if (Bridge) nativeCall('importBackup');
-      else toast('Importação disponível no app instalado');
+      function proceed() {
+        if (Bridge) nativeCall('importBackup');
+        else toast('Importação disponível no app instalado');
+      }
+      /* Rascunho sujo: importar substitui tudo, então confirma antes. */
+      if (!firstRun && settingsDirty()) {
+        confirmDialog('Importar com alterações não salvas?',
+          'Você alterou as configurações e ainda não salvou. Se importar um ' +
+          'backup, as anotações e configurações atuais serão substituídas e ' +
+          'este rascunho será descartado.',
+          'Continuar para importar', 'Voltar').then(function (ok) {
+          if (ok) proceed();
+        });
+      } else proceed();
     });
+    if ($('cfg-restore')) $('cfg-restore').addEventListener('click', restorePreImport);
     if ($('cfg-cancel')) $('cfg-cancel').addEventListener('click', requestCloseSettings);
     $('cfg-save').addEventListener('click', function () {
       readSettingsForm();
@@ -1201,12 +1315,59 @@
     });
   }
 
+  function formatDateTimeBR(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return iso || '';
+    return L.pad(d.getDate()) + '/' + L.pad(d.getMonth() + 1) + '/' +
+      d.getFullYear() + ' às ' + L.pad(d.getHours()) + ':' + L.pad(d.getMinutes());
+  }
+
+  /* Cópia dedicada de antes da importação (arquivo próprio na ponte
+     nativa; salvamentos comuns nunca a sobrescrevem). */
+  function loadPreImportSnapshot() {
+    var text = null;
+    if (Bridge && typeof Bridge.loadPreImportSnapshot === 'function') {
+      text = nativeCall('loadPreImportSnapshot');
+    } else {
+      try { text = localStorage.getItem('anotacoes-ponto-pre-import'); } catch (e) {}
+    }
+    return L.parsePreImportSnapshot(text);
+  }
+  function savePreImportSnapshot() {
+    var text = L.makePreImportSnapshot(state, new Date().toISOString());
+    if (Bridge && typeof Bridge.savePreImportSnapshot === 'function') {
+      return nativeCall('savePreImportSnapshot', text) === true;
+    }
+    if (Bridge) return false; /* ponte antiga sem a cópia dedicada: não importa */
+    try {
+      localStorage.setItem('anotacoes-ponto-pre-import', text);
+      return true;
+    } catch (e) { return false; }
+  }
+  function restorePreImport() {
+    var snapshot = loadPreImportSnapshot();
+    if (!snapshot) { toast('Não há cópia de antes de importação neste aparelho'); return; }
+    confirmDialog('Restaurar cópia anterior?',
+      'Isso substitui as anotações e configurações atuais pela cópia guardada ' +
+      'antes da última importação' +
+      (snapshot.savedAt ? ' (' + formatDateTimeBR(snapshot.savedAt) + ')' : '') +
+      ' (' + L.plural(snapshot.state.notes.length, 'anotação', 'anotações') + ').',
+      'Restaurar').then(function (ok) {
+      if (!ok) return;
+      /* Último backup é do aparelho: restaurar não o reverte. */
+      state = L.withDeviceMeta(state, snapshot.state);
+      saveState();
+      applyTheme(state.settings.theme);
+      viewPeriodKey = L.periodForDate(todayISO(), state.settings.closingDay).key;
+      closeSettings(false); render(); haptic('success');
+      toast('Cópia anterior restaurada ✔');
+    });
+  }
+
   function exportBackup() {
-    var payload = JSON.stringify({
-      app: 'anotacoes-do-ponto', version: 2,
-      exportedAt: new Date().toISOString(),
-      onboarded: true, settings: state.settings, notes: state.notes
-    }, null, 2);
+    /* lastBackupAt fica só no aparelho, fora do arquivo exportado. */
+    var payload = JSON.stringify(
+      L.buildBackupPayload(state, new Date().toISOString()), null, 2);
     var name = 'anotacoes-do-ponto-backup-' + todayISO() + '.json';
     if (Bridge) nativeCall('exportBackup', payload, name);
     else {
@@ -1214,6 +1375,7 @@
       a.href = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
       a.download = name;
       a.click();
+      window.__onExportDone(true);
     }
   }
 
@@ -1225,10 +1387,19 @@
     if (!result.ok) { toast(result.error); haptic('warning'); return; }
     confirmDialog('Importar backup?',
       'Isso substitui TODAS as anotações e configurações atuais pelas do arquivo (' +
-      result.state.notes.length + ' anotação(ões)).\n\nContinuar?',
+      L.plural(result.state.notes.length, 'anotação', 'anotações') + '). ' +
+      'Antes, guardo uma cópia separada do estado atual, restaurável em ' +
+      'Configurações → Backup.\n\nContinuar?',
       'Substituir tudo').then(function (ok) {
       if (!ok) return;
-      state = result.state;
+      /* Se a cópia dedicada falhar, não importa nada. */
+      if (!savePreImportSnapshot()) {
+        toast('Não consegui guardar a cópia de segurança. Nada foi importado.');
+        haptic('warning');
+        return;
+      }
+      /* Importar não altera a data do último backup deste aparelho. */
+      state = L.withDeviceMeta(state, result.state);
       saveState();
       applyTheme(state.settings.theme);
       viewPeriodKey = L.periodForDate(todayISO(), state.settings.closingDay).key;
@@ -1238,6 +1409,11 @@
   };
   window.__onImportError = function (msg) { toast(msg || 'Não consegui ler o arquivo'); };
   window.__onExportDone = function (ok) {
+    if (ok) {
+      state.lastBackupAt = new Date().toISOString();
+      saveState();
+      if (settingsOpen) renderSettings();
+    }
     toast(ok ? 'Backup exportado ✔' : 'Exportação cancelada');
   };
   window.__onPdfSaved = function (ok) {
@@ -1251,7 +1427,7 @@
       if (noBtn) noBtn.click();
       return true;
     }
-    if (modalOpen) { closeModal(); return true; }
+    if (modalOpen) { requestCloseModal(); return true; }
     if (settingsOpen && !firstRun) { requestCloseSettings(); return true; }
     return false;
   };
