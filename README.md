@@ -23,7 +23,7 @@ variável embutida offline (`shared/www/fonts/`, licença OFL junto).
   guarda antes uma cópia dedicada do estado atual, restaurável em
   Ajustes → Backup e nunca sobrescrita pelos salvamentos do dia a dia. A data
   do último backup fica só no aparelho, fora do arquivo exportado.
-- Versão atual: **2.3.4** (Android versionCode 13 / iOS build 13),
+- Versão atual: **2.3.5** (Android versionCode 14 / iOS build 14),
   package/bundle `click.oliveira.anotacoesponto`.
 
 ## Estrutura do repositório (monorepo)
@@ -38,6 +38,8 @@ shared/
                   intervalo de abonada, sanitização/migração, busca…)
     app.js        interface + ponte window.PontoNative
     fonts/        Manrope variável (woff2 latin/latin-ext) + OFL.txt
+    splash.png    asset do pacote de ícones (splash_icon 512px
+                  otimizado) — splash de abertura e logo do Início
   documentos/     os 3 PDFs originais em branco (bytes intactos)
 android/          Activity Java fina + WebView, widget, build manual
   build.sh        sincroniza shared/ para assets gerados e compila o APK
@@ -194,7 +196,7 @@ preservados; a v2 migra os dados da v1 automaticamente).
 
 ## Git e próximos passos (GitHub)
 
-O repositório local já está versionado (`v1.0.0` baseline até a `v2.3.4` atual; o ciclo 1 de melhoria foi
+O repositório local já está versionado (`v1.0.0` baseline até a `v2.3.5` atual; o ciclo 1 de melhoria foi
 aprovado na rodada 3 — ver `docs/melhorias/ciclo-01/avaliacao.md`; o
 aceite da v2.2.0 está em `docs/aceite-v2.2.0.md`). Os commits foram feitos com a identidade local genérica
 `Basílio (Muse) <muse@local>` — ajuste `git config user.name/email`

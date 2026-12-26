@@ -1,5 +1,32 @@
 # Changelog
 
+## v2.3.5 — 2026-12-26
+
+Splash de abertura realmente visível, a partir de observação do dono de
+que os assets fornecidos para splash não eram percebidos. A splash do
+sistema já estava ligada (Android 12+, `splash_icon` sobre `#1A3044`),
+mas a abertura rápida e o `windowBackground` branco do tema geravam
+flash branco e ela mal aparecia.
+
+- **Sem flash branco**: `windowBackground`, barra de status e barra de
+  navegação em `#1A3044` nos dois `styles.xml` (inclusive Android <12);
+  cor de launch do iOS alinhada para a mesma cor.
+- **Splash dentro do app**: tela breve sobre `#1A3044` com o asset do
+  pacote (`splash_icon`, cópia 512px otimizada em
+  `shared/www/splash.png`, ~20 KB) e o nome do app, saindo com fade
+  curto após o primeiro render (~0,9 s no total; sem fade com
+  `prefers-reduced-motion`). Só na abertura fria, decorativa
+  (`aria-hidden`, sem prender toque/foco) e sem atrasar os dados, que
+  já renderizam por baixo. Vale para Android e iOS pelo núcleo
+  compartilhado.
+- **Logo do Início**: o SVG recriado deu lugar ao mesmo asset do pacote,
+  para a identidade ser uma só (ícone, splash e Início).
+- Auditoria do pacote de ícones: adaptive/round/legados/monochrome e
+  `splash_icon` em uso; `ic_stat_ponto` presente mas sem uso — o app
+  não envia notificações (zero permissões) e não se inventa uma só
+  para usar o ícone; `play-store/*` e `previa.png` ficam em `store/`,
+  fora do APK, como manda o LEIA-ME do pacote.
+
 ## v2.3.4 — 2026-12-26
 
 Temporário não ativa falta justificada sem virar efetivo, a partir de
