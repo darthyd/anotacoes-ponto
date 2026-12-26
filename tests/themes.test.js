@@ -382,6 +382,14 @@ try {
     'linha de justificadas em Saldos não some no temporário');
   assert.ok(appJs.includes("(d.justEnabled\n        ? '<div class=\"field\"><label for=\"cfg-base-justificada\""),
     'campo de saldo inicial de justificadas aparece sem o direito');
+  /* Folha Nova: descrição dinâmica de disponibilidade e, no temporário,
+     a opção justificada nem aparece (editar antiga continua possível). */
+  assert.ok(!appJs.includes('Consome a cota'),
+    'folha Nova ainda descreve abonada/justificada como "Consome a cota"');
+  assert.ok(appJs.includes('typeAvailabilityDescription(t, state.notes'),
+    'folha Nova sem descrição dinâmica de disponibilidade');
+  assert.ok(appJs.includes("if (t === 'justificada' && !settings().justEnabled) {\n        return editingNote && editingNote.type === 'justificada';"),
+    'justificada aparece para criar no temporário ou some ao editar antiga');
   passed++;
   console.log('ok - v2.3.3: temporário sem card de justificadas');
 } catch (e) {

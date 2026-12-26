@@ -548,4 +548,64 @@ test('motivo da digital: sanitize, importação, busca, resumo e duplicar', () =
     time: '07:00', moment: 'entrada', reason: 'chuva' }, '2026-12-26').reason);
 });
 
+
+/* ---------- v2.3.3: disponibilidade na folha Nova anotação ---------- */
+test('v2.3.3: abonada efetivo pode tirar, já tirou, sem saldo e máximo > 1', () => {
+  const s = L.defaultSettings(); /* fechamento 17, cota 6, máx 1/vigência */
+  const hoje = '2026-12-26'; /* vigência jan/2027, cota 2027 */
+  const desc = (notes, cfg) =>
+    L.typeAvailabilityDescription('abonada', notes, cfg || s, hoje);
+  assert.strictEqual(desc([]),
+    'Pode tirar nesta vigência · restam 6 de 6 em 2027');
+  const tirou = [{ id: 'a', type: 'abonada', date: '2026-12-21', endDate: '2026-12-21' }];
+  assert.strictEqual(desc(tirou),
+    'Já usou a desta vigência · restam 5 de 6 em 2027');
+  /* Abonada da vigência anterior não conta para esta. */
+  assert.strictEqual(desc([{ id: 'b', type: 'abonada', date: '2026-12-10', endDate: '2026-12-10' }]),
+    'Pode tirar nesta vigência · restam 6 de 6 em 2027');
+  const semSaldo = Object.assign({}, s, { baselines: { abonada: { '2027': 6 }, justificada: {} } });
+  assert.strictEqual(desc([], semSaldo),
+    'Ainda não usou a desta vigência · sem saldo em 2027');
+  const resta1 = Object.assign({}, s, { baselines: { abonada: { '2027': 5 }, justificada: {} } });
+  assert.strictEqual(desc([], resta1),
+    'Pode tirar nesta vigência · resta 1 de 6 em 2027');
+  const max2 = Object.assign({}, s, { abonadaMaxPerPeriod: 2 });
+  assert.strictEqual(desc(tirou, max2),
+    'Pode tirar nesta vigência (1 de 2 já usadas) · restam 5 de 6 em 2027');
+  assert.strictEqual(desc(tirou.concat(
+    [{ id: 'c', type: 'abonada', date: '2026-12-22', endDate: '2026-12-22' }]), max2),
+    'Já usou 2 de 2 desta vigência · restam 4 de 6 em 2027');
+});
+test('v2.3.3: justificada mostra saldo do ano, sem bloqueio de vigência', () => {
+  const s = L.defaultSettings();
+  const hoje = '2026-12-26';
+  assert.strictEqual(L.typeAvailabilityDescription('justificada', [], s, hoje),
+    'Restam 6 de 6 em 2027');
+  const usada = [{ id: 'j', type: 'justificada', date: '2026-12-21', endDate: '2026-12-22' }];
+  assert.strictEqual(L.typeAvailabilityDescription('justificada', usada, s, hoje),
+    'Restam 4 de 6 em 2027');
+  const zerada = Object.assign({}, s, { baselines: { abonada: {}, justificada: { '2027': 6 } } });
+  assert.strictEqual(L.typeAvailabilityDescription('justificada', [], zerada, hoje),
+    'Sem saldo em 2027');
+  assert.strictEqual(L.typeAvailabilityDescription('atestado', [], s, hoje), null);
+});
+test('v2.3.3: abonada temporário disponível ou com data do próximo direito', () => {
+  const s = L.applyPreset(L.defaultSettings(), 'temporario');
+  const hoje = '2026-12-26';
+  const desc = (notes, cfg) =>
+    L.typeAvailabilityDescription('abonada', notes, cfg || s, hoje);
+  assert.strictEqual(desc([]), 'Disponível para tirar agora');
+  const aguardando = Object.assign({}, s, { lastTaken: '2026-11-20' });
+  assert.strictEqual(desc([], aguardando),
+    'Poderá tirar a partir de 20/01/2027 · 1 a cada 2 meses');
+  const disponivel = Object.assign({}, s, { lastTaken: '2026-10-20' });
+  assert.strictEqual(desc([], disponivel),
+    'Disponível para tirar · 1 a cada 2 meses');
+  /* Gozo registrado mais recente que o campo manda na conta. */
+  assert.strictEqual(desc(
+    [{ id: 'a', type: 'abonada', date: '2026-12-01', endDate: '2026-12-01' }],
+    disponivel),
+    'Poderá tirar a partir de 01/02/2027 · 1 a cada 2 meses');
+});
+
 console.log('\n' + passed + ' testes passaram' + (process.exitCode ? ' (com falhas acima)' : ''));

@@ -839,8 +839,6 @@
   var TYPE_DESCRIPTIONS = {
     digital: 'Esquecimento, trabalho externo, falta de energia…',
     atestado: 'Um ou vários dias',
-    abonada: 'Consome a cota',
-    justificada: 'Consome a cota',
     hora_extra: 'Início e fim — registre o que já foi feito',
     hora_compensada: 'Início e fim — folga feita ou planejada'
   };
@@ -861,7 +859,9 @@
           '" style="--note-color:' + typeColorVar(t) + '">' +
           '<span class="type-name">' + iconHTML(t) +
           esc(L.TYPES[t].label) + '</span>' +
-          '<span class="type-desc">' + esc(TYPE_DESCRIPTIONS[t]) + '</span>' +
+          '<span class="type-desc">' + esc(
+            L.typeAvailabilityDescription(t, state.notes, settings(),
+              todayISO()) || TYPE_DESCRIPTIONS[t]) + '</span>' +
           '</button>';
       }).join('') + '</div>',
       function (body, foot) {

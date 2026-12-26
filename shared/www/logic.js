@@ -352,6 +352,59 @@
     };
   }
 
+  /* Descrição de disponibilidade na folha "Nova anotação" (abonada e
+     justificada): em vez de "Consome a cota", diz se pode tirar agora.
+     Referência é a vigência atual (a de hoje) e o ano da cota dela.
+     Só informa — criar continua permitido, o alerta de cota não bloqueia.
+     Retorna null para os demais tipos (descrição fixa na interface). */
+  function restamText(remaining, quota, year) {
+    return (remaining === 1 ? 'resta 1' : 'restam ' + remaining) +
+      ' de ' + quota + ' em ' + year;
+  }
+  function typeAvailabilityDescription(type, notes, settings, today) {
+    var period = periodForDate(today, settings.closingDay);
+    if (type === 'justificada') {
+      var balJ = quotaBalance(notes, settings, 'justificada', period.year,
+        settings.closingDay);
+      if (balJ.remaining <= 0) return 'Sem saldo em ' + period.year;
+      var txtJ = restamText(balJ.remaining, balJ.quota, period.year);
+      return txtJ.charAt(0).toUpperCase() + txtJ.slice(1);
+    }
+    if (type !== 'abonada') return null;
+    if (settings.abonadaMode === 'intervalo') {
+      var st = abonadaIntervalStatus(notes, settings, today);
+      var cada = '1 a cada ' + plural(st.months, 'mês', 'meses');
+      if (st.needsConfig) return 'Disponível para tirar agora';
+      if (st.available) return 'Disponível para tirar · ' + cada;
+      return 'Poderá tirar a partir de ' + formatDateBR(st.nextRight) +
+        ' · ' + cada;
+    }
+    var balA = quotaBalance(notes, settings, 'abonada', period.year,
+      settings.closingDay);
+    var max = Math.max(1, settings.abonadaMaxPerPeriod || 1);
+    var inPeriod = notesInPeriod(notes, period, settings.closingDay)
+      .filter(function (n) { return n.type === 'abonada'; })
+      .reduce(function (sum, n) { return sum + noteDays(n); }, 0);
+    /* Efetivo: sempre as duas informações juntas — situação nesta
+       vigência E saldo restante do ano, inclusive já tendo usado. */
+    var saldo = balA.remaining <= 0
+      ? 'sem saldo em ' + period.year
+      : restamText(balA.remaining, balA.quota, period.year);
+    if (inPeriod >= max) {
+      return (max === 1
+        ? 'Já usou a desta vigência'
+        : 'Já usou ' + inPeriod + ' de ' + max + ' desta vigência') +
+        ' · ' + saldo;
+    }
+    if (balA.remaining <= 0) {
+      return 'Ainda não usou a desta vigência · ' + saldo;
+    }
+    return 'Pode tirar nesta vigência' +
+      (max > 1 && inPeriod > 0
+        ? ' (' + inPeriod + ' de ' + max + ' já usadas)' : '') +
+      ' · ' + saldo;
+  }
+
   function defaultSettings() {
     return {
       closingDay: 17,
@@ -843,6 +896,7 @@
     weekdayShort: weekdayShort, weekdayLong: weekdayLong,
     formatDateWeekday: formatDateWeekday, formatRangeWeekday: formatRangeWeekday,
     saldoLines: saldoLines, quotaBalance: quotaBalance,
+    typeAvailabilityDescription: typeAvailabilityDescription,
     summaryText: summaryText, defaultSettings: defaultSettings,
     applyPreset: applyPreset, THEMES: THEMES, themeById: themeById,
     resolveTheme: resolveTheme, sanitizeSettings: sanitizeSettings,

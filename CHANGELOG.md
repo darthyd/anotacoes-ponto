@@ -16,6 +16,16 @@ captura real do dono, sem mudar regras, dados ou o perfil efetivo.
 - Widget, resumo copiado, escolha de tipo e filtro já escondiam
   justificadas nesse vínculo e não mudaram; anotações antigas do tipo
   continuam visíveis e editáveis na lista.
+- **Folha "Nova anotação"**: abonada e justificada trocam a descrição
+  "Consome a cota" pela disponibilidade real. Efetivo: abonada mostra
+  sempre as duas informações juntas — se já usou a desta vigência ou se
+  ainda pode tirar, e quantas restam no ano ("Já usou a desta vigência
+  · restam 5 de 6 em 2027"), respeitando o máximo por vigência
+  configurado; justificada mostra o saldo do ano, sem bloqueio de
+  vigência. Temporário: abonada mostra "Disponível para tirar" ou a
+  data do próximo direito (1 a cada N meses do último gozo), e a opção
+  Falta justificada não aparece para criar (editar antiga continua
+  possível). Nada bloqueia a criação: o alerta de cota segue só aviso.
 
 ## v2.3.2 — 2026-12-26
 
