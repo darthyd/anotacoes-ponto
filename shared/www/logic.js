@@ -4,13 +4,15 @@
 (function (global) {
   'use strict';
 
+  /* icon: nome do desenho SVG (app.js) — o tipo nunca se distingue só
+     pela cor (daltonismo, temas preto-e-branco). */
   var TYPES = {
-    digital:         { label: 'Esqueci a digital',   color: '#e67e22' },
-    atestado:        { label: 'Atestado',            color: '#2980b9' },
-    abonada:         { label: 'Abonada',             color: '#27ae60' },
-    justificada:     { label: 'Falta justificada',   color: '#8e44ad' },
-    hora_extra:      { label: 'Hora extra',          color: '#c0392b' },
-    hora_compensada: { label: 'Hora compensada',     color: '#16a085' }
+    digital:         { label: 'Esqueci a digital',   color: '#e67e22', icon: 'digital' },
+    atestado:        { label: 'Atestado',            color: '#2980b9', icon: 'atestado' },
+    abonada:         { label: 'Abonada',             color: '#27ae60', icon: 'abonada' },
+    justificada:     { label: 'Falta justificada',   color: '#8e44ad', icon: 'justificada' },
+    hora_extra:      { label: 'Hora extra',          color: '#c0392b', icon: 'hora_extra' },
+    hora_compensada: { label: 'Hora compensada',     color: '#16a085', icon: 'hora_compensada' }
   };
   var TYPE_ORDER = ['digital', 'atestado', 'abonada', 'justificada', 'hora_extra', 'hora_compensada'];
   var MOMENTS = {
@@ -206,6 +208,33 @@
     return pad(p.d) + '/' + pad(p.m);
   }
 
+  /* Dia da semana (exibição na tela; o resumo copiável não muda). */
+  var WEEKDAYS_SHORT = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+  var WEEKDAYS_LONG = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira',
+                       'quinta-feira', 'sexta-feira', 'sábado'];
+  function weekdayIndex(iso) {
+    if (!isValidISO(iso)) return -1;
+    return new Date(toUTC(iso)).getUTCDay();
+  }
+  function weekdayShort(iso) {
+    var i = weekdayIndex(iso);
+    return i < 0 ? '' : WEEKDAYS_SHORT[i];
+  }
+  function weekdayLong(iso) {
+    var i = weekdayIndex(iso);
+    return i < 0 ? '' : WEEKDAYS_LONG[i];
+  }
+  /* "seg, 12/01/2027" */
+  function formatDateWeekday(iso) {
+    if (!isValidISO(iso)) return iso || '';
+    return weekdayShort(iso) + ', ' + formatDateBR(iso);
+  }
+  /* "seg 12/01 a qua 14/01/2027" */
+  function formatRangeWeekday(start, end) {
+    return weekdayShort(start) + ' ' + formatDateShort(start) + ' a ' +
+      weekdayShort(end) + ' ' + formatDateBR(end);
+  }
+
   function noteLine(n) {
     var base;
     if (n.type === 'digital') {
@@ -258,31 +287,54 @@
     });
 
     lines.push('Saldos:');
+    saldoLines(period, allNotes, settings, todayISO).forEach(function (l) {
+      lines.push('  ' + l);
+    });
+    return lines.join('\n');
+  }
+
+  /* Linhas de saldo (sem indentação): fonte única do resumo copiável e
+     da apresentação visual do resumo na tela. */
+  function saldoLines(period, allNotes, settings, todayISO) {
+    var closingDay = settings.closingDay;
+    var lines = [];
     if (settings.abonadaMode === 'intervalo') {
       var st = abonadaIntervalStatus(allNotes, settings, todayISO);
       if (st.needsConfig) {
-        lines.push('  Abonada: direito disponível (configure o último gozo nas configurações)');
+        lines.push('Abonada: direito disponível (configure o último gozo nas configurações)');
       } else if (st.available) {
-        lines.push('  Abonada: disponível desde ' + formatDateBR(st.nextRight) +
+        lines.push('Abonada: disponível desde ' + formatDateBR(st.nextRight) +
                    (st.reference ? ' (último gozo em ' + formatDateBR(st.reference) + ')' : ''));
       } else {
-        lines.push('  Abonada: próxima a partir de ' + formatDateBR(st.nextRight) +
+        lines.push('Abonada: próxima a partir de ' + formatDateBR(st.nextRight) +
                    (st.reference ? ' (último gozo em ' + formatDateBR(st.reference) + ')' :
                     ' (contagem desde a admissão/início configurado)'));
       }
     } else {
       var qa = quotaUsage(allNotes, settings, 'abonada', period.year, closingDay);
-      lines.push('  Abonadas ' + period.year + ': restam ' +
+      lines.push('Abonadas ' + period.year + ': restam ' +
                  Math.max(0, settings.abonadaQuota - qa.used) + ' de ' +
                  settings.abonadaQuota + ' (usadas ' + qa.used + ')');
     }
     if (settings.justEnabled) {
       var qj = quotaUsage(allNotes, settings, 'justificada', period.year, closingDay);
-      lines.push('  Faltas justificadas ' + period.year + ': restam ' +
+      lines.push('Faltas justificadas ' + period.year + ': restam ' +
                  Math.max(0, settings.justQuota - qj.used) + ' de ' +
                  settings.justQuota + ' (usadas ' + qj.used + ')');
     }
-    return lines.join('\n');
+    return lines;
+  }
+
+  /* Saldo de cota anual pronto para o card: restam/usadas/cota e nível
+     de alerta (0 = esgotado, 1 = acabando). */
+  function quotaBalance(notes, settings, kind, year, closingDay) {
+    var quota = kind === 'abonada' ? settings.abonadaQuota : settings.justQuota;
+    var usage = quotaUsage(notes, settings, kind, year, closingDay);
+    var remaining = Math.max(0, quota - usage.used);
+    return {
+      quota: quota, used: usage.used, remaining: remaining,
+      alert: remaining === 0 ? 'esgotado' : remaining === 1 ? 'acabando' : ''
+    };
   }
 
   function defaultSettings() {
@@ -581,6 +633,10 @@
     hoursMinutes: hoursMinutes, crossesMidnight: crossesMidnight,
     formatMinutes: formatMinutes, formatDateBR: formatDateBR,
     formatDateShort: formatDateShort, noteLine: noteLine,
+    WEEKDAYS_SHORT: WEEKDAYS_SHORT, WEEKDAYS_LONG: WEEKDAYS_LONG,
+    weekdayShort: weekdayShort, weekdayLong: weekdayLong,
+    formatDateWeekday: formatDateWeekday, formatRangeWeekday: formatRangeWeekday,
+    saldoLines: saldoLines, quotaBalance: quotaBalance,
     summaryText: summaryText, defaultSettings: defaultSettings,
     applyPreset: applyPreset, THEMES: THEMES, themeById: themeById,
     resolveTheme: resolveTheme, sanitizeSettings: sanitizeSettings,

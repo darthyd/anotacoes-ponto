@@ -11,7 +11,7 @@ abrir, compartilhar, salvar ou imprimir de onde estiver.
   e recuperação automática se o arquivo principal corromper.
 - **Backup exportável** em JSON (anotações + configurações + tema), com o
   mesmo formato no Android e no iPhone: exporta num, importa no outro.
-- Versão atual: **2.0.1** (Android versionCode 3 / iOS build 3),
+- Versão atual: **2.1.0** (Android versionCode 4 / iOS build 4),
   package/bundle `click.oliveira.anotacoesponto`.
 
 ## Estrutura do repositório (monorepo)
@@ -85,13 +85,27 @@ inicial de 2026 já zerado, tema Sistema.
 - **Saldo inicial por ano**: quantidades já usadas fora do app, por ano.
 - Passar de qualquer limite **avisa e pede confirmação, sem bloquear**.
 
-Exibição: pendências primeiro (destacadas), cada grupo da data mais
-recente para a mais antiga; busca dentro do período; duplicar e desfazer
-exclusão; resumo copiável/compartilhável em ordem cronológica por tipo,
-com totais e saldos. Nota de vários dias pertence ao período da data
-inicial e conta todos os dias nele. Hora extra/compensada com fim menor
-que o início é virada de noite, rotulada. No Android há ainda um
-**widget de tela inicial** com período, pendências e saldos.
+Exibição: topo e cards compactos para a primeira pendência aparecer sem
+rolar; pendências primeiro (destacadas), cada grupo da data mais recente
+para a mais antiga, com dia da semana junto da data e ícone próprio por
+tipo (não depende só da cor). Cards de tipo filtram a lista (marca
+"filtrar" e estado ativo destacado; tocar de novo desliga) e
+Resumo/Documentos abrem outra tela (marca "abrir ›"); nos cards de cota
+anual o destaque é o saldo ("Restam X" + pontinhos da cota). Busca dentro
+do período e filtros rotulados (Tipo:/Status:, recolhidos atrás do botão
+Filtros e abertos quando há filtro ativo) com contagem "N de M" e botão
+Limpar. Cada anotação tem uma ação primária (resolver/reabrir) e o
+resto no menu "⋯" (Editar, Duplicar, Excluir separado); desfazer exclusão
+mantido. Formulário com Salvar fixo no rodapé, uma data só por padrão
+(interruptor "Vários dias" para intervalo) e dia da semana sob o campo.
+Configurações com o essencial primeiro, Salvar fixo no rodapé e diálogo
+ao sair com alterações não salvas. Resumo visual com hierarquia por tipo
+e saldos, Copiar/Compartilhar fixos — o texto copiado continua cronológico
+por tipo, com totais e saldos, sem mudar. Nota de vários dias pertence ao
+período da data inicial e conta todos os dias nele. Hora
+extra/compensada com fim menor que o início é virada de noite, rotulada.
+No Android há ainda um **widget de tela inicial** com período, pendências
+e saldos.
 
 ## Como compilar
 
@@ -148,7 +162,7 @@ preservados; a v2 migra os dados da v1 automaticamente).
 ## Git e próximos passos (GitHub)
 
 O repositório local já está versionado (`v1.0.0` baseline, `v2.0.1`
-atual). Os commits foram feitos com a identidade local genérica
+anterior; a `v2.1.0` ganha tag após a aprovação do ciclo 1). Os commits foram feitos com a identidade local genérica
 `Basílio (Muse) <muse@local>` — ajuste `git config user.name/email`
 para a sua identidade antes do primeiro push, se quiser. Para publicar:
 

@@ -129,5 +129,50 @@ try {
   process.exitCode = 1;
 }
 
+
+/* Ciclo 1 (v2.1.0): vidro legível e estrutura da UI compacta.
+   - highlight especular de fato usado no app.css;
+   - FAB e modal translúcidos nos dois vidros (mesmo material do topo);
+   - contorno do vidro claro não é mais branco sobre claro;
+   - rodapés fixos (modal/configurações), "Vários dias", menu ⋯,
+     diálogo de descarte, filtros rotulados e contagem presentes. */
+try {
+  const appCss = fs.readFileSync(path.join(__dirname, '../shared/www/app.css'), 'utf8');
+  const appJs = fs.readFileSync(path.join(__dirname, '../shared/www/app.js'), 'utf8');
+  const indexHtml = fs.readFileSync(path.join(__dirname, '../shared/www/index.html'), 'utf8');
+  assert.ok((appCss.match(/--glass-highlight/g) || []).length >= 10,
+    'highlight especular pouco usado no app.css');
+  for (const id of ['vidro-claro', 'vidro-escuro']) {
+    const fab = parseColor(themes[id]['--fab-bg']);
+    const modal = parseColor(themes[id]['--surface-strong']);
+    assert.ok(fab[3] < 0.92, id + ': FAB quase opaco (' + fab[3] + ')');
+    assert.ok(modal[3] < 0.92, id + ': modal quase opaco (' + modal[3] + ')');
+    assert.ok(parseColor(themes[id]['--glass-highlight'])[3] >= 0.5,
+      id + ': highlight fraco demais');
+  }
+  const borderClaro = parseColor(themes['vidro-claro']['--border']);
+  assert.ok(!(borderClaro[0] > 0.9 && borderClaro[1] > 0.9 && borderClaro[2] > 0.9),
+    'vidro-claro: borda branca sobre fundo claro voltou');
+  assert.ok(indexHtml.includes('id="modal-foot"'), 'modal sem rodapé fixo');
+  assert.ok(indexHtml.includes('id="settings-foot"'), 'configurações sem rodapé fixo');
+  assert.ok(indexHtml.includes('id="list-count"'), 'sem contagem N de M');
+  assert.ok(indexHtml.includes('Tipo:') && indexHtml.includes('Status:'),
+    'fileiras de filtro sem rótulo');
+  assert.ok(appJs.includes('Vários dias'), 'formulário sem interruptor Vários dias');
+  assert.ok(!appJs.includes('deixe as duas datas iguais'),
+    'dica antiga das duas datas iguais voltou');
+  assert.ok(appJs.includes('Descartar alterações?'), 'sem diálogo de descarte');
+  assert.ok(appJs.includes('openNoteMenu'), 'sem menu de ações da anotação');
+  assert.ok(appJs.includes('Restam '), 'card de cota sem saldo em destaque');
+  assert.ok(appJs.includes('active-filter'), 'card sem estado de filtro ativo');
+  assert.ok(appCss.includes('.modal-foot') && appCss.includes('.settings-foot'),
+    'rodapés fixos sem estilo');
+  passed++;
+  console.log('ok - ciclo 1: vidro legível, rodapés fixos e estrutura da UI');
+} catch (e) {
+  console.error('FALHOU - ciclo 1\n ', e.message);
+  process.exitCode = 1;
+}
+
 console.log('\n' + passed + ' testes de tema passaram' +
   (process.exitCode ? ' (com falhas acima)' : ''));

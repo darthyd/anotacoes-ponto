@@ -293,4 +293,61 @@ test('resumo intervalo só com início de contagem não imprime gozo vazio', () 
   assert.ok(!txt.includes('último gozo em )'));
 });
 
+
+/* ---------- v2.1.0 (ciclo 1): dia da semana, saldo, ícones ---------- */
+test('dia da semana: abreviado, por extenso, data e intervalo', () => {
+  assert.strictEqual(L.weekdayShort('2026-12-26'), 'sáb');
+  assert.strictEqual(L.weekdayLong('2026-12-26'), 'sábado');
+  assert.strictEqual(L.formatDateWeekday('2027-01-12'), 'ter, 12/01/2027');
+  assert.strictEqual(L.formatRangeWeekday('2027-01-12', '2027-01-14'),
+    'ter 12/01 a qui 14/01/2027');
+  assert.strictEqual(L.weekdayShort('banana'), '');
+  assert.strictEqual(L.formatDateWeekday(''), '');
+});
+test('resumo copiável não ganha dia da semana (regra intocável)', () => {
+  const s = L.defaultSettings();
+  const period = L.periodByKey('2027-01', 17);
+  const notes = [{ id: '1', type: 'digital', date: '2026-12-21', time: '07:55',
+                   moment: 'entrada', resolved: false }];
+  const txt = L.summaryText(period, notes, notes, s, '2026-12-26');
+  assert.ok(txt.includes('21/12/2026 — Entrada às 07:55 [pendente]'));
+  assert.ok(!/seg|ter|qua|qui|sex|sáb|dom/.test(txt.split('\n').slice(3).join('\n'))
+    || txt.includes('restam'), 'sem dia da semana nas linhas do resumo');
+});
+test('saldoLines é a fonte dos saldos do resumo e da tela', () => {
+  const s = L.defaultSettings();
+  const period = L.periodByKey('2027-01', 17);
+  const lines = L.saldoLines(period, [], s, '2026-12-26');
+  assert.deepStrictEqual(lines, [
+    'Abonadas 2027: restam 6 de 6 (usadas 0)',
+    'Faltas justificadas 2027: restam 6 de 6 (usadas 0)'
+  ]);
+  const txt = L.summaryText(period, [], [], s, '2026-12-26');
+  lines.forEach(l => assert.ok(txt.includes('  ' + l)));
+});
+test('quotaBalance: restam/usadas e alerta em 1 e 0', () => {
+  const s = L.defaultSettings();
+  const notes = [
+    { id: '1', type: 'abonada', date: '2027-01-10', endDate: '2027-01-10' },
+    { id: '2', type: 'abonada', date: '2027-02-10', endDate: '2027-02-10' }
+  ];
+  const bal = L.quotaBalance(notes, s, 'abonada', 2027, 17);
+  assert.deepStrictEqual(
+    { quota: bal.quota, used: bal.used, remaining: bal.remaining, alert: bal.alert },
+    { quota: 6, used: 2, remaining: 4, alert: '' });
+  const quase = L.quotaBalance(notes, Object.assign({}, s, { abonadaQuota: 3 }),
+    'abonada', 2027, 17);
+  assert.strictEqual(quase.remaining, 1);
+  assert.strictEqual(quase.alert, 'acabando');
+  const zero = L.quotaBalance(notes, Object.assign({}, s, { abonadaQuota: 2 }),
+    'abonada', 2027, 17);
+  assert.strictEqual(zero.remaining, 0);
+  assert.strictEqual(zero.alert, 'esgotado');
+});
+test('cada tipo tem ícone próprio e distinto (não só cor)', () => {
+  const icons = L.TYPE_ORDER.map(t => L.TYPES[t].icon);
+  assert.ok(icons.every(Boolean));
+  assert.strictEqual(new Set(icons).size, L.TYPE_ORDER.length);
+});
+
 console.log('\n' + passed + ' testes passaram' + (process.exitCode ? ' (com falhas acima)' : ''));

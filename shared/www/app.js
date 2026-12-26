@@ -42,6 +42,28 @@
   function $(id) { return document.getElementById(id); }
   function typeColorVar(type) { return 'var(--type-' + type + ')'; }
 
+  /* Ícones por tipo (desenho próprio em SVG, traço currentColor — nunca
+     emoji de sistema): o tipo se reconhece sem depender da cor. */
+  var ICON_PATHS = {
+    digital: '<path d="M12 11a3 3 0 0 1 3 3c0 2.5-.5 5-1.5 7"/><path d="M9.2 12.6c.3 3-.3 6-1.7 8.4"/><path d="M5.6 10.5A7 7 0 0 1 19 12c0 2-.2 4-.6 5.6"/><path d="M12 5a7 7 0 0 0-6.9 6.6c.3 3-.2 5.4-1.1 7.4"/><path d="M12 14v3c0 1.7-.2 3.4-.6 5"/>',
+    atestado: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M12.5 11v6M9.5 14h6"/>',
+    abonada: '<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/><path d="m9.5 15.5 2 2 3.5-4"/>',
+    justificada: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 13h5M10 16.5h5"/><circle cx="16.5" cy="17.5" r="3.2" fill="var(--surface)"/><path d="m15.3 17.5 1 1 1.8-2"/>',
+    hora_extra: '<circle cx="11" cy="13" r="7.5"/><path d="M11 9.5V13l2.5 1.8"/><path d="M18.5 3.5v5M16 6h5"/>',
+    hora_compensada: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8v4l2.8 2"/><path d="M18.8 5.2A9.5 9.5 0 0 0 5.5 4.6M5.2 18.8a9.5 9.5 0 0 0 13.3.6"/>',
+    resumo: '<path d="M8.5 6h11M8.5 12h11M8.5 18h11"/><circle cx="4.8" cy="6" r="1.1" fill="currentColor"/><circle cx="4.8" cy="12" r="1.1" fill="currentColor"/><circle cx="4.8" cy="18" r="1.1" fill="currentColor"/>',
+    documentos: '<path d="M8 3h8l4 4v13a1 1 0 0 1-1 1H8z"/><path d="M16 3v4h4"/><path d="M4 7v13a1 1 0 0 0 1 1h2"/>',
+    editar: '<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 6.5 3 3"/>',
+    duplicar: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" transform="translate(2 2)"/>',
+    excluir: '<path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13"/><path d="M10 11v6M14 11v6"/>',
+    filtro: '<path d="M4 5h16l-6.2 7.2V19l-3.6 2v-8.8z"/>'
+  };
+  function iconHTML(name) {
+    return '<span class="type-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" ' +
+      'stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+      (ICON_PATHS[name] || '') + '</svg></span>';
+  }
+
   /* ---------------- estado ---------------- */
   function freshState() {
     return { version: 2, onboarded: false, settings: L.defaultSettings(), notes: [] };
@@ -82,6 +104,7 @@
   var filterType = 'todos';
   var filterStatus = 'todas';
   var searchQuery = '';
+  var filtersOpen = false; /* recolhidos por padrão: a lista começa mais cedo */
 
   function settings() { return state.settings; }
   function viewPeriod() { return L.periodByKey(viewPeriodKey, settings().closingDay); }
@@ -133,13 +156,19 @@
   /* ---------------- modal ---------------- */
   var modalOpen = false;
   var lastFocused = null;
-  function openModal(title, html, onMount) {
+  /* footHTML (opcional): barra de ações fixa no rodapé do modal —
+     Salvar/Copiar sempre visíveis, sem rolar e acima do teclado. */
+  function openModal(title, html, onMount, footHTML) {
     lastFocused = document.activeElement;
     $('modal-title').textContent = title;
     $('modal-body').innerHTML = html;
+    $('modal-body').scrollTop = 0;
+    var foot = $('modal-foot');
+    foot.innerHTML = footHTML || '';
+    foot.hidden = !footHTML;
     $('modal-backdrop').hidden = false;
     modalOpen = true;
-    if (onMount) onMount($('modal-body'));
+    if (onMount) onMount($('modal-body'), foot);
     var first = $('modal-body').querySelector('input, select, button:not([disabled])');
     if (first) first.focus({ preventScroll: true });
     else $('modal-close').focus({ preventScroll: true });
@@ -147,8 +176,17 @@
   function closeModal() {
     $('modal-backdrop').hidden = true;
     $('modal-body').innerHTML = '';
+    $('modal-foot').innerHTML = '';
+    $('modal-foot').hidden = true;
     modalOpen = false;
     if (lastFocused && lastFocused.focus) lastFocused.focus({ preventScroll: true });
+  }
+  if (window.visualViewport) {
+    var syncViewport = function () {
+      $('modal-backdrop').style.height = window.visualViewport.height + 'px';
+    };
+    window.visualViewport.addEventListener('resize', syncViewport);
+    syncViewport();
   }
   $('modal-close').addEventListener('click', closeModal);
   $('modal-backdrop').addEventListener('click', function (e) {
@@ -156,7 +194,7 @@
   });
 
   /* Confirmação por cima do modal (não perde o formulário aberto). */
-  function confirmDialog(title, message, confirmLabel) {
+  function confirmDialog(title, message, confirmLabel, cancelLabel) {
     return new Promise(function (resolve) {
       var wrap = document.createElement('div');
       wrap.className = 'backdrop';
@@ -167,7 +205,7 @@
         '<div class="modal-body"><p style="white-space:pre-line;line-height:1.55;margin-top:0">' +
         esc(message) + '</p>' +
         '<div class="form-actions">' +
-        '<button class="btn secondary" data-act="no">Voltar</button>' +
+        '<button class="btn secondary" data-act="no">' + esc(cancelLabel || 'Voltar') + '</button>' +
         '<button class="btn primary" data-act="yes">' + esc(confirmLabel || 'Confirmar') + '</button>' +
         '</div></div></div>';
       document.body.appendChild(wrap);
@@ -176,7 +214,8 @@
       wrap.querySelector('[data-act="no"]').addEventListener('click', function () { done(false); });
       wrap.addEventListener('click', function (e) { if (e.target === wrap) done(false); });
       wrap.dataset.confirmOverlay = '1';
-      wrap.querySelector('[data-act="yes"]').focus({ preventScroll: true });
+      wrap.querySelector(cancelLabel ? '[data-act="no"]' : '[data-act="yes"]')
+        .focus({ preventScroll: true });
     });
   }
   function confirmOverlayOpen() {
@@ -185,12 +224,37 @@
 
   /* ---------------- tela principal ---------------- */
   function cardHTML(opts) {
+    var badge = opts.active
+      ? '<span class="card-badge" aria-hidden="true">✓ filtrando ✕</span>'
+      : opts.badge === 'abrir'
+        ? '<span class="card-badge" aria-hidden="true">abrir ›</span>'
+        : '<span class="card-badge" aria-hidden="true">filtrar</span>';
     return '<button type="button" class="card' + (opts.span2 ? ' span2' : '') +
-      '" data-card="' + opts.id + '" aria-label="' + esc(opts.aria || opts.title) +
-      '" style="--card-color:' + opts.color + '">' +
-      '<span class="card-title">' + esc(opts.title) + '</span>' +
-      '<span class="card-big' + (opts.smallBig ? ' small' : '') + '">' + opts.big + '</span>' +
-      '<span class="card-sub">' + opts.sub + '</span></button>';
+      (opts.active ? ' active-filter' : '') +
+      '" data-card="' + opts.id + '" aria-label="' + esc(opts.aria || opts.title) + '"' +
+      (opts.badge === 'filtrar' ? ' aria-pressed="' + !!opts.active + '"' : '') +
+      ' style="--card-color:' + opts.color + '">' +
+      '<span class="card-head">' + iconHTML(opts.icon || opts.id) +
+      '<span class="card-title">' + esc(opts.title) + '</span>' + badge + '</span>' +
+      '<span class="card-main' + (opts.extra ? ' quota-main' : '') +
+      '"><span class="card-big' +
+      (opts.bigClass ? ' ' + opts.bigClass : '') + '">' + opts.big + '</span>' +
+      (opts.extra || '') +
+      '<span class="card-sub">' + opts.sub + '</span></span></button>';
+  }
+
+  /* Pontinhos da cota (preenchidos = usadas); cota grande vira barrinha. */
+  function quotaMarkersHTML(balance) {
+    if (balance.quota <= 0) return '';
+    if (balance.quota > 12) {
+      var pct = Math.min(100, Math.round(balance.used / balance.quota * 100));
+      return '<span class="quota-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span>';
+    }
+    var dots = '';
+    for (var i = 0; i < balance.quota; i++) {
+      dots += '<i class="' + (i < balance.used ? 'used' : '') + '"></i>';
+    }
+    return '<span class="quota-dots" aria-hidden="true">' + dots + '</span>';
   }
 
   function render() {
@@ -200,7 +264,7 @@
     var currentKey = L.periodForDate(today, s.closingDay).key;
     var periodNotes = L.notesInPeriod(state.notes, period, s.closingDay);
 
-    $('period-label').textContent = 'Período de ' + period.label +
+    $('period-label').textContent = period.label +
       (period.key === currentKey ? ' (atual)' : '');
     $('period-range').textContent = L.formatDateBR(period.start) + ' a ' + L.formatDateBR(period.end);
     var daysLeft = L.diffDays(today, period.end);
@@ -220,7 +284,7 @@
     if (pending.length || olderPending.length) {
       var html = pending.length
         ? '⏳ <strong>' + pending.length + (pending.length > 1 ? ' pendências' : ' pendência') +
-          '</strong> neste período para justificar/entregar.'
+          '</strong> neste período.'
         : '✅ Nenhuma pendência neste período.';
       if (olderPending.length && period.key === currentKey) {
         var oldest = olderPending.slice().sort(function (a, b) {
@@ -254,22 +318,27 @@
         return sum + L.hoursMinutes(n.startTime, n.endTime);
       }, 0);
     }
-    function filterAria(t) {
-      return 'Filtrar lista por ' + L.TYPES[t].label.toLowerCase();
+    function filterCard(t, big, sub, opts) {
+      opts = opts || {};
+      var active = filterType === t;
+      return cardHTML({
+        id: t, icon: t, color: typeColorVar(t),
+        title: t === 'hora_compensada' ? 'Hora compens.' : L.TYPES[t].label,
+        badge: 'filtrar', active: active,
+        aria: (active ? 'Filtro ativo: ' : 'Filtrar lista por ') +
+          L.TYPES[t].label.toLowerCase() + (active ? '. Toque para limpar o filtro' : ''),
+        big: big, sub: sub, extra: opts.markers || '',
+        bigClass: opts.bigClass || '', span2: !!opts.span2
+      });
     }
     var cards = [];
-    cards.push(cardHTML({
-      id: 'digital', color: typeColorVar('digital'), title: 'Esqueci a digital',
-      aria: filterAria('digital'), big: ofType('digital').length,
-      sub: ofType('digital').filter(function (n) { return !n.resolved; }).length + ' pendente(s)'
-    }));
-    cards.push(cardHTML({
-      id: 'atestado', color: typeColorVar('atestado'), title: 'Atestado',
-      aria: filterAria('atestado'), big: daysOf('atestado'),
-      sub: (daysOf('atestado') === 1 ? 'dia' : 'dias') + ' · ' + ofType('atestado').length + ' anotação(ões)'
-    }));
+    var pendDigital = ofType('digital').filter(function (n) { return !n.resolved; }).length;
+    cards.push(filterCard('digital', ofType('digital').length,
+      'anotação(ões) no período · ' + pendDigital + ' pendente(s)'));
+    cards.push(filterCard('atestado', daysOf('atestado'),
+      (daysOf('atestado') === 1 ? 'dia' : 'dias') + ' no período · ' +
+      ofType('atestado').length + ' anotação(ões)'));
 
-    var abonadaSpan2 = !s.justEnabled || s.abonadaMode === 'intervalo';
     if (s.abonadaMode === 'intervalo') {
       var st = L.abonadaIntervalStatus(state.notes, s, today);
       var big, sub;
@@ -285,57 +354,48 @@
         sub = (st.reference ? 'Último gozo em ' + L.formatDateBR(st.reference) : 'Contagem desde o início configurado') +
               ' · 1 a cada ' + st.months + ' meses do gozo';
       }
-      cards.push(cardHTML({
-        id: 'abonada', color: typeColorVar('abonada'), title: 'Abonada',
-        aria: filterAria('abonada'),
-        big: '<span class="' + (st.available ? 'ok' : 'warn') + '">' + esc(big) + '</span>',
-        smallBig: true, sub: esc(sub), span2: true
-      }));
+      cards.push(filterCard('abonada',
+        '<span class="' + (st.available ? 'ok' : 'warn') + '">' + esc(big) + '</span>',
+        esc(sub), { bigClass: 'small', span2: true }));
     } else {
-      var qa = L.quotaUsage(state.notes, s, 'abonada', period.year, s.closingDay);
-      var restamA = Math.max(0, s.abonadaQuota - qa.used);
-      cards.push(cardHTML({
-        id: 'abonada', color: typeColorVar('abonada'), title: 'Abonada',
-        aria: filterAria('abonada'), big: daysOf('abonada'),
-        sub: 'dia(s) no período · <strong>restam ' + restamA + ' de ' + s.abonadaQuota +
-             '</strong> em ' + period.year + ' (usadas ' + qa.used + ')',
-        span2: abonadaSpan2
-      }));
+      /* Cota anual: o destaque é o saldo que resta (R05). */
+      var balA = L.quotaBalance(state.notes, s, 'abonada', period.year, s.closingDay);
+      cards.push(filterCard('abonada',
+        '<span class="' + (balA.alert === 'esgotado' ? 'alert-zero' :
+          balA.alert === 'acabando' ? 'alert-low' : '') + '">Restam ' + balA.remaining + '</span>',
+        'de ' + balA.quota + ' em ' + period.year + ' · ' + daysOf('abonada') +
+          ' dia(s) no período · usadas ' + balA.used,
+        { bigClass: 'quota', span2: !s.justEnabled, markers: quotaMarkersHTML(balA) }));
     }
 
     if (s.justEnabled) {
-      var qj = L.quotaUsage(state.notes, s, 'justificada', period.year, s.closingDay);
-      var restamJ = Math.max(0, s.justQuota - qj.used);
-      cards.push(cardHTML({
-        id: 'justificada', color: typeColorVar('justificada'), title: 'Falta justificada',
-        aria: filterAria('justificada'), big: daysOf('justificada'),
-        sub: 'dia(s) no período · <strong>restam ' + restamJ + ' de ' + s.justQuota +
-             '</strong> em ' + period.year + ' (usadas ' + qj.used + ')'
-      }));
+      var balJ = L.quotaBalance(state.notes, s, 'justificada', period.year, s.closingDay);
+      cards.push(filterCard('justificada',
+        '<span class="' + (balJ.alert === 'esgotado' ? 'alert-zero' :
+          balJ.alert === 'acabando' ? 'alert-low' : '') + '">Restam ' + balJ.remaining + '</span>',
+        'de ' + balJ.quota + ' em ' + period.year + ' · ' + daysOf('justificada') +
+          ' dia(s) no período · usadas ' + balJ.used,
+        { bigClass: 'quota', markers: quotaMarkersHTML(balJ) }));
     }
 
+    cards.push(filterCard('hora_extra', L.formatMinutes(hoursOf('hora_extra')),
+      'horas no período · ' + ofType('hora_extra').length + ' registro(s)',
+      hoursOf('hora_extra') > 0 ? { bigClass: 'small' } : null));
+    cards.push(filterCard('hora_compensada', L.formatMinutes(hoursOf('hora_compensada')),
+      'horas no período · ' + ofType('hora_compensada').length + ' registro(s)',
+      hoursOf('hora_compensada') > 0 ? { bigClass: 'small' } : null));
     cards.push(cardHTML({
-      id: 'hora_extra', color: typeColorVar('hora_extra'), title: 'Hora extra',
-      aria: filterAria('hora_extra'),
-      big: L.formatMinutes(hoursOf('hora_extra')), smallBig: hoursOf('hora_extra') > 0,
-      sub: ofType('hora_extra').length + ' registro(s) no período'
-    }));
-    cards.push(cardHTML({
-      id: 'hora_compensada', color: typeColorVar('hora_compensada'), title: 'Hora compensada',
-      aria: filterAria('hora_compensada'),
-      big: L.formatMinutes(hoursOf('hora_compensada')), smallBig: hoursOf('hora_compensada') > 0,
-      sub: ofType('hora_compensada').length + ' registro(s) no período'
-    }));
-    cards.push(cardHTML({
-      id: 'resumo', color: typeColorVar('resumo'), title: 'Resumo do período',
-      aria: 'Ver, copiar ou compartilhar o resumo do período',
+      id: 'resumo', icon: 'resumo', color: typeColorVar('resumo'), title: 'Resumo',
+      badge: 'abrir',
+      aria: 'Abrir o resumo do período para ver, copiar ou compartilhar',
       big: pending.length,
-      sub: 'pendência(s) · toque para ver, copiar ou compartilhar'
+      sub: 'pendência(s) · ver, copiar ou compartilhar'
     }));
     cards.push(cardHTML({
-      id: 'documentos', color: typeColorVar('documentos'), title: 'Documentos',
-      aria: 'Abrir as folhas para imprimir',
-      big: DOCS.length, sub: 'folhas para imprimir'
+      id: 'documentos', icon: 'documentos', color: typeColorVar('documentos'), title: 'Documentos',
+      badge: 'abrir',
+      aria: 'Abrir as folhas em branco para imprimir',
+      big: DOCS.length, sub: 'folhas em branco para imprimir'
     }));
     $('cards').innerHTML = cards.join('');
     Array.prototype.forEach.call(document.querySelectorAll('[data-card]'), function (el) {
@@ -352,18 +412,21 @@
     });
 
     /* filtros */
-    var typeChips = [{ id: 'todos', label: 'Todas' }];
+    var typeChips = [{ id: 'todos', label: 'Todos os tipos' }];
     L.TYPE_ORDER.forEach(function (t) {
       if (t === 'justificada' && !s.justEnabled &&
           !state.notes.some(function (n) { return n.type === 'justificada'; })) return;
       typeChips.push({ id: t, label: L.TYPES[t].label });
     });
     $('filter-types').innerHTML = typeChips.map(function (c) {
+      var isType = c.id !== 'todos';
       return '<button type="button" class="chip" data-ftype="' + c.id +
-        '" aria-pressed="' + (filterType === c.id) + '">' + esc(c.label) + '</button>';
+        '" aria-pressed="' + (filterType === c.id) + '"' +
+        (isType ? ' style="--chip-color:' + typeColorVar(c.id) + '"' : '') + '>' +
+        (isType ? iconHTML(c.id) : '') + esc(c.label) + '</button>';
     }).join('');
     $('filter-status').innerHTML = [
-      { id: 'todas', label: 'Todas' },
+      { id: 'todas', label: 'Todos os status' },
       { id: 'pendentes', label: 'Pendentes' },
       { id: 'resolvidas', label: 'Resolvidas' }
     ].map(function (c) {
@@ -376,6 +439,16 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-fstatus]'), function (el) {
       el.addEventListener('click', function () { filterStatus = el.dataset.fstatus; render(); });
     });
+    /* Chip ativo sempre visível na fileira rolável (ex.: filtro pelo
+       card). No próximo frame, porque a fileira pode estar oculta
+       neste instante do render e o scrollLeft seria descartado. */
+    requestAnimationFrame(function () {
+      ['filter-types', 'filter-status'].forEach(function (id) {
+        var box = $(id);
+        var active = box.querySelector('[aria-pressed="true"]');
+        if (active) box.scrollLeft = Math.max(0, active.offsetLeft - box.offsetLeft - 8);
+      });
+    });
 
     /* lista (filtros + busca) */
     var visible = periodNotes.filter(function (n) {
@@ -385,6 +458,17 @@
       return true;
     });
     visible = L.sortNotes(L.searchNotes(visible, searchQuery));
+    var filtersActive = filterType !== 'todos' || filterStatus !== 'todas' ||
+      !!searchQuery.trim();
+    var showFilters = filtersOpen || filterType !== 'todos' || filterStatus !== 'todas';
+    $('filters-section').hidden = !showFilters;
+    $('filters-toggle').setAttribute('aria-expanded', String(showFilters));
+    $('filters-toggle').textContent = filtersActive ? 'Filtros ●' : 'Filtros';
+    $('list-count').hidden = !filtersActive;
+    if (filtersActive) {
+      $('list-count-text').textContent = visible.length + ' de ' + periodNotes.length +
+        (periodNotes.length === 1 ? ' anotação' : ' anotações');
+    }
     if (!visible.length) {
       var filtered = periodNotes.length > 0;
       $('notes-list').innerHTML = '<div class="empty">' +
@@ -410,7 +494,8 @@
         var label = t.label + ' de ' + L.formatDateBR(n.date);
         return '<article class="note ' + (n.resolved ? 'resolved' : 'pending') +
           '" style="--note-color:' + typeColorVar(n.type) + '">' +
-          '<div class="note-head"><span class="note-type">' + esc(t.label) + '</span>' +
+          '<div class="note-head"><span class="note-type">' + iconHTML(n.type) +
+          esc(t.label) + '</span>' +
           '<span class="pill ' + (n.resolved ? 'resolved' : 'pending') + '">' +
           (n.resolved ? 'Resolvida' : 'Pendente') + '</span></div>' +
           '<div class="note-detail">' + esc(noteDetail(n)) + '</div>' +
@@ -420,12 +505,9 @@
           '" data-act="toggle" data-id="' + esc(n.id) + '" aria-label="' +
           (n.resolved ? 'Reabrir ' : 'Marcar como resolvida ') + esc(label) + '">' +
           (n.resolved ? 'Reabrir' : 'Marcar resolvida') + '</button>' +
-          '<button type="button" data-act="edit" data-id="' + esc(n.id) +
-          '" aria-label="Editar ' + esc(label) + '">Editar</button>' +
-          '<button type="button" data-act="duplicate" data-id="' + esc(n.id) +
-          '" aria-label="Duplicar ' + esc(label) + '">Duplicar</button>' +
-          '<button type="button" class="delete" data-act="delete" data-id="' + esc(n.id) +
-          '" aria-label="Excluir ' + esc(label) + '">Excluir</button>' +
+          '<button type="button" class="more" data-act="menu" data-id="' + esc(n.id) +
+          '" aria-haspopup="dialog" aria-label="Mais ações para ' + esc(label) +
+          '">⋯</button>' +
           '</div></article>';
       }).join('');
       Array.prototype.forEach.call(document.querySelectorAll('#notes-list [data-act]'), function (el) {
@@ -436,25 +518,51 @@
 
   function noteDetail(n) {
     if (n.type === 'digital') {
-      return L.formatDateBR(n.date) + ' · ' + (L.MOMENTS[n.moment] || '') +
+      return L.formatDateWeekday(n.date) + ' · ' + (L.MOMENTS[n.moment] || '') +
         (n.time ? ' às ' + n.time : '');
     }
     if (L.RANGE_TYPES[n.type]) {
       if (n.endDate && n.endDate !== n.date) {
-        return L.formatDateBR(n.date) + ' a ' + L.formatDateBR(n.endDate) +
+        return L.formatRangeWeekday(n.date, n.endDate) +
           ' · ' + L.noteDays(n) + ' dias';
       }
-      return L.formatDateBR(n.date);
+      return L.formatDateWeekday(n.date);
     }
-    return L.formatDateBR(n.date) + ' · ' + n.startTime + ' às ' + n.endTime +
+    return L.formatDateWeekday(n.date) + ' · ' + n.startTime + ' às ' + n.endTime +
       (L.crossesMidnight(n.startTime, n.endTime) ? ' (vira a noite)' : '') +
       ' · ' + L.formatMinutes(L.hoursMinutes(n.startTime, n.endTime));
+  }
+
+  /* Ações secundárias recolhidas: Editar/Duplicar e Excluir separado. */
+  function openNoteMenu(note) {
+    var label = L.TYPES[note.type].label + ' de ' + L.formatDateWeekday(note.date);
+    openModal(label,
+      '<div class="menu-list" role="menu">' +
+      '<button type="button" class="menu-item" data-menu="edit" role="menuitem">' +
+      iconHTML('editar') + 'Editar</button>' +
+      '<button type="button" class="menu-item" data-menu="duplicate" role="menuitem">' +
+      iconHTML('duplicar') + 'Duplicar</button>' +
+      '<button type="button" class="menu-item danger" data-menu="delete" role="menuitem">' +
+      iconHTML('excluir') + 'Excluir</button>' +
+      '</div>',
+      function (body) {
+        Array.prototype.forEach.call(body.querySelectorAll('[data-menu]'), function (el) {
+          el.addEventListener('click', function () {
+            var act = el.dataset.menu;
+            if (act === 'edit') { openNoteForm(note); return; }
+            closeModal();
+            noteAction(act, note.id);
+          });
+        });
+      });
   }
 
   function noteAction(act, id) {
     var note = state.notes.filter(function (n) { return n.id === id; })[0];
     if (!note) return;
-    if (act === 'toggle') {
+    if (act === 'menu') {
+      openNoteMenu(note);
+    } else if (act === 'toggle') {
       note.resolved = !note.resolved;
       saveState(); render();
       haptic(note.resolved ? 'success' : 'light');
@@ -498,28 +606,32 @@
       startTime: '', endTime: '', note: '', resolved: false
     };
     if (!draft.endDate) draft.endDate = draft.date;
+    /* Um dia por padrão: intervalo só quando "Vários dias" está ligado.
+       Editar anotação de vários dias já abre com o controle ligado. */
+    draft.multiDay = !!(existing && draft.endDate && draft.endDate > draft.date);
 
     openModal(existing ? 'Editar anotação' : 'Nova anotação',
       '<div class="type-grid" id="f-types" role="group" aria-label="Tipo da anotação"></div>' +
       '<div id="f-fields"></div>' +
       '<div class="field"><label for="f-note">Observação (opcional)</label>' +
-      '<input id="f-note" type="text" maxlength="500" placeholder="Ex.: entreguei a folha no RH"></div>' +
-      '<div class="form-actions"><button type="button" class="btn secondary" id="f-cancel">Cancelar</button>' +
-      '<button type="button" class="btn primary" id="f-save">Salvar</button></div>',
-      function (body) {
+      '<input id="f-note" type="text" maxlength="500" placeholder="Ex.: entreguei a folha no RH"></div>',
+      function (body, foot) {
         body.querySelector('#f-note').value = draft.note || '';
         renderTypeGrid();
         renderFields();
-        body.querySelector('#f-cancel').addEventListener('click', closeModal);
-        body.querySelector('#f-save').addEventListener('click', function () { saveNote(existing, draft); });
-      });
+        foot.querySelector('#f-cancel').addEventListener('click', closeModal);
+        foot.querySelector('#f-save').addEventListener('click', function () { saveNote(existing, draft); });
+      },
+      '<button type="button" class="btn secondary" id="f-cancel">Cancelar</button>' +
+      '<button type="button" class="btn primary" id="f-save">Salvar</button>');
 
     function renderTypeGrid() {
       $('f-types').innerHTML = availableTypes(existing).map(function (t) {
         return '<button type="button" class="type-option' + (draft.type === t ? ' selected' : '') +
           '" data-type="' + t + '" aria-pressed="' + (draft.type === t) +
           '" style="--note-color:' + typeColorVar(t) + '">' +
-          esc(L.TYPES[t].label) + '</button>';
+          iconHTML(t) + '<span>' + esc(L.TYPES[t].label) + '</span>' +
+          '<span class="check" aria-hidden="true">✓</span></button>';
       }).join('');
       Array.prototype.forEach.call(document.querySelectorAll('#f-types [data-type]'), function (el) {
         el.addEventListener('click', function () {
@@ -534,7 +646,15 @@
       return '<div class="field"><label for="' + id + '">' + label + '</label>' +
         '<input id="' + id + '" type="' + type + '"' + (extra || '') +
         ' aria-describedby="err-' + id + '">' +
+        (type === 'date'
+          ? '<div class="field-weekday" id="wd-' + id + '" aria-live="polite"></div>' : '') +
         '<div class="field-error" id="err-' + id + '" hidden></div></div>';
+    }
+    function multiDaySwitchHTML() {
+      return '<div class="switch-row"><span class="lbl" id="f-multiday-lbl">Vários dias</span>' +
+        '<label class="switch"><input type="checkbox" id="f-multiday" ' +
+        'aria-labelledby="f-multiday-lbl"' + (draft.multiDay ? ' checked' : '') +
+        '><span class="slider"></span></label></div>';
     }
     function dateShortcutsHTML() {
       return '<div class="date-shortcuts" role="group" aria-label="Atalhos de data">' +
@@ -556,13 +676,17 @@
             return '<option value="' + k + '">' + L.MOMENTS[k] + '</option>';
           }).join('') + '</select><div class="field-error" id="err-f-moment" hidden></div></div>';
       } else if (L.RANGE_TYPES[draft.type]) {
-        html = '<div class="field-row">' +
-          fieldHTML('f-date', 'Data inicial', 'date') +
-          fieldHTML('f-enddate', 'Data final', 'date') + '</div>' +
+        html = (draft.multiDay
+          ? '<div class="field-row">' +
+            fieldHTML('f-date', 'Data inicial', 'date') +
+            fieldHTML('f-enddate', 'Data final', 'date') + '</div>'
+          : fieldHTML('f-date', 'Data', 'date')) +
+          multiDaySwitchHTML() +
           dateShortcutsHTML() +
-          '<div class="hint">Para um dia só, deixe as duas datas iguais. ' +
-          'Vários dias contam todos no período da data inicial.</div>' +
-          '<div class="total-preview" id="f-days" aria-live="polite"></div>';
+          (draft.multiDay
+            ? '<div class="hint">Vários dias contam todos no período da data inicial.</div>' +
+              '<div class="total-preview" id="f-days" aria-live="polite"></div>'
+            : '');
       } else {
         html = fieldHTML('f-date', 'Data', 'date') + dateShortcutsHTML() +
           '<div class="field-row">' +
@@ -580,6 +704,15 @@
       if ($('f-end')) $('f-end').value = draft.endTime || '';
       ['f-date', 'f-enddate', 'f-start', 'f-end', 'f-time'].forEach(function (id) {
         if ($(id)) $(id).addEventListener('input', function () { clearError(id); updatePreview(); });
+      });
+      if ($('f-multiday')) $('f-multiday').addEventListener('change', function () {
+        readFields();
+        draft.multiDay = this.checked;
+        if (draft.multiDay && (!draft.endDate || draft.endDate < draft.date)) {
+          draft.endDate = draft.date;
+        }
+        if (!draft.multiDay) draft.endDate = draft.date;
+        renderFields();
       });
       Array.prototype.forEach.call(document.querySelectorAll('[data-shortcut]'), function (el) {
         el.addEventListener('click', function () {
@@ -605,6 +738,13 @@
 
     function updatePreview() {
       readFields();
+      [['f-date', draft.date], ['f-enddate', draft.endDate]].forEach(function (pair) {
+        var el = $('wd-' + pair[0]);
+        if (el) {
+          el.textContent = L.isValidISO(pair[1])
+            ? L.weekdayLong(pair[1]) + ', ' + L.formatDateBR(pair[1]) : '';
+        }
+      });
       if ($('f-days')) {
         if (L.isValidISO(draft.date) && L.isValidISO(draft.endDate) && draft.endDate >= draft.date) {
           var d = L.noteDays(draft);
@@ -623,6 +763,7 @@
     function readFields() {
       if ($('f-date')) draft.date = $('f-date').value;
       if ($('f-enddate')) draft.endDate = $('f-enddate').value;
+      else if (L.RANGE_TYPES[draft.type] && !draft.multiDay) draft.endDate = draft.date;
       if ($('f-time')) draft.time = $('f-time').value;
       if ($('f-moment')) draft.moment = $('f-moment').value;
       if ($('f-start')) draft.startTime = $('f-start').value;
@@ -692,20 +833,57 @@
     var s = settings();
     var period = viewPeriod();
     var periodNotes = L.notesInPeriod(state.notes, period, s.closingDay);
+    /* O texto copiado/compartilhado é exatamente o de sempre; só a
+       apresentação na tela ganha hierarquia (R12). */
     var text = L.summaryText(period, periodNotes, state.notes, s, todayISO());
-    openModal('Resumo do período',
-      '<pre class="summary-text">' + esc(text) + '</pre>' +
-      '<div class="form-actions">' +
-      '<button type="button" class="btn secondary" id="sum-copy">Copiar</button>' +
-      '<button type="button" class="btn primary" id="sum-share">Compartilhar</button>' +
-      '</div>',
-      function (body) {
-        body.querySelector('#sum-copy').addEventListener('click', function () {
+    var pending = periodNotes.filter(function (n) { return !n.resolved; }).length;
+
+    var html = '<div class="summary-head"><strong>Anotações do ponto — ' +
+      esc(period.label) + '</strong><br>Período: ' + L.formatDateBR(period.start) +
+      ' a ' + L.formatDateBR(period.end) + ' (fecha dia ' +
+      L.formatDateShort(period.end) + ')<br>Pendências: ' + pending + ' de ' +
+      periodNotes.length + ' anotações</div>';
+    var anySection = false;
+    L.TYPE_ORDER.forEach(function (type) {
+      var items = periodNotes.filter(function (n) { return n.type === type; })
+        .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+      if (!items.length) return;
+      anySection = true;
+      var extra = '';
+      if (type === 'hora_extra' || type === 'hora_compensada') {
+        extra = ' — total ' + L.formatMinutes(items.reduce(function (sum, n) {
+          return sum + L.hoursMinutes(n.startTime, n.endTime);
+        }, 0));
+      } else if (L.RANGE_TYPES[type]) {
+        var days = items.reduce(function (sum, n) { return sum + L.noteDays(n); }, 0);
+        extra = ' — ' + days + (days > 1 ? ' dias' : ' dia');
+      }
+      html += '<section class="summary-section" style="--note-color:' +
+        typeColorVar(type) + '"><h3>' + iconHTML(type) +
+        esc(L.TYPES[type].label) + ' (' + items.length + ')' + esc(extra) + '</h3>' +
+        items.map(function (n) {
+          return '<div class="summary-line"><span>' + esc(noteDetail(n)) + '</span>' +
+            (n.note ? '<span class="obs">' + esc(n.note) + '</span>' : '') +
+            '<span class="pill ' + (n.resolved ? 'resolved' : 'pending') + '">' +
+            (n.resolved ? 'Resolvida' : 'Pendente') + '</span></div>';
+        }).join('') + '</section>';
+    });
+    if (!anySection) {
+      html += '<p class="summary-empty">Nenhuma anotação neste período ainda.</p>';
+    }
+    html += '<section class="summary-saldos"><h3>Saldos</h3>' +
+      L.saldoLines(period, state.notes, s, todayISO()).map(function (l) {
+        return '<p>' + esc(l) + '</p>';
+      }).join('') + '</section>';
+
+    openModal('Resumo do período', html,
+      function (body, foot) {
+        foot.querySelector('#sum-copy').addEventListener('click', function () {
           if (Bridge) nativeCall('copyText', text);
           else if (navigator.clipboard) navigator.clipboard.writeText(text);
           toast('Resumo copiado ✔');
         });
-        body.querySelector('#sum-share').addEventListener('click', function () {
+        foot.querySelector('#sum-share').addEventListener('click', function () {
           if (Bridge && typeof Bridge.shareText === 'function') {
             nativeCall('shareText', text, 'Resumo do ponto — ' + period.label);
           } else if (navigator.share) {
@@ -715,7 +893,9 @@
             toast('Compartilhamento indisponível aqui — resumo copiado ✔');
           }
         });
-      });
+      },
+      '<button type="button" class="btn secondary" id="sum-copy">Copiar</button>' +
+      '<button type="button" class="btn primary" id="sum-share">Compartilhar</button>');
   }
 
   function openDocs() {
@@ -751,12 +931,14 @@
   /* ---------------- configurações ---------------- */
   var settingsOpen = false;
   var draftSettings = null;
+  var draftSnapshot = '';
   var baselineYear = null;
   var firstRun = false;
 
   function openSettings(isFirstRun) {
     firstRun = !!isFirstRun;
     draftSettings = JSON.parse(JSON.stringify(settings()));
+    draftSnapshot = JSON.stringify(draftSettings);
     baselineYear = L.periodForDate(todayISO(), draftSettings.closingDay).year;
     $('settings-page').hidden = false;
     settingsOpen = true;
@@ -768,6 +950,21 @@
     $('settings-page').hidden = true;
     settingsOpen = false;
     if (revertTheme) applyTheme(settings().theme);
+  }
+  function settingsDirty() {
+    if (!draftSettings) return false;
+    readSettingsForm();
+    return JSON.stringify(draftSettings) !== draftSnapshot;
+  }
+  function requestCloseSettings() {
+    if (firstRun) return;
+    if (!settingsDirty()) { closeSettings(true); return; }
+    confirmDialog('Descartar alterações?',
+      'Você alterou as configurações e ainda não salvou. ' +
+      'Se sair agora, as alterações (incluindo o tema em prévia) serão descartadas.',
+      'Descartar', 'Continuar editando').then(function (discard) {
+      if (discard) closeSettings(true);
+    });
   }
 
   function readSettingsForm() {
@@ -801,22 +998,6 @@
         'escolha um tema e toque em <strong>Começar a usar</strong>. ' +
         'Seus dados ficam só neste aparelho, sem internet.</div>';
     }
-
-    /* temas */
-    html += '<section class="settings-section"><h3>Tema</h3>' +
-      '<p>Toque para ver na hora — vale para o app inteiro, incluindo os ' +
-      'temas <strong>Liquid Glass</strong> de vidro translúcido inspirados no design atual da Apple.</p>' +
-      '<div class="theme-grid" role="group" aria-label="Escolher tema">' +
-      L.THEMES.map(function (t) {
-        return '<button type="button" class="theme-option' + (d.theme === t.id ? ' selected' : '') +
-          '" data-theme="' + t.id + '" aria-pressed="' + (d.theme === t.id) + '">' +
-          '<span class="theme-swatches" aria-hidden="true">' +
-          t.swatches.map(function (c) {
-            return '<span style="background:' + c + '"></span>';
-          }).join('') + '</span>' +
-          '<span class="theme-name">' + esc(t.label) + '</span>' +
-          '<span class="theme-desc">' + esc(t.description) + '</span></button>';
-      }).join('') + '</div></section>';
 
     html += '<section class="settings-section"><h3>Perfil do servidor</h3>' +
       '<p>O perfil preenche os controles de falta abaixo; você pode ajustar cada campo depois. ' +
@@ -892,6 +1073,24 @@
       (d.baselines.justificada[baselineYear] || 0) + '"></div>' +
       '</div></section>';
 
+    /* Tema depois do essencial (perfil/fechamento/faltas/abonadas). */
+    html += '<section class="settings-section"><h3>Tema</h3>' +
+      '<p>Toque para ver na hora — vale para o app inteiro, incluindo os ' +
+      'temas <strong>Liquid Glass</strong> de vidro translúcido inspirados no design atual da Apple.</p>' +
+      '<div class="theme-grid" role="group" aria-label="Escolher tema">' +
+      L.THEMES.map(function (t) {
+        return '<button type="button" class="theme-option' + (d.theme === t.id ? ' selected' : '') +
+          '" data-theme="' + t.id + '" aria-pressed="' + (d.theme === t.id) + '">' +
+          '<span class="theme-swatches" aria-hidden="true">' +
+          t.swatches.map(function (c) {
+            return '<span style="background:' + c + '"></span>';
+          }).join('') + '</span>' +
+          '<span class="check" aria-hidden="true">✓</span>' +
+          '<span class="theme-name">' + esc(t.label) + '</span>' +
+          '<span class="theme-desc">' + esc(t.description) + '</span></button>';
+      }).join('') + '</div></section>';
+
+
     html += '<section class="settings-section"><h3>Backup</h3>' +
       '<p>Os dados ficam <strong>só neste aparelho</strong> — o app não usa internet. ' +
       'Exporte um backup de vez em quando e guarde onde quiser; ao trocar de celular ' +
@@ -902,15 +1101,14 @@
       '</div></section>';
 
     html += '<section class="settings-section"><h3>Sobre</h3>' +
-      '<p>Anotações do Ponto v2.0.1 — app offline, sem conta e sem internet. ' +
+      '<p>Anotações do Ponto v2.1.0 — app offline, sem conta e sem internet. ' +
       'As anotações não saem do aparelho, exceto no backup que você exportar.</p></section>';
 
-    html += '<div class="settings-actions">' +
+    $('settings-body').innerHTML = html;
+    $('settings-foot').innerHTML =
       (firstRun ? '' : '<button type="button" class="btn secondary" id="cfg-cancel">Cancelar</button>') +
       '<button type="button" class="btn primary" id="cfg-save">' +
-      (firstRun ? 'Começar a usar' : 'Salvar configurações') + '</button></div>';
-
-    $('settings-body').innerHTML = html;
+      (firstRun ? 'Começar a usar' : 'Salvar configurações') + '</button>';
 
     /* Seletor escopado nos botões: '[data-theme]' sozinho também casa com
        o <html data-theme="..."> e acumulava um listener de clique nele a
@@ -972,12 +1170,11 @@
       if (Bridge) nativeCall('importBackup');
       else toast('Importação disponível no app instalado');
     });
-    if ($('cfg-cancel')) $('cfg-cancel').addEventListener('click', function () {
-      closeSettings(true);
-    });
+    if ($('cfg-cancel')) $('cfg-cancel').addEventListener('click', requestCloseSettings);
     $('cfg-save').addEventListener('click', function () {
       readSettingsForm();
       state.settings = L.sanitizeSettings(draftSettings);
+      draftSnapshot = JSON.stringify(draftSettings);
       state.onboarded = true;
       saveState();
       applyTheme(state.settings.theme);
@@ -1040,7 +1237,7 @@
       return true;
     }
     if (modalOpen) { closeModal(); return true; }
-    if (settingsOpen && !firstRun) { closeSettings(true); return true; }
+    if (settingsOpen && !firstRun) { requestCloseSettings(); return true; }
     return false;
   };
   document.addEventListener('keydown', function (e) {
@@ -1058,11 +1255,20 @@
     viewPeriodKey = L.periodForDate(todayISO(), settings().closingDay).key; render();
   });
   $('btn-settings').addEventListener('click', function () { openSettings(false); });
-  $('settings-back').addEventListener('click', function () { closeSettings(true); });
+  $('settings-back').addEventListener('click', requestCloseSettings);
   $('fab').addEventListener('click', function () { openNoteForm(null); });
   $('search-input').addEventListener('input', function () {
     searchQuery = this.value;
     $('search-clear').hidden = !searchQuery;
+    render();
+  });
+  $('filters-toggle').addEventListener('click', function () {
+    filtersOpen = !filtersOpen;
+    render();
+  });
+  $('list-count-clear').addEventListener('click', function () {
+    filterType = 'todos'; filterStatus = 'todas'; searchQuery = '';
+    $('search-input').value = ''; $('search-clear').hidden = true;
     render();
   });
   $('search-clear').addEventListener('click', function () {

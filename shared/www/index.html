@@ -11,19 +11,17 @@
 <body>
 <header id="topbar">
   <div class="topbar-row">
-    <div>
-      <h1>Anotações do Ponto</h1>
-      <div id="period-label" class="period-label"></div>
-    </div>
-    <button id="btn-settings" class="icon-btn" aria-label="Configurações" title="Configurações">⚙</button>
+    <h1>Anotações do Ponto</h1>
+    <div id="period-label" class="period-label"></div>
   </div>
   <div class="period-nav">
     <button id="btn-prev" class="nav-btn" aria-label="Período anterior">‹</button>
     <div class="period-info" aria-live="polite">
-      <div id="period-range"></div>
-      <div id="period-closing" class="period-closing"></div>
+      <span id="period-range"></span>
+      <span id="period-closing" class="period-closing"></span>
     </div>
     <button id="btn-next" class="nav-btn" aria-label="Próximo período">›</button>
+    <button id="btn-settings" class="icon-btn" aria-label="Configurações" title="Configurações">⚙</button>
   </div>
   <button id="btn-current" class="current-btn" hidden>Voltar ao período atual</button>
 </header>
@@ -32,17 +30,32 @@
   <div id="pending-strip" hidden></div>
   <section id="cards" class="cards" aria-label="Resumo do período"></section>
 
-  <div class="search-box">
-    <label class="sr-only" for="search-input">Buscar nas anotações deste período</label>
-    <input id="search-input" type="search" placeholder="Buscar neste período (tipo, observação, data…)"
-           autocomplete="off" autocapitalize="none" enterkeyhint="search">
-    <button id="search-clear" class="search-clear" aria-label="Limpar busca" hidden>✕</button>
+  <div class="search-row">
+    <div class="search-box">
+      <label class="sr-only" for="search-input">Buscar nas anotações deste período</label>
+      <input id="search-input" type="search" placeholder="Buscar neste período (tipo, observação, data…)"
+             autocomplete="off" autocapitalize="none" enterkeyhint="search">
+      <button id="search-clear" class="search-clear" aria-label="Limpar busca" hidden>✕</button>
+    </div>
+    <button type="button" id="filters-toggle" aria-expanded="false"
+            aria-controls="filters-section">Filtros</button>
   </div>
 
-  <section class="filters" aria-label="Filtros da lista">
-    <div id="filter-types" class="chips" role="group" aria-label="Filtrar por tipo"></div>
-    <div id="filter-status" class="chips" role="group" aria-label="Filtrar por status"></div>
+  <section class="filters" id="filters-section" aria-label="Filtros da lista" hidden>
+    <div class="filter-row">
+      <span class="filter-label" id="filter-types-label">Tipo:</span>
+      <div id="filter-types" class="chips" role="group" aria-labelledby="filter-types-label"></div>
+    </div>
+    <div class="filter-row">
+      <span class="filter-label" id="filter-status-label">Status:</span>
+      <div id="filter-status" class="chips" role="group" aria-labelledby="filter-status-label"></div>
+    </div>
   </section>
+
+  <div id="list-count" class="list-count" hidden>
+    <span id="list-count-text" aria-live="polite"></span>
+    <button type="button" id="list-count-clear">Limpar</button>
+  </div>
 
   <section id="notes-list" aria-label="Anotações do período"></section>
   <div class="bottom-space"></div>
@@ -50,7 +63,7 @@
 
 <button id="fab" aria-label="Nova anotação"><span class="fab-plus" aria-hidden="true">+</span><span class="fab-text">Nova anotação</span></button>
 
-<!-- Modal genérico -->
+<!-- Modal genérico: cabeçalho e rodapé de ações fixos, corpo rolável -->
 <div id="modal-backdrop" class="backdrop" hidden>
   <div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="modal-head">
@@ -58,16 +71,18 @@
       <button id="modal-close" class="icon-btn dark" aria-label="Fechar">✕</button>
     </div>
     <div id="modal-body" class="modal-body"></div>
+    <div id="modal-foot" class="modal-foot" hidden></div>
   </div>
 </div>
 
-<!-- Página de configurações -->
+<!-- Página de configurações: rodapé Cancelar/Salvar sempre visível -->
 <div id="settings-page" class="settings-page" hidden>
   <div class="settings-head">
     <button id="settings-back" class="icon-btn dark" aria-label="Voltar">←</button>
     <h2>Configurações</h2>
   </div>
   <div id="settings-body" class="settings-body"></div>
+  <div id="settings-foot" class="settings-foot"></div>
 </div>
 
 <div id="toast" role="status" aria-live="polite" hidden></div>

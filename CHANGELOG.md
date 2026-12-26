@@ -1,5 +1,46 @@
 # Changelog
 
+## v2.1.0 — 2026-12-26
+
+Melhorias de UI/UX do ciclo 1 (requisitos em
+`docs/melhorias/ciclo-01/requisitos.md`), sem mudar regra de negócio,
+permissões ou formato de dados — vale igual para Android e iOS.
+
+- **Pendências sem rolar**: topo fundido em duas linhas e cards compactos;
+  a primeira anotação pendente aparece já na abertura. Cards dizem o que
+  fazem (marca "filtrar" × "abrir ›"), o filtro ativo fica destacado no
+  card (tocar de novo desliga) e o texto secundário diz o que o número
+  grande conta.
+- **Saldo em destaque**: nos cards de abonada/justificada por cota anual o
+  número grande vira "Restam X", com pontinhos da cota (preenchidos =
+  usadas) e cor de alerta quando resta 1 ou 0.
+- **Formulário**: Salvar/Cancelar fixos no rodapé do modal (visíveis sem
+  rolar e acima do teclado); atestado/abonada/justificada abrem com uma
+  data só e interruptor "Vários dias" (editar vários dias já abre ligado);
+  dia da semana por extenso sob o campo de data.
+- **Lista**: dia da semana junto da data (inclusive intervalos), ícone
+  próprio por tipo no card, no chip, no formulário e no título da
+  anotação (não depende só da cor), uma fileira de ações por anotação —
+  resolver/reabrir em destaque e Editar/Duplicar/Excluir no menu "⋯",
+  com Excluir separado em cor de perigo (desfazer mantido).
+- **Filtros sem ambiguidade**: busca e botão Filtros numa faixa só
+  (fileiras rotuladas "Tipo:"/"Status:" recolhidas, abertas quando há
+  filtro ativo e com o chip ativo rolado para a vista),
+  chips "Todos os tipos"/"Todos os status", contagem "N de M anotações"
+  com botão Limpar quando há busca/filtro ativo.
+- **Configurações**: essencial primeiro (Perfil, Fechamento, Faltas,
+  Abonadas; Tema depois), Cancelar/Salvar fixos no rodapé ("Começar a
+  usar" visível na primeira abertura) e diálogo "Descartar alterações?"
+  ao sair com mudanças não salvas.
+- **Liquid Glass**: contorno perceptível e highlight especular de fato
+  aplicado em cards/chips/notas/modal, estado selecionado óbvio (fundo
+  tingido + contorno forte + ✓), FAB e modal no mesmo vidro translúcido
+  do topo, texto secundário legível sobre o gradiente.
+- **Resumo do período**: apresentação visual com títulos por tipo
+  (cor + ícone), selo de pendente/resolvida e bloco de saldos, com
+  Copiar/Compartilhar fixos no rodapé — o texto copiado não muda uma
+  letra.
+
 ## v2.0.1 — 2026-12-26
 
 - Correção das "vibradas malucas" ao trocar de tema (relatado no S25):
