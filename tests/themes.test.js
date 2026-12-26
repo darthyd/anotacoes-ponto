@@ -502,5 +502,48 @@ try {
   process.exitCode = 1;
 }
 
+/* v2.3.7: contato do desenvolvedor na seção Sobre — nome e e-mail por
+   extenso, mailto com assunto, e os dois nativos interceptando só
+   esse endereço para o app de e-mail (sem permissão nova). */
+try {
+  const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const L = require('../shared/www/logic.js');
+  assert.strictEqual(L.DEVELOPER_NAME, 'Lucas Oliveira');
+  assert.strictEqual(L.DEVELOPER_EMAIL, 'lucasoliveira.dev@pm.me');
+  assert.strictEqual(L.DEVELOPER_MAILTO,
+    'mailto:lucasoliveira.dev@pm.me?subject=' +
+    encodeURIComponent('Anotações do Ponto — contato'));
+  const appJs = read('shared/www/app.js');
+  const about = appJs.slice(appJs.indexOf('Sobre: só leitura'),
+    appJs.indexOf("$('settings-body').innerHTML"));
+  assert.ok(about.includes('Desenvolvido por') &&
+    about.includes('L.DEVELOPER_NAME') && about.includes('L.DEVELOPER_EMAIL') &&
+    about.includes('href="' + "' + esc(L.DEVELOPER_MAILTO)"),
+    'Sobre sem contato do desenvolvedor com mailto da constante');
+  assert.ok(about.includes('aria-label="Enviar e-mail para '),
+    'link de e-mail sem aria-label claro');
+  const css = read('shared/www/app.css');
+  const emailCss = css.slice(css.indexOf('.about-email {'),
+    css.indexOf('.about-email:focus-visible'));
+  assert.ok(emailCss.includes('min-height: 48px') &&
+    emailCss.includes('overflow-wrap: anywhere') &&
+    emailCss.includes('color: var(--accent)'),
+    'e-mail sem alvo de 48px/quebra de linha/cor por token');
+  assert.ok(read('android/src/click/oliveira/anotacoesponto/MainActivity.java')
+    .includes('url.startsWith("mailto:lucasoliveira.dev@pm.me")'),
+    'Android não intercepta o mailto do desenvolvedor');
+  assert.ok(read('android/AndroidManifest.xml')
+    .includes('android.intent.action.SENDTO'),
+    'manifesto sem queries SENDTO/mailto');
+  assert.ok(read('ios/AnotacoesDoPonto/WebViewController.swift')
+    .includes('hasPrefix("mailto:lucasoliveira.dev@pm.me")'),
+    'iOS não intercepta o mailto do desenvolvedor');
+  passed++;
+  console.log('ok - v2.3.7: contato do desenvolvedor com mailto');
+} catch (e) {
+  console.error('FALHOU - v2.3.7\n ', e.message);
+  process.exitCode = 1;
+}
+
 console.log('\n' + passed + ' testes de tema passaram' +
   (process.exitCode ? ' (com falhas acima)' : ''));

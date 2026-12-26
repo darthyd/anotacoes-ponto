@@ -37,8 +37,16 @@
   /* Versão do app (seção Sobre dos Ajustes). Bump de versão atualiza
      junto: manifesto Android, build.sh, projeto iOS e estas constantes
      (ver AGENTS.md) — o teste de temas confere que não divergem. */
-  var APP_VERSION = '2.3.6';
-  var APP_VERSION_CODE = 15;
+  var APP_VERSION = '2.3.7';
+  var APP_VERSION_CODE = 16;
+
+  /* Contato do desenvolvedor (seção Sobre). O mailto é a única
+     navegação externa permitida: Android e iOS interceptam só este
+     endereço e abrem o app de e-mail do aparelho. */
+  var DEVELOPER_NAME = 'Lucas Oliveira';
+  var DEVELOPER_EMAIL = 'lucasoliveira.dev@pm.me';
+  var DEVELOPER_MAILTO = 'mailto:' + DEVELOPER_EMAIL +
+    '?subject=' + encodeURIComponent('Anotações do Ponto — contato');
 
   /* Isenção de responsabilidade exibida na seção Sobre. */
   var ABOUT_DISCLAIMER = [
@@ -923,6 +931,8 @@
   var api = {
     APP_VERSION: APP_VERSION, APP_VERSION_CODE: APP_VERSION_CODE,
     ABOUT_DISCLAIMER: ABOUT_DISCLAIMER,
+    DEVELOPER_NAME: DEVELOPER_NAME, DEVELOPER_EMAIL: DEVELOPER_EMAIL,
+    DEVELOPER_MAILTO: DEVELOPER_MAILTO,
     TYPES: TYPES, TYPE_ORDER: TYPE_ORDER, MOMENTS: MOMENTS, MONTHS: MONTHS,
     REASONS: REASONS, REASON_ORDER: REASON_ORDER,
     RANGE_TYPES: RANGE_TYPES,

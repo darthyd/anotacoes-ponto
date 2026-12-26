@@ -1565,6 +1565,13 @@
         L.ABOUT_DISCLAIMER.map(function (txt) {
           return '<p>' + esc(txt) + '</p>';
         }).join('') +
+        '<div class="about-contact">' +
+        '<p class="about-dev">Desenvolvido por <strong>' +
+        esc(L.DEVELOPER_NAME) + '</strong></p>' +
+        '<a class="about-email" href="' + esc(L.DEVELOPER_MAILTO) + '"' +
+        ' aria-label="Enviar e-mail para ' + esc(L.DEVELOPER_NAME) +
+        ' em ' + esc(L.DEVELOPER_EMAIL) + '">' +
+        esc(L.DEVELOPER_EMAIL) + '</a></div>' +
         '</section>';
     }
 

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="click.oliveira.anotacoesponto"
-    android:versionCode="15"
-    android:versionName="2.3.6">
+    android:versionCode="16"
+    android:versionName="2.3.7">
 
     <uses-sdk
         android:minSdkVersion="26"
@@ -15,6 +15,12 @@
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:mimeType="application/pdf" />
+        </intent>
+        <!-- Visibilidade para abrir o app de e-mail pelo contato do
+             desenvolvedor (seção Sobre); não é permissão. -->
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="mailto" />
         </intent>
     </queries>
 

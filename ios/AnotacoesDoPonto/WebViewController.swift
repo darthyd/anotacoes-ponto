@@ -428,6 +428,15 @@ extension WebViewController: WKNavigationDelegate, WKUIDelegate {
     func webView(_ webView: WKWebView,
                  decidePolicyFor navigationAction: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        // Única saída externa: o e-mail do desenvolvedor (seção Sobre),
+        // aberto no app de e-mail do aparelho. Só este endereço;
+        // qualquer outro mailto continua bloqueado.
+        if let url = navigationAction.request.url,
+           url.absoluteString.hasPrefix("mailto:lucasoliveira.dev@pm.me") {
+            UIApplication.shared.open(url)
+            decisionHandler(.cancel)
+            return
+        }
         guard let url = navigationAction.request.url,
               url.isFileURL,
               let bundlePath = Bundle.main.resourceURL?.standardizedFileURL.path,

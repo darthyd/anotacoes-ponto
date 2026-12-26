@@ -95,6 +95,18 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 String url = request.getUrl().toString();
+                // Única saída externa: o e-mail do desenvolvedor (seção
+                // Sobre), aberto no app de e-mail do aparelho. Só este
+                // endereço; qualquer outro mailto continua bloqueado.
+                if (url.startsWith("mailto:lucasoliveira.dev@pm.me")) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_SENDTO,
+                                Uri.parse(url)));
+                    } catch (ActivityNotFoundException e) {
+                        toast("Nenhum app de e-mail neste aparelho.");
+                    }
+                    return true;
+                }
                 // Só os assets locais; qualquer outra navegação é bloqueada.
                 return !url.startsWith("file:///android_asset/");
             }
