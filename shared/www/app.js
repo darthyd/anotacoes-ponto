@@ -1562,9 +1562,6 @@
         '<p class="about-tagline">Caderno pessoal offline para anotações do ponto eletrônico.</p>' +
         '<p class="about-version">Versão ' + esc(L.APP_VERSION) +
         ' (build ' + esc(L.APP_VERSION_CODE) + ')</p></div></div>' +
-        L.ABOUT_DISCLAIMER.map(function (txt) {
-          return '<p>' + esc(txt) + '</p>';
-        }).join('') +
         '<div class="about-contact">' +
         '<p class="about-dev">Desenvolvido por <strong>' +
         esc(L.DEVELOPER_NAME) + '</strong></p>' +
@@ -1572,6 +1569,9 @@
         ' aria-label="Enviar e-mail para ' + esc(L.DEVELOPER_NAME) +
         ' em ' + esc(L.DEVELOPER_EMAIL) + '">' +
         esc(L.DEVELOPER_EMAIL) + '</a></div>' +
+        L.ABOUT_DISCLAIMER.map(function (txt) {
+          return '<p>' + esc(txt) + '</p>';
+        }).join('') +
         '</section>';
     }
 

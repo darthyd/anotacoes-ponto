@@ -545,5 +545,26 @@ try {
   process.exitCode = 1;
 }
 
+/* v2.3.8: ordem da seção Sobre — identidade, versão, contato do
+   desenvolvedor logo abaixo da versão, isenção por último. */
+try {
+  const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const appJs = read('shared/www/app.js');
+  const about = appJs.slice(appJs.indexOf('Sobre: só leitura'),
+    appJs.indexOf("$('settings-body').innerHTML"));
+  const iVersion = about.indexOf('about-version');
+  const iContact = about.indexOf('about-contact');
+  const iDisclaimer = about.indexOf('L.ABOUT_DISCLAIMER');
+  assert.ok(iVersion >= 0 && iContact > iVersion && iDisclaimer > iContact,
+    'ordem do Sobre quebrada: esperado versão < contato < isenção');
+  assert.strictEqual(about.split('about-contact').length - 1, 1,
+    'contato duplicado na seção Sobre');
+  passed++;
+  console.log('ok - v2.3.8: contato logo abaixo da versão no Sobre');
+} catch (e) {
+  console.error('FALHOU - v2.3.8\n ', e.message);
+  process.exitCode = 1;
+}
+
 console.log('\n' + passed + ' testes de tema passaram' +
   (process.exitCode ? ' (com falhas acima)' : ''));
