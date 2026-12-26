@@ -32,8 +32,8 @@ echo "== aapt2 link =="
   -A assets \
   --min-sdk-version 26 \
   --target-sdk-version 34 \
-  --version-code 11 \
-  --version-name 2.3.2 \
+  --version-code 12 \
+  --version-name 2.3.3 \
   --java "$BUILD/gen" \
   -o "$BUILD/unsigned.apk" \
   "$BUILD"/res-compiled/*.flat

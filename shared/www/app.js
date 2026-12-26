@@ -517,13 +517,9 @@
         (asButtons ? '' : quotaMarkersHTML(balJ)),
         'Faltas justificadas: restam ' + balJ.remaining + ' de ' + balJ.quota +
         ' em ' + period.year + '. Abrir Saldos');
-    } else {
-      html += wrap(
-        '<span class="saldo-label">Justificadas</span>' +
-        '<span class="saldo-big small">Não se aplicam</span>' +
-        '<span class="saldo-sub">a este vínculo</span>',
-        'Faltas justificadas não se aplicam a este vínculo. Abrir Saldos');
     }
+    /* Sem justificadas no vínculo (temporário): nenhum card — o de
+       abonada ocupa a linha inteira sozinho (flex). */
     return html;
   }
   function bindSaldoCards() {
@@ -554,11 +550,12 @@
         '<div class="kv-row"><span>Último gozo</span><span class="kv-value">' +
         (st.reference ? L.formatDateBR(st.reference) : 'não configurado') +
         '</span></div>' +
-        '<div class="kv-row"><span>Faltas justificadas</span>' +
-        '<span class="kv-value">' + (s.justEnabled
-          ? 'restam ' + L.quotaBalance(state.notes, s, 'justificada', period.year, s.closingDay).remaining +
-            ' de ' + s.justQuota + ' em ' + period.year
-          : 'não se aplicam a este vínculo') + '</span></div></div>';
+        (s.justEnabled
+          ? '<div class="kv-row"><span>Faltas justificadas</span>' +
+            '<span class="kv-value">restam ' +
+            L.quotaBalance(state.notes, s, 'justificada', period.year, s.closingDay).remaining +
+            ' de ' + s.justQuota + ' em ' + period.year + '</span></div>'
+          : '') + '</div>';
     } else {
       html += '<div class="panel"><h2>Abonadas</h2>' +
         '<div class="kv-row"><span>Máximo por vigência</span>' +
@@ -1501,9 +1498,11 @@
       '<div class="field"><label for="cfg-base-abonada">Abonadas já usadas em ' + baselineYear + '</label>' +
       '<input id="cfg-base-abonada" type="number" min="0" inputmode="numeric" value="' +
       (d.baselines.abonada[baselineYear] || 0) + '"></div>' +
-      '<div class="field"><label for="cfg-base-justificada">Justificadas já usadas em ' + baselineYear + '</label>' +
-      '<input id="cfg-base-justificada" type="number" min="0" inputmode="numeric" value="' +
-      (d.baselines.justificada[baselineYear] || 0) + '"></div>' +
+      (d.justEnabled
+        ? '<div class="field"><label for="cfg-base-justificada">Justificadas já usadas em ' + baselineYear + '</label>' +
+          '<input id="cfg-base-justificada" type="number" min="0" inputmode="numeric" value="' +
+          (d.baselines.justificada[baselineYear] || 0) + '"></div>'
+        : '') +
       '</div></section>';
 
     /* Tema depois do essencial (perfil/fechamento/faltas/abonadas). */
@@ -1553,7 +1552,7 @@
       '</section>';
 
     html += '<section class="settings-section"><h3>Sobre</h3>' +
-      '<p>Anotações do Ponto v2.3.2 — app offline, sem conta e sem internet. ' +
+      '<p>Anotações do Ponto v2.3.3 — app offline, sem conta e sem internet. ' +
       'As anotações não saem do aparelho, exceto no backup que você exportar.</p></section>';
 
     $('settings-body').innerHTML = html;

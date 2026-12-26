@@ -363,5 +363,32 @@ try {
 }
 
 
+
+/* v2.3.3: temporário sem card/bloco de justificadas ("Não se aplicam"
+   some); efetivo mantém. Widget/resumo/tipo já escondiam. */
+try {
+  const appJs = fs.readFileSync(path.join(__dirname, '../shared/www/app.js'), 'utf8');
+  assert.ok(!/se aplicam/i.test(appJs),
+    'app.js ainda mostra "não se aplicam" para justificadas');
+  const cards = appJs.slice(appJs.indexOf('function saldoCardsHTML'),
+    appJs.indexOf('function bindSaldoCards'));
+  assert.ok(cards.includes('if (s.justEnabled)'),
+    'card de justificadas não está condicionado ao vínculo');
+  assert.strictEqual((cards.match(/saldo-label">Justificadas/g) || []).length, 1,
+    'mais de um card de justificadas (o do temporário voltou)');
+  const saldos = appJs.slice(appJs.indexOf('function renderSaldos'),
+    appJs.indexOf('function renderList'));
+  assert.ok(saldos.includes('(s.justEnabled\n          ? \'<div class="kv-row"><span>Faltas justificadas'),
+    'linha de justificadas em Saldos não some no temporário');
+  assert.ok(appJs.includes("(d.justEnabled\n        ? '<div class=\"field\"><label for=\"cfg-base-justificada\""),
+    'campo de saldo inicial de justificadas aparece sem o direito');
+  passed++;
+  console.log('ok - v2.3.3: temporário sem card de justificadas');
+} catch (e) {
+  console.error('FALHOU - v2.3.3\n ', e.message);
+  process.exitCode = 1;
+}
+
+
 console.log('\n' + passed + ' testes de tema passaram' +
   (process.exitCode ? ' (com falhas acima)' : ''));

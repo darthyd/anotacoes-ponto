@@ -1,5 +1,22 @@
 # Changelog
 
+## v2.3.3 — 2026-12-26
+
+Modo temporário/contratado/seletivo sem card de justificadas, a partir de
+captura real do dono, sem mudar regras, dados ou o perfil efetivo.
+
+- **Início**: some o card "Justificadas / Não se aplicam a este vínculo";
+  o card de abonada (próxima data, intervalo e último gozo) ocupa a
+  linha inteira, sem buraco nem meia largura órfã.
+- **Saldos**: some também a linha "Faltas justificadas — não se aplicam"
+  do painel da próxima abonada.
+- **Ajustes**: sem o direito a justificadas, some o campo "Justificadas
+  já usadas" do saldo inicial (o valor guardado não é apagado). A seção
+  com o interruptor continua, pois é o controle para religar o direito.
+- Widget, resumo copiado, escolha de tipo e filtro já escondiam
+  justificadas nesse vínculo e não mudaram; anotações antigas do tipo
+  continuam visíveis e editáveis na lista.
+
 ## v2.3.2 — 2026-12-26
 
 Botão central "+" da navegação inferior, a partir de duas capturas reais
