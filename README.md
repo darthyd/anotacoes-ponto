@@ -6,10 +6,10 @@ hora extra e hora compensada — organizado pela **vigência de fechamento
 do ponto**, com as folhas de requerimento (PDFs em branco) embutidas para
 abrir, compartilhar, salvar ou imprimir de onde estiver.
 
-Navegação inferior fixa (**Início · Anotações · + Nova · Saldos ·
+Navegação inferior fixa (**Início · Anotações · + · Saldos ·
 Ajustes**): o Início mostra a vigência com progresso até o fechamento, a
 pendência em destaque, os saldos e o resumo da vigência; Saldos detalha
-cotas/intervalo; "+ Nova" abre a escolha de tipo. Fonte **Manrope**
+cotas/intervalo; o botão redondo "+" abre a escolha de tipo. Fonte **Manrope**
 variável embutida offline (`shared/www/fonts/`, licença OFL junto).
 
 - **100% offline, zero permissões**: nem INTERNET o app pede. Os dados
@@ -23,7 +23,7 @@ variável embutida offline (`shared/www/fonts/`, licença OFL junto).
   guarda antes uma cópia dedicada do estado atual, restaurável em
   Ajustes → Backup e nunca sobrescrita pelos salvamentos do dia a dia. A data
   do último backup fica só no aparelho, fora do arquivo exportado.
-- Versão atual: **2.3.0** (Android versionCode 9 / iOS build 9),
+- Versão atual: **2.3.1** (Android versionCode 10 / iOS build 10),
   package/bundle `click.oliveira.anotacoesponto`.
 
 ## Estrutura do repositório (monorepo)
@@ -66,7 +66,7 @@ vez ao salvar — cancelar ou voltar descarta e o tema anterior volta):
 - **Liquid Glass claro** e **Liquid Glass escuro** — o mesmo layout
   clean recolorido em vidro translúcido com blur + saturação, highlight
   especular e gradiente mesh vivo, inspirados no design atual da Apple;
-  o "+ Nova" da barra inferior e a folha do formulário são do mesmo
+  o botão "+" da barra inferior e a folha do formulário são do mesmo
   material, com o gradiente aparecendo desfocado através deles (com
   fallback opaco onde `backdrop-filter` não existe)
 - **AMOLED** (preto puro), **Alto contraste** e **Corinthians**
@@ -188,7 +188,7 @@ preservados; a v2 migra os dados da v1 automaticamente).
 
 ## Git e próximos passos (GitHub)
 
-O repositório local já está versionado (`v1.0.0` baseline até a `v2.3.0` atual; o ciclo 1 de melhoria foi
+O repositório local já está versionado (`v1.0.0` baseline até a `v2.3.1` atual; o ciclo 1 de melhoria foi
 aprovado na rodada 3 — ver `docs/melhorias/ciclo-01/avaliacao.md`; o
 aceite da v2.2.0 está em `docs/aceite-v2.2.0.md`). Os commits foram feitos com a identidade local genérica
 `Basílio (Muse) <muse@local>` — ajuste `git config user.name/email`

@@ -673,7 +673,7 @@
       } else {
         $('notes-list').innerHTML = '<div class="empty">' +
           '<strong>Nenhuma anotação nesta vigência</strong>' +
-          'Registre a primeira tocando em + Nova.<br>' +
+          'Registre a primeira tocando no botão + da barra inferior.<br>' +
           '<button type="button" class="btn primary" id="empty-new">' +
           '+ Nova anotação</button></div>';
         $('empty-new').addEventListener('click', function () { openTypeChooser(); });
@@ -748,7 +748,7 @@
         : '') +
       '<div class="detail-kv"><span class="k">Observação</span>' +
       '<span class="v">' + esc(note.note || 'Sem observação.') + '</span></div>' +
-      '<div class="menu-list" style="margin-top:14px">' +
+      '<div class="menu-list" style="margin-top:var(--gap)">' +
       '<button type="button" class="btn primary" data-detail="toggle">' +
       (note.resolved ? 'Reabrir como pendente' : 'Marcar resolvida') + '</button>' +
       '<button type="button" class="btn secondary" data-detail="edit">Editar</button>' +
@@ -1551,7 +1551,7 @@
       '</section>';
 
     html += '<section class="settings-section"><h3>Sobre</h3>' +
-      '<p>Anotações do Ponto v2.3.0 — app offline, sem conta e sem internet. ' +
+      '<p>Anotações do Ponto v2.3.1 — app offline, sem conta e sem internet. ' +
       'As anotações não saem do aparelho, exceto no backup que você exportar.</p></section>';
 
     $('settings-body').innerHTML = html;
@@ -1741,7 +1741,7 @@
       '<div class="panel"><strong>Arquivo válido</strong>' +
       '<p>' + L.plural(result.state.notes.length, 'anotação', 'anotações') +
       (exported ? '<br>Exportado em ' + esc(exported) : '') + '</p></div>' +
-      '<div class="panel pending-card" style="margin-top:14px">' +
+      '<div class="panel pending-card" style="margin-top:var(--gap)">' +
       '<strong>Os dados atuais serão substituídos</strong>' +
       '<p>Antes disso, o app guarda uma cópia separada do estado atual, ' +
       'restaurável em Ajustes → Backup.</p></div>',

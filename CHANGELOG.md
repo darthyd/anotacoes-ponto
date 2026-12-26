@@ -1,5 +1,30 @@
 # Changelog
 
+## v2.3.1 — 2026-12-26
+
+Correção de espaçamento vertical apontada em captura real, sem mudar
+cores, conteúdo ou comportamento.
+
+- **Saldos**: os blocos (cards Abonadas/Justificadas, card de detalhe,
+  "Nesta vigência" e botões Resumo/Documentos) encostavam um no outro
+  porque o conteúdo vive em `#saldos-body`, fora da regra de gap das
+  telas. Agora usam o mesmo token `--gap: 14px` (padding de tela 20px)
+  das outras telas, no efetivo e no temporário.
+- **Auditoria das outras telas** pelo mesmo problema (margem somando
+  com gap, espaçamento fora do token): em Anotações, o intervalo entre
+  Buscar e a linha de filtros Status volta aos 14px (um `margin: 0`
+  anulava o gap) e a última linha de filtros não soma margem extra; lista de tipos (Nova), menu de ações,
+  detalhe, resumo (16/10 → 14), documentos (10 → 14), campos e linhas
+  de formulário/ajustes (11/10 → 14), subtítulo de modal e linhas que
+  quebram (gap vertical 14) normalizados no token; último card/seção
+  sem margem sobrando no fim. Espaçamentos internos de texto (título →
+  linha, label → campo) mantidos.
+- **Botão central da barra inferior** vira redondo só com "+", sem o
+  texto "Nova" (mesma ação e destaque turquesa, alvo de 56px,
+  `aria-label` "Nova anotação"), levemente elevado sobre a barra; o
+  respiro no fim das telas e o toast seguem medidos pela altura real
+  da barra.
+
 ## v2.3.0 — 2026-12-26
 
 Nova linha de design clean (exportada pelo dono), sem mudar regras de

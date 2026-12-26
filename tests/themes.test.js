@@ -183,7 +183,7 @@ try {
      backdrop-filter volta a quase opaco. */
   assert.ok(appCss.includes('background-color: var(--fab-bg)') &&
     appCss.includes('var(--fab-sheen)') && appCss.includes('var(--fab-border)'),
-    'botão + Nova não usa os tokens de vidro');
+    'botão + não usa os tokens de vidro');
   assert.ok(appCss.includes('background-color: var(--modal-bg)') &&
     appCss.includes('var(--modal-sheen)') &&
     appCss.includes('var(--modal-border)') &&
@@ -298,6 +298,17 @@ try {
   }
   assert.ok(appCss.includes('var(--nav-space'),
     'respiro/toast não medem a altura real da barra');
+  /* v2.3.1: botão central redondo só com "+", gap único entre blocos. */
+  assert.ok(indexHtml.includes('aria-label="Nova anotação">+</button>'),
+    'botão central não é só "+" com aria-label');
+  const navNova = appCss.match(/#bottom-nav button\.nav-nova \{[^}]*\}/)[0];
+  assert.ok(navNova.includes('border-radius: 50%') &&
+    navNova.includes('width: 56px') && navNova.includes('height: 56px'),
+    'botão central não é redondo de 56px');
+  assert.ok(appCss.includes('#saldos-body > * + *'),
+    'Saldos fora da regra de gap entre blocos');
+  assert.ok(!/\.filters \{[^}]*margin:/.test(appCss),
+    '.filters com margin anulando o gap Buscar → filtros');
   assert.ok(appJs.includes('syncNavSpace'), 'JS não mede a barra inferior');
   assert.ok(appJs.includes('openTypeChooser'), 'nova anotação sem escolha de tipo');
   assert.ok(appJs.includes('Motivo (opcional)'), 'digital sem chips de motivo');
