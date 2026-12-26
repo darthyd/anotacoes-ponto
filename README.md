@@ -47,7 +47,8 @@ clipboard/compartilhar, barra de status por tema, feedback tátil).
 ## Temas
 
 Nas ⚙ configurações, com prévia ao vivo (troca instantânea, sem
-recarregar, e a barra de status acompanha):
+recarregar, e a barra de status acompanha; o tema em prévia só fica de
+vez ao salvar — cancelar ou voltar descarta e o tema anterior volta):
 
 - **Sistema** (segue o claro/escuro do aparelho), **Claro**, **Escuro**
 - **Liquid Glass claro** e **Liquid Glass escuro** — vidro translúcido

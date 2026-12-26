@@ -149,7 +149,9 @@
     }
     t.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(hideToast, actionLabel ? 6000 : 2800);
+    /* Mensagem longa (ex.: importação recusada) fica tempo de ler inteira. */
+    toastTimer = setTimeout(hideToast, actionLabel ? 6000
+      : Math.min(10000, Math.max(2800, msg.length * 55)));
   }
   function hideToast() { $('toast').hidden = true; clearTimeout(toastTimer); }
 
@@ -378,7 +380,7 @@
       var active = filterType === t;
       return cardHTML({
         id: t, icon: t, color: typeColorVar(t),
-        title: t === 'hora_compensada' ? 'Hora compens.' : L.TYPES[t].label,
+        title: L.TYPES[t].label,
         badge: 'filtrar', active: active,
         aria: (active ? 'Filtro ativo: ' : 'Filtrar lista por ') +
           L.TYPES[t].label.toLowerCase() + '. ' +
@@ -668,6 +670,11 @@
     /* Um dia por padrão: intervalo só quando "Vários dias" está ligado.
        Editar anotação de vários dias já abre com o controle ligado. */
     draft.multiDay = !!(existing && draft.endDate && draft.endDate > draft.date);
+    /* Declarado ANTES do openModal: o onMount grava o snapshot inicial
+       aqui, e um `var initialSnapshot = null` depois do openModal rodava
+       em seguida e apagava o snapshot — a confirmação de descarte nunca
+       disparava (ciclo 2, R11). */
+    var initialSnapshot = null;
 
     openModal(existing ? 'Editar anotação' : 'Nova anotação',
       '<div class="type-grid" id="f-types" role="group" aria-label="Tipo da anotação"></div>' +
@@ -696,7 +703,6 @@
         startTime: draft.startTime, endTime: draft.endTime, note: draft.note
       });
     }
-    var initialSnapshot = null;
     modalCloseGuard = function () {
       if (initialSnapshot === null || draftSnapshot() === initialSnapshot) {
         return Promise.resolve(true);
@@ -1177,8 +1183,12 @@
 
     /* Tema depois do essencial (perfil/fechamento/faltas/abonadas). */
     html += '<section class="settings-section"><h3>Tema</h3>' +
-      '<p>Toque para ver na hora — vale para o app inteiro, incluindo os ' +
-      'temas <strong>Liquid Glass</strong> de vidro translúcido inspirados no design atual da Apple.</p>' +
+      '<p>Toque num tema para ver a <strong>prévia</strong> na hora, no app inteiro. ' +
+      'É só prévia: o tema só fica de vez ao tocar em <strong>' +
+      (firstRun ? 'Começar a usar' : 'Salvar configurações') +
+      '</strong>; se cancelar ou voltar sem salvar, o tema anterior volta. ' +
+      'Inclui os temas <strong>Liquid Glass</strong> de vidro translúcido ' +
+      'inspirados no design atual da Apple.</p>' +
       '<div class="theme-grid" role="group" aria-label="Escolher tema">' +
       L.THEMES.map(function (t) {
         return '<button type="button" class="theme-option' + (d.theme === t.id ? ' selected' : '') +

@@ -231,5 +231,46 @@ try {
   process.exitCode = 1;
 }
 
+/* Ciclo 2 (revisão cega): regressões de UX que dá para travar no fonte —
+   o comportamento visual em si é conferido nos prints do coordenador. */
+try {
+  const appCss = fs.readFileSync(path.join(__dirname, '../shared/www/app.css'), 'utf8');
+  const appJs = fs.readFileSync(path.join(__dirname, '../shared/www/app.js'), 'utf8');
+  /* R11: o snapshot inicial do formulário precisa ser declarado ANTES do
+     openModal — o onMount grava nele e um `var x = null` depois do
+     openModal apagava o snapshot, desligando a confirmação de descarte. */
+  const form = appJs.slice(appJs.indexOf('function openNoteForm'));
+  assert.ok(form.indexOf('var initialSnapshot') > -1 &&
+    form.indexOf('var initialSnapshot') < form.indexOf('openModal('),
+    'R11: initialSnapshot declarado depois do openModal (descarte sem confirmação)');
+  assert.ok(form.includes("confirmDialog('Descartar anotação?'"),
+    'R11: formulário sem diálogo de descarte');
+  /* R2: toast de mensagem longa não pode ser pílula (vira oval e corta o
+     texto nas bordas curvas). */
+  const toastCss = appCss.match(/#toast \{[^}]*\}/)[0];
+  assert.ok(!toastCss.includes('border-radius: 999px'),
+    'R2: toast voltou a ser pílula');
+  /* R5: a seção Tema diz que é prévia e só fica ao salvar. */
+  assert.ok(appJs.includes('prévia') && appJs.includes('só fica de vez'),
+    'R5: texto do tema não diz que é prévia até salvar');
+  /* R9: período/fechamento têm largura mínima e quebram só entre blocos,
+     em vez de espremer entre os botões até fragmentar as datas. */
+  const periodInfo = appCss.match(/\.period-info \{[^}]*\}/)[0];
+  assert.ok(/flex: 1 1 \d+px/.test(periodInfo) && periodInfo.includes('min-width'),
+    'R9: .period-info sem flex-basis/min-width para quebrar de linha');
+  assert.ok(appCss.includes('.period-info { order: -1; flex-basis: 100%; }'),
+    'R9: em largura estreita o período não ganha linha própria');
+  /* Polimentos: card com o nome inteiro do tipo; restaurar em linha
+     própria para Exportar/Importar não esticarem na altura dele. */
+  assert.ok(!appJs.includes("'Hora compens.'"), 'card voltou a abreviar Hora compensada');
+  assert.ok(appCss.includes('.settings-actions #cfg-restore { flex-basis: 100%; }'),
+    'botão de restaurar fora da linha própria nas ações de backup');
+  passed++;
+  console.log('ok - ciclo 2: descarte, toast, prévia de tema e cabeçalho estreito');
+} catch (e) {
+  console.error('FALHOU - ciclo 2\n ', e.message);
+  process.exitCode = 1;
+}
+
 console.log('\n' + passed + ' testes de tema passaram' +
   (process.exitCode ? ' (com falhas acima)' : ''));

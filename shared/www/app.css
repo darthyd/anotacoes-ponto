@@ -54,10 +54,16 @@ button { font-family: inherit; cursor: pointer; color: inherit; }
   display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap;
   gap: 10px; padding: 0 4px;
 }
-#topbar h1 { font-size: 17px; margin: 0; font-weight: 750; letter-spacing: -.01em; overflow-wrap: break-word; }
+/* Largura efetiva estreita (fonte grande): título e rótulo do período
+   quebram para linhas próprias em vez de espremer e fragmentar palavras
+   (ciclo 2, R9). Em 412px os dois seguem na mesma linha, como antes. */
+#topbar h1 {
+  font-size: 17px; margin: 0; font-weight: 750; letter-spacing: -.01em;
+  flex: 1 1 180px; min-width: min(180px, 100%);
+}
 .period-label {
   font-size: 14px; font-weight: 700; opacity: .95;
-  text-align: right; overflow-wrap: break-word;
+  text-align: right; flex: 1 1 150px; min-width: min(150px, 100%);
 }
 .icon-btn {
   background: var(--header-chip); color: var(--header-text); border: none;
@@ -71,12 +77,17 @@ button { font-family: inherit; cursor: pointer; color: inherit; }
   width: 48px; height: 48px; min-width: 48px; border-radius: 14px;
   font-size: 27px; line-height: 1; flex: none; display: grid; place-items: center;
 }
+/* flex-basis + min-width: sem caber ao lado dos três botões, o bloco do
+   período quebra de linha inteiro (ver @media abaixo) em vez de virar
+   uma coluna estreita fragmentando as datas (ciclo 2, R9). */
 .period-info {
-  flex: 1; text-align: center; min-width: 0;
+  flex: 1 1 190px; text-align: center; min-width: min(190px, 100%);
   display: flex; flex-direction: column; line-height: 1.25;
 }
-#period-range { font-weight: 700; font-size: 14.5px; overflow-wrap: break-word; }
-.period-closing { font-size: 12.5px; opacity: .92; overflow-wrap: break-word; }
+/* Quebra só entre blocos completos (data, "a", data; palavras do
+   fechamento) — nunca dentro de uma data ou palavra. */
+#period-range { font-weight: 700; font-size: 14.5px; }
+.period-closing { font-size: 12.5px; opacity: .92; }
 .current-btn {
   display: block; margin: 6px auto 2px; min-height: 48px;
   background: var(--surface-strong); color: var(--accent);
@@ -578,7 +589,12 @@ main {
   box-shadow: inset 0 0 0 2px var(--accent), inset 0 1px 0 var(--glass-highlight);
 }
 .radio-option small { display: block; font-weight: 400; color: var(--muted); margin-top: 3px; font-size: 12.5px; }
+/* Exportar/Importar lado a lado com a mesma altura; o restaurar (texto
+   longo, duas linhas) fica em linha própria em vez de esticar os dois
+   vizinhos até a altura dele. */
 .settings-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.settings-actions .btn { flex: 1 1 140px; }
+.settings-actions #cfg-restore { flex-basis: 100%; }
 
 /* seletor de temas com prévia (compacto: grade 2 colunas) */
 .theme-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 8px; margin-top: 10px; }
@@ -609,15 +625,20 @@ main {
 .theme-desc { font-size: 12px; color: var(--muted); display: block; margin-top: 2px; line-height: 1.35; }
 
 /* ---------- toast / desfazer ---------- */
+/* Raio moderado, não pílula: com mensagem longa (ex.: importação
+   recusada) o raio de 999px virava um oval e o texto encostava/cortava
+   nas bordas curvas (ciclo 2, R2). */
 #toast {
   position: fixed; left: 50%; transform: translateX(-50%);
   bottom: calc(92px + env(safe-area-inset-bottom, 0px)); z-index: 60;
   background: var(--toast-bg); color: var(--toast-text);
-  border-radius: 999px; padding: 6px 12px 6px 20px; min-height: 52px;
-  font-size: 14.5px; font-weight: 650; box-shadow: var(--shadow-lg);
-  max-width: 92vw; text-align: center;
+  border-radius: 18px; padding: 10px 16px; min-height: 52px;
+  font-size: 14.5px; font-weight: 650; line-height: 1.4;
+  box-shadow: var(--shadow-lg);
+  width: max-content; max-width: min(92vw, 520px);
   display: flex; align-items: center; gap: 10px;
 }
+#toast span { min-width: 0; overflow-wrap: break-word; }
 #toast button {
   background: none; border: none; color: inherit; font-weight: 800;
   font-size: 14.5px; text-decoration: underline; min-height: 48px; padding: 4px 8px;
@@ -638,6 +659,10 @@ main {
   .card-big.quota { font-size: 19px; }
   #topbar h1 { font-size: 15.5px; }
   .period-label { font-size: 13px; }
+  /* Período/fechamento em linha própria, inteiros; navegação e
+     configurações na linha de baixo, sem sobrepor texto (R9). */
+  .period-info { order: -1; flex-basis: 100%; }
+  #btn-settings { margin-left: auto; }
   #fab .fab-text { display: none; }
   #fab { padding: 14px 18px; }
 }

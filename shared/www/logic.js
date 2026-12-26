@@ -547,12 +547,14 @@
     return { savedAt: isValidDateTime(raw.savedAt) ? raw.savedAt : '', state: state };
   }
 
+  /* Identificação da anotação na mensagem ao usuário: posição no arquivo,
+     tipo e data quando dá para ler — sem id técnico (ciclo 2, R2). */
   function noteRef(raw, index) {
-    var parts = ['anotação ' + (index + 1)];
-    if (raw && TYPES[raw.type]) parts.push(TYPES[raw.type].label);
-    if (raw && isValidISO(raw.date)) parts.push('de ' + formatDateBR(raw.date));
-    if (raw && typeof raw.id === 'string' && raw.id) parts.push('(id ' + raw.id.slice(0, 64) + ')');
-    return parts.join(' ');
+    var details = [];
+    if (raw && TYPES[raw.type]) details.push(TYPES[raw.type].label);
+    if (raw && isValidISO(raw.date)) details.push(formatDateBR(raw.date));
+    return 'anotação ' + (index + 1) +
+      (details.length ? ' (' + details.join(', ') + ')' : '');
   }
 
   /* Importação: validação ESTRUTURAL estrita antes de gravar qualquer
@@ -589,7 +591,8 @@
       var err = validateNoteStructure(raw.notes[i], seen);
       if (err) {
         return fail('Não importei nada: a ' + noteRef(raw.notes[i], i) +
-          ' está quebrada (' + err + '). Corrija o arquivo ou exporte de novo.');
+          ' tem um problema (' + err + '). Suas anotações atuais não foram ' +
+          'alteradas. Corrija o arquivo ou exporte o backup de novo.');
       }
     }
     var state = sanitizeState(raw);
@@ -613,12 +616,14 @@
     if (s.justEnabled !== undefined && typeof s.justEnabled !== 'boolean') {
       return 'controle de justificadas ilegível.';
     }
-    var quotas = [['justQuota', 366], ['abonadaQuota', 366],
-                  ['abonadaMaxPerPeriod', 31], ['intervalMonths', 24]];
+    var quotas = [['justQuota', 366, 'cota de justificadas'],
+                  ['abonadaQuota', 366, 'cota de abonadas'],
+                  ['abonadaMaxPerPeriod', 31, 'máximo de abonadas por período'],
+                  ['intervalMonths', 24, 'intervalo da abonada']];
     for (var i = 0; i < quotas.length; i++) {
       var key = quotas[i][0];
       if (s[key] !== undefined && !isIntIn(s[key], key === 'intervalMonths' ? 1 : 0, quotas[i][1])) {
-        return 'valor de cota/intervalo fora da faixa (' + key + ').';
+        return quotas[i][2] + ' fora da faixa.';
       }
     }
     if (s.abonadaMode !== undefined && ['anual', 'intervalo'].indexOf(s.abonadaMode) < 0) {
@@ -658,7 +663,7 @@
      legítimos (migração); campo presente com tipo/valor quebrado rejeita.
      Sem regra de cadastro: data futura, cota e perfil não são conferidos. */
   function validateNoteStructure(raw, seenIds) {
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return 'não é um objeto';
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return 'formato não reconhecido';
     if (!TYPES[raw.type]) return 'tipo desconhecido';
     if (!isValidISO(raw.date)) return 'data inválida';
     if (raw.endDate !== undefined && raw.endDate !== '' && raw.endDate !== null) {
@@ -667,15 +672,17 @@
       if (diffDays(raw.date, raw.endDate) > 365) return 'intervalo maior que um ano';
     }
     if (raw.id !== undefined && raw.id !== null && raw.id !== '') {
-      if (typeof raw.id !== 'string') return 'identificador ilegível';
-      if (seenIds[raw.id]) return 'identificador duplicado';
+      if (typeof raw.id !== 'string') return 'código interno ilegível';
+      if (seenIds[raw.id]) return 'código interno duplicado';
       seenIds[raw.id] = true;
     }
-    var times = ['time', 'startTime', 'endTime'];
+    var times = [['time', 'horário inválido'],
+                 ['startTime', 'hora inicial inválida'],
+                 ['endTime', 'hora final inválida']];
     for (var i = 0; i < times.length; i++) {
-      var v = raw[times[i]];
+      var v = raw[times[i][0]];
       if (v !== undefined && v !== null && v !== '' && !TIME_RE.test(v)) {
-        return 'horário inválido (' + times[i] + ')';
+        return times[i][1];
       }
     }
     if (raw.moment !== undefined && raw.moment !== null && raw.moment !== '' &&

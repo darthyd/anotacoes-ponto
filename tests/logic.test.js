@@ -426,11 +426,18 @@ test('importação: estrutura quebrada rejeita dizendo qual anotação e por qu�
   assert.strictEqual(r.ok, false);
   assert.ok(r.error.includes('anotação 3'), r.error);
   assert.ok(r.error.includes('Abonada'), r.error);
-  assert.ok(r.error.includes('quebrada'), r.error);
+  /* O id técnico não vai para a mensagem ao usuário (ciclo 2, R2):
+     posição/tipo/data identificam a anotação em linguagem simples. */
+  assert.ok(!r.error.includes('(id'), r.error);
+  assert.ok(!r.error.includes('quebrada'), r.error);
   assert.ok(r.error.includes('data inválida'), r.error);
+  assert.ok(r.error.includes('não foram alteradas'), r.error);
   const dup = backupV210();
   dup.notes[1].id = 'n1';
-  assert.ok(L.validateBackup(dup).error.includes('duplicado'));
+  const dupErr = L.validateBackup(dup).error;
+  assert.ok(dupErr.includes('anotação 2 (Abonada, 10/01/2027)'), dupErr);
+  assert.ok(dupErr.includes('duplicado'), dupErr);
+  assert.ok(!dupErr.includes('(id'), dupErr);
   const cfg = backupV210();
   cfg.settings.closingDay = 45;
   assert.ok(L.validateBackup(cfg).error.includes('fechamento'));
