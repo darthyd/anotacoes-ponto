@@ -164,7 +164,8 @@ preservados; a v2 migra os dados da v1 automaticamente).
 ## Git e próximos passos (GitHub)
 
 O repositório local já está versionado (`v1.0.0` baseline, `v2.0.1`
-anterior; a `v2.1.0` ganha tag após a aprovação do ciclo 1). Os commits foram feitos com a identidade local genérica
+anterior e `v2.1.0` atual, aprovada na rodada 3 do ciclo 1 — ver
+`docs/melhorias/ciclo-01/avaliacao.md`). Os commits foram feitos com a identidade local genérica
 `Basílio (Muse) <muse@local>` — ajuste `git config user.name/email`
 para a sua identidade antes do primeiro push, se quiser. Para publicar:
 
