@@ -1,5 +1,22 @@
 # Changelog
 
+## v2.2.3 — 2026-12-26
+
+Correções de layout apontadas em captura real no aparelho, sem mudar
+regra de negócio, permissões ou formato de dados/backup.
+
+- **Cabeçalho alinhado**: título e rótulo do período à esquerda,
+  engrenagem de configurações à direita na mesma linha do título e
+  navegação de período (‹ datas ›) em linha própria centrada. Antes a
+  engrenagem dividia a linha da navegação e caía sozinha abaixo da
+  seta ‹, deixando o cabeçalho torto e alto.
+- **Bolinhas de saldo no fim do card**: nos cards Abonada e Falta
+  justificada a leitura agora é "Restam N" → texto secundário →
+  bolinhas por último, alinhadas à esquerda como o resto do texto.
+  Antes ficavam à direita entre o saldo e o texto, quebrando a
+  leitura. De quebra, o texto secundário não repete mais os dias
+  ("de 6 em 2027 · 0 dias no período · usadas 0").
+
 ## v2.2.2 — 2026-12-26
 
 Novo pacote de ícones do dono, sem mudança de comportamento, regra,
