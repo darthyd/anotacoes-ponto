@@ -12,17 +12,30 @@ import java.io.InputStream;
 final class PdfFiles {
     private PdfFiles() {}
 
+    /** Somente as três folhas embutidas podem ser expostas — whitelist
+     *  exata, sem margem para path traversal. */
+    private static final java.util.Set<String> ALLOWED = new java.util.HashSet<>(
+            java.util.Arrays.asList(
+                    "Autorizacao_Hora_Extra_nova_2026.pdf",
+                    "Requerimento_Compensacao_de_Horas.pdf",
+                    "Requerimento_Falta_Justificada.pdf"));
+
+    static boolean isAllowed(String name) {
+        return name != null && ALLOWED.contains(name);
+    }
+
     static boolean isSafeName(String name) {
-        return name != null
-                && name.matches("[A-Za-z0-9_.-]+\\.pdf")
-                && !name.contains("..");
+        return isAllowed(name);
     }
 
     static File ensure(Context context, String name) throws IOException {
-        if (!isSafeName(name)) throw new IOException("Nome de arquivo inválido: " + name);
+        if (!isAllowed(name)) throw new IOException("Documento não permitido: " + name);
         File dir = new File(context.getCacheDir(), "documentos");
         if (!dir.exists() && !dir.mkdirs()) throw new IOException("Sem acesso ao cache");
         File out = new File(dir, name);
+        if (!out.getCanonicalPath().startsWith(dir.getCanonicalPath() + File.separator)) {
+            throw new IOException("Caminho inválido");
+        }
         File tmp = new File(dir, name + ".tmp");
         try (InputStream in = context.getAssets().open("documentos/" + name);
              FileOutputStream fos = new FileOutputStream(tmp)) {

@@ -51,6 +51,9 @@ public class PdfProvider extends ContentProvider {
 
     @Override
     public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
+        if (mode != null && !mode.equals("r")) {
+            throw new FileNotFoundException("Somente leitura");
+        }
         String name = uri.getLastPathSegment();
         try {
             File f = PdfFiles.ensure(getContext(), name);

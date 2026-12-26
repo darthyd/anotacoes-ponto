@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Anotações do Ponto</string>
+    <string name="widget_description">Período, pendências e saldos do ponto</string>
 </resources>

@@ -8,8 +8,19 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.CancellationSignal;
+import android.os.ParcelFileDescriptor;
+import android.print.PageRange;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintDocumentInfo;
+import android.print.PrintManager;
+import android.view.HapticFeedbackConstants;
+import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -27,12 +38,16 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 
 /**
  * Anotações do Ponto — app offline. A interface é HTML/CSS/JS local
- * (assets/www); esta Activity só cuida de persistência interna, clipboard,
- * backup via seletor de arquivos do Android e abertura dos PDFs embutidos.
- * Sem permissão de INTERNET: nenhum dado sai do aparelho.
+ * (shared/www sincronizado para assets/www); esta Activity cuida de
+ * persistência interna com cópia de segurança, clipboard, backup via
+ * seletor de arquivos, PDFs embutidos (abrir/compartilhar/salvar/imprimir),
+ * cor da barra de status por tema e feedback tátil.
+ * Sem permissão de INTERNET (nem nenhuma outra): nenhum dado sai do aparelho.
  */
 public class MainActivity extends Activity {
 
@@ -56,8 +71,18 @@ public class MainActivity extends Activity {
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(false);
-        settings.setAllowFileAccess(true);
-        settings.setAllowContentAccess(true);
+        // Assets locais (file:///android_asset) continuam acessíveis mesmo
+        // com acesso a arquivos desligado; o resto do sistema de arquivos e
+        // provedores de conteúdo ficam fora do alcance da página.
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setAllowFileAccessFromFileURLs(false);
+        settings.setAllowUniversalAccessFromFileURLs(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setSaveFormData(false);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            settings.setSafeBrowsingEnabled(true);
+        }
         settings.setLoadWithOverviewMode(true);
         settings.setUseWideViewPort(true);
         settings.setBuiltInZoomControls(false);
@@ -71,7 +96,10 @@ public class MainActivity extends Activity {
                 return !url.startsWith("file:///android_asset/");
             }
         });
-        webView.addJavascriptInterface(new Bridge(), "AndroidBridge");
+        Bridge bridge = new Bridge();
+        webView.addJavascriptInterface(bridge, "PontoNative");
+        // Nome antigo mantido para compatibilidade do núcleo compartilhado.
+        webView.addJavascriptInterface(bridge, "AndroidBridge");
         setContentView(webView);
         webView.loadUrl("file:///android_asset/www/index.html");
     }
@@ -94,14 +122,17 @@ public class MainActivity extends Activity {
         runOnUiThread(() -> Toast.makeText(this, msg, Toast.LENGTH_LONG).show());
     }
 
-    /* ---------------- persistência interna ---------------- */
+    /* ---------------- persistência interna com .bak ---------------- */
 
     private File dataFile() {
         return new File(getFilesDir(), "dados.json");
     }
 
-    private synchronized String readData() {
-        File f = dataFile();
+    private File backupFile() {
+        return new File(getFilesDir(), "dados.json.bak");
+    }
+
+    private String readFile(File f) {
         if (!f.exists()) return "";
         try (InputStream in = new FileInputStream(f)) {
             return new String(readAll(in), StandardCharsets.UTF_8);
@@ -110,17 +141,59 @@ public class MainActivity extends Activity {
         }
     }
 
+    private synchronized String readData() {
+        return readFile(dataFile());
+    }
+
+    private synchronized String readBackupData() {
+        return readFile(backupFile());
+    }
+
+    /**
+     * Escrita atômica sem janela de perda: valida o JSON, grava em .tmp com
+     * fsync, copia o arquivo atual (se válido) para .bak e só então troca
+     * o principal via rename atômico.
+     */
     private synchronized boolean writeData(String json) {
+        if (json == null) return false;
+        try {
+            new JSONObject(json); // nunca persiste lixo por cima dos dados bons
+        } catch (Exception e) {
+            return false;
+        }
         File tmp = new File(getFilesDir(), "dados.json.tmp");
-        try (OutputStream out = new FileOutputStream(tmp)) {
+        try (FileOutputStream out = new FileOutputStream(tmp)) {
             out.write(json.getBytes(StandardCharsets.UTF_8));
             out.flush();
+            out.getFD().sync();
         } catch (IOException e) {
             return false;
         }
         File target = dataFile();
-        if (target.exists() && !target.delete()) return false;
-        return tmp.renameTo(target);
+        try {
+            if (target.exists()) {
+                String current = readFile(target);
+                try {
+                    new JSONObject(current);
+                    Files.copy(target.toPath(), backupFile().toPath(),
+                            StandardCopyOption.REPLACE_EXISTING);
+                } catch (Exception ignored) {
+                    // atual já estava corrompido: mantém o .bak anterior
+                }
+            }
+            try {
+                Files.move(tmp.toPath(), target.toPath(),
+                        StandardCopyOption.ATOMIC_MOVE,
+                        StandardCopyOption.REPLACE_EXISTING);
+            } catch (IOException atomicFailed) {
+                Files.move(tmp.toPath(), target.toPath(),
+                        StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (IOException e) {
+            return false;
+        }
+        PontoWidgetProvider.requestUpdate(this);
+        return true;
     }
 
     private static byte[] readAll(InputStream in) throws IOException {
@@ -163,7 +236,7 @@ public class MainActivity extends Activity {
             }
         } else if (requestCode == REQ_SAVE_PDF) {
             boolean done = false;
-            if (ok && pendingPdfName != null) {
+            if (ok && pendingPdfName != null && PdfFiles.isAllowed(pendingPdfName)) {
                 try (InputStream in = getAssets().open("documentos/" + pendingPdfName);
                      OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
                     if (out != null) {
@@ -179,6 +252,48 @@ public class MainActivity extends Activity {
         }
     }
 
+    /* ---------------- impressão de PDF ---------------- */
+
+    private void printPdf(String fileName, String title) {
+        if (!PdfFiles.isAllowed(fileName)) return;
+        PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+        if (pm == null) {
+            toast("Impressão indisponível neste aparelho.");
+            return;
+        }
+        PrintDocumentAdapter adapter = new PrintDocumentAdapter() {
+            @Override
+            public void onLayout(PrintAttributes oldAttributes,
+                                 PrintAttributes newAttributes,
+                                 CancellationSignal cancellationSignal,
+                                 LayoutResultCallback callback,
+                                 Bundle extras) {
+                PrintDocumentInfo info = new PrintDocumentInfo.Builder(fileName)
+                        .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
+                        .setPageCount(PrintDocumentInfo.PAGE_COUNT_UNKNOWN)
+                        .build();
+                callback.onLayoutFinished(info, true);
+            }
+
+            @Override
+            public void onWrite(PageRange[] pages,
+                                ParcelFileDescriptor destination,
+                                CancellationSignal cancellationSignal,
+                                WriteResultCallback callback) {
+                try (InputStream in = getAssets().open("documentos/" + fileName);
+                     OutputStream out = new FileOutputStream(destination.getFileDescriptor())) {
+                    byte[] buf = new byte[8192];
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    callback.onWriteFinished(new PageRange[]{PageRange.ALL_PAGES});
+                } catch (IOException e) {
+                    callback.onWriteFailed("Não consegui preparar o documento para imprimir.");
+                }
+            }
+        };
+        pm.print(title, adapter, new PrintAttributes.Builder().build());
+    }
+
     /* ---------------- ponte JS ---------------- */
 
     public class Bridge {
@@ -186,6 +301,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String loadData() {
             return readData();
+        }
+
+        @JavascriptInterface
+        public String loadBackupData() {
+            return readBackupData();
         }
 
         @JavascriptInterface
@@ -201,6 +321,63 @@ public class MainActivity extends Activity {
                 if (cm != null) {
                     cm.setPrimaryClip(ClipData.newPlainText("Resumo do ponto", text));
                 }
+            });
+        }
+
+        @JavascriptInterface
+        public void shareText(String text, String title) {
+            runOnUiThread(() -> {
+                Intent intent = new Intent(Intent.ACTION_SEND);
+                intent.setType("text/plain");
+                intent.putExtra(Intent.EXTRA_SUBJECT, title);
+                intent.putExtra(Intent.EXTRA_TEXT, text);
+                try {
+                    startActivity(Intent.createChooser(intent, title));
+                } catch (ActivityNotFoundException e) {
+                    toast("Nenhum app para compartilhar neste aparelho.");
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void setStatusBar(String hexColor, boolean darkIcons) {
+            runOnUiThread(() -> {
+                try {
+                    int color = Color.parseColor(hexColor);
+                    Window window = getWindow();
+                    window.setStatusBarColor(color);
+                    window.setNavigationBarColor(color);
+                    View decor = window.getDecorView();
+                    int flags = decor.getSystemUiVisibility();
+                    if (darkIcons) {
+                        flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                        }
+                    } else {
+                        flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                        }
+                    }
+                    decor.setSystemUiVisibility(flags);
+                    webView.setBackgroundColor(color);
+                } catch (IllegalArgumentException ignored) { }
+            });
+        }
+
+        @JavascriptInterface
+        public void haptic(String kind) {
+            runOnUiThread(() -> {
+                int feedback = HapticFeedbackConstants.KEYBOARD_TAP;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    if ("success".equals(kind)) {
+                        feedback = HapticFeedbackConstants.CONFIRM;
+                    } else if ("warning".equals(kind)) {
+                        feedback = HapticFeedbackConstants.REJECT;
+                    }
+                }
+                webView.performHapticFeedback(feedback);
             });
         }
 
@@ -239,6 +416,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void openPdf(String fileName, String title) {
+            if (!PdfFiles.isAllowed(fileName)) return;
             runOnUiThread(() -> {
                 try {
                     PdfFiles.ensure(MainActivity.this, fileName);
@@ -256,6 +434,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void sharePdf(String fileName, String title) {
+            if (!PdfFiles.isAllowed(fileName)) return;
             runOnUiThread(() -> {
                 try {
                     PdfFiles.ensure(MainActivity.this, fileName);
@@ -272,8 +451,13 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void printPdf(String fileName, String title) {
+            runOnUiThread(() -> MainActivity.this.printPdf(fileName, title));
+        }
+
+        @JavascriptInterface
         public void savePdf(String fileName) {
-            if (!PdfFiles.isSafeName(fileName)) return;
+            if (!PdfFiles.isAllowed(fileName)) return;
             pendingPdfName = fileName;
             runOnUiThread(() -> {
                 Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
