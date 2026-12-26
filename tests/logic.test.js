@@ -608,4 +608,62 @@ test('v2.3.3: abonada temporário disponível ou com data do próximo direito', 
     'Poderá tirar a partir de 01/02/2027 · 1 a cada 2 meses');
 });
 
+/* ---------- v2.3.4: temporário não ativa justificada sem virar efetivo ---------- */
+test('v2.3.4: temporário ligando justificada pede confirmação e nada muda', () => {
+  const tp = L.applyPreset(L.defaultSettings(), 'temporario');
+  const res = L.requestJustEnabled(tp, true);
+  assert.strictEqual(res.needsConfirm, true);
+  assert.strictEqual(res.settings.profile, 'temporario');
+  assert.strictEqual(res.settings.justEnabled, false);
+  assert.strictEqual(res.settings.abonadaMode, 'intervalo');
+  /* Confirmar = preset de efetivo inteiro, como selecionar o vínculo. */
+  const confirmado = L.applyPreset(res.settings, 'efetivo');
+  assert.strictEqual(confirmado.profile, 'efetivo');
+  assert.strictEqual(confirmado.justEnabled, true);
+  assert.strictEqual(confirmado.abonadaMode, 'anual');
+  /* Recusar = rascunho intacto (o res.settings já é o estado recusado). */
+  assert.deepStrictEqual(
+    L.sanitizeSettings(res.settings).justEnabled, false);
+});
+test('v2.3.4: efetivo/personalizado ligam e desligam justificada sem pergunta', () => {
+  const ef = L.applyPreset(L.defaultSettings(), 'efetivo');
+  const desligar = L.requestJustEnabled(ef, false);
+  assert.strictEqual(desligar.needsConfirm, false);
+  assert.strictEqual(desligar.settings.justEnabled, false);
+  const ligar = L.requestJustEnabled(desligar.settings, true);
+  assert.strictEqual(ligar.needsConfirm, false);
+  assert.strictEqual(ligar.settings.justEnabled, true);
+  /* Desligar no temporário também é livre (já nasce desligado). */
+  const tp = L.applyPreset(L.defaultSettings(), 'temporario');
+  assert.strictEqual(L.requestJustEnabled(tp, false).needsConfirm, false);
+});
+test('v2.3.4: inverso — virar temporário desliga justificada sem apagar saldo', () => {
+  const ef = L.defaultSettings();
+  ef.baselines.justificada = { '2027': 2 };
+  const tp = L.applyPreset(ef, 'temporario');
+  assert.strictEqual(tp.justEnabled, false);
+  assert.strictEqual(tp.baselines.justificada['2027'], 2);
+});
+test('v2.3.4: importação/estado antigo temporário+justificada é normalizado', () => {
+  const invalido = {
+    app: 'anotacoes-do-ponto', version: 2, onboarded: true,
+    settings: Object.assign(L.applyPreset(L.defaultSettings(), 'temporario'),
+      { justEnabled: true, baselines: { abonada: {}, justificada: { '2027': 3 } } }),
+    notes: [{ id: 'j1', type: 'justificada', date: '2026-12-21',
+      endDate: '2026-12-21', time: '', moment: 'entrada', startTime: '',
+      endTime: '', note: '', resolved: false, createdAt: 1766300000000 }]
+  };
+  const r = L.validateBackup(JSON.parse(JSON.stringify(invalido)));
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.state.settings.profile, 'temporario');
+  assert.strictEqual(r.state.settings.justEnabled, false);
+  assert.strictEqual(r.state.notes.length, 1, 'anotação antiga não é apagada');
+  assert.strictEqual(r.state.settings.baselines.justificada['2027'], 3);
+  /* Carregamento do aparelho e salvamento dos Ajustes passam pelo mesmo
+     sanitize: a combinação inválida não se perpetua. */
+  const carregado = L.sanitizeState({ settings: invalido.settings, notes: [] });
+  assert.strictEqual(carregado.settings.justEnabled, false);
+  assert.strictEqual(L.sanitizeSettings(invalido.settings).justEnabled, false);
+});
+
 console.log('\n' + passed + ' testes passaram' + (process.exitCode ? ' (com falhas acima)' : ''));

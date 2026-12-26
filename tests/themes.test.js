@@ -398,5 +398,27 @@ try {
 }
 
 
+/* v2.3.4: temporário tentando ligar a justificada recebe a pergunta de
+   mudar para efetivo; confirmar aplica o preset inteiro. */
+try {
+  const appJs = fs.readFileSync(path.join(__dirname, '../shared/www/app.js'), 'utf8');
+  const handler = appJs.slice(appJs.indexOf("var justToggle = $('cfg-just-enabled')"),
+    appJs.indexOf("['cfg-just-quota'"));
+  assert.ok(handler.includes('L.requestJustEnabled(draftSettings, wantEnabled)'),
+    'interruptor da justificada sem a regra do temporário');
+  assert.ok(handler.includes("confirmDialog('Mudar para servidor efetivo?'"),
+    'sem confirmação ao temporário tentar ativar justificada');
+  assert.ok(handler.includes("'Mudar para efetivo', 'Manter temporário'"),
+    'confirmação sem as opções mudar/manter');
+  assert.ok(handler.includes("L.applyPreset(draftSettings, 'efetivo')"),
+    'confirmar não aplica o preset de efetivo inteiro');
+  passed++;
+  console.log('ok - v2.3.4: temporário só ativa justificada virando efetivo');
+} catch (e) {
+  console.error('FALHOU - v2.3.4\n ', e.message);
+  process.exitCode = 1;
+}
+
+
 console.log('\n' + passed + ' testes de tema passaram' +
   (process.exitCode ? ' (com falhas acima)' : ''));

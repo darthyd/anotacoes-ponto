@@ -439,6 +439,24 @@
     return s;
   }
 
+  /* Pedido para ligar/desligar a falta justificada nos Ajustes.
+     Falta justificada é só de servidor efetivo: com vínculo temporário,
+     tentar ligar NÃO aplica nada e devolve needsConfirm — a interface
+     pergunta se quer mudar para efetivo; confirmando, aplica-se o preset
+     de efetivo inteiro (applyPreset), recusando fica tudo como estava.
+     Nos demais vínculos liga/desliga livre, marcando o perfil como
+     personalizado (mexeu num controle avulso). */
+  function requestJustEnabled(settings, enabled) {
+    var s = JSON.parse(JSON.stringify(settings));
+    if (enabled && s.profile === 'temporario') {
+      s.justEnabled = false;
+      return { needsConfirm: true, settings: s };
+    }
+    s.justEnabled = !!enabled;
+    s.profile = 'personalizado';
+    return { needsConfirm: false, settings: s };
+  }
+
 
   /* ---------------- temas ---------------- */
   /* Metadados dos temas (tokens visuais ficam em themes.css). statusBar é a
@@ -494,6 +512,12 @@
     s.profile = ['efetivo', 'temporario', 'personalizado'].indexOf(raw.profile) >= 0
       ? raw.profile : d.profile;
     s.justEnabled = raw.justEnabled === undefined ? d.justEnabled : !!raw.justEnabled;
+    /* Normalização v2.3.4: temporário não tem falta justificada. Estado
+       antigo no aparelho ou backup importado com essa combinação é
+       corrigido aqui (cobre carregamento, importação e salvamento dos
+       Ajustes, que passam por esta função) desligando a justificada —
+       sem apagar anotações nem o saldo inicial guardado. */
+    if (s.profile === 'temporario') s.justEnabled = false;
     s.justQuota = clampInt(raw.justQuota, 0, 366, d.justQuota);
     s.abonadaMode = raw.abonadaMode === 'intervalo' ? 'intervalo' : 'anual';
     s.abonadaQuota = clampInt(raw.abonadaQuota, 0, 366, d.abonadaQuota);
@@ -898,7 +922,8 @@
     saldoLines: saldoLines, quotaBalance: quotaBalance,
     typeAvailabilityDescription: typeAvailabilityDescription,
     summaryText: summaryText, defaultSettings: defaultSettings,
-    applyPreset: applyPreset, THEMES: THEMES, themeById: themeById,
+    applyPreset: applyPreset, requestJustEnabled: requestJustEnabled,
+    THEMES: THEMES, themeById: themeById,
     resolveTheme: resolveTheme, sanitizeSettings: sanitizeSettings,
     sanitizeState: sanitizeState, validateBackup: validateBackup, plural: plural,
     buildBackupPayload: buildBackupPayload, withDeviceMeta: withDeviceMeta,

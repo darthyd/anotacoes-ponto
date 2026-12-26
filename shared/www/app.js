@@ -1552,7 +1552,7 @@
       '</section>';
 
     html += '<section class="settings-section"><h3>Sobre</h3>' +
-      '<p>Anotações do Ponto v2.3.3 — app offline, sem conta e sem internet. ' +
+      '<p>Anotações do Ponto v2.3.4 — app offline, sem conta e sem internet. ' +
       'As anotações não saem do aparelho, exceto no backup que você exportar.</p></section>';
 
     $('settings-body').innerHTML = html;
@@ -1593,9 +1593,26 @@
     });
     var justToggle = $('cfg-just-enabled');
     if (justToggle) justToggle.addEventListener('change', function () {
+      var wantEnabled = justToggle.checked;
       readSettingsForm();
-      draftSettings.profile = 'personalizado';
+      var res = L.requestJustEnabled(draftSettings, wantEnabled);
+      draftSettings = res.settings;
       renderSettings();
+      if (!res.needsConfirm) return;
+      /* Temporário tentando ligar a justificada: nada foi aplicado.
+         Pergunta se quer mudar para efetivo; confirmando, muda tudo
+         como se tivesse selecionado o vínculo efetivo. */
+      confirmDialog('Mudar para servidor efetivo?',
+        'Falta justificada é só para servidores efetivos — no vínculo ' +
+        'temporário / processo seletivo ela não existe.\n\n' +
+        'Quer mudar o vínculo para efetivo? A falta justificada é ' +
+        'ativada junto e a abonada volta a ser por cota anual, como ao ' +
+        'selecionar "Efetivo" acima. Se manter temporário, nada muda.',
+        'Mudar para efetivo', 'Manter temporário').then(function (ok) {
+        if (!ok) return;
+        draftSettings = L.applyPreset(draftSettings, 'efetivo');
+        renderSettings();
+      });
     });
     ['cfg-just-quota', 'cfg-ab-quota', 'cfg-ab-max', 'cfg-interval-months',
      'cfg-last-taken', 'cfg-count-start'].forEach(function (id) {
