@@ -697,21 +697,49 @@ test('v0.3.11: settingsChanged — tema/campo/baseline alterados contam', () => 
   assert.strictEqual(muda(d => { d.lastTaken = '2026-12-01'; }), true, 'último gozo');
 });
 
-/* v0.4.0: seletor de mês — opções de vigência ao redor da exibida. */
-test('v0.4.0: monthOptions — alcance, atual e exibida marcados', () => {
-  const opts = L.monthOptions('2027-01', '2027-01', 17, 60);
-  assert.strictEqual(opts.length, 121);
-  assert.strictEqual(opts[0].key, '2022-01');
-  assert.strictEqual(opts[120].key, '2032-01');
-  const jan = opts.filter(o => o.key === '2027-01')[0];
+/* v0.4.1: roda seletora de mês — começa em jan/2027, futuro de
+   5 anos, escala por distância do centro. */
+test('v0.4.1: monthWheelOptions — início jan/2027 e alcance', () => {
+  const opts = L.monthWheelOptions('2027-01', '2027-01', 17);
+  assert.strictEqual(opts[0].key, '2027-01', 'nada antes de jan/2027');
+  assert.strictEqual(opts[opts.length - 1].key, '2032-01', '5 anos à frente');
+  assert.strictEqual(opts.length, 61);
+  const jan = opts[0];
   assert.strictEqual(jan.isCurrent, true);
   assert.strictEqual(jan.isViewed, true);
   assert.strictEqual(jan.start, '2026-12-18');
   assert.strictEqual(jan.end, '2027-01-17');
   assert.strictEqual(jan.label, 'janeiro/2027');
-  const outra = L.monthOptions('2026-12', '2027-01', 17, 2);
-  assert.strictEqual(outra.filter(o => o.isViewed)[0].key, '2026-12');
-  assert.strictEqual(outra.filter(o => o.isCurrent)[0].key, '2027-01');
+  /* Exibida distante empurra o fim; exibida anterior a jan/2027 não
+     entra (só pelas setas) e a roda abre no item mais próximo. */
+  const longe = L.monthWheelOptions('2030-06', '2027-01', 17);
+  assert.strictEqual(longe[0].key, '2027-01');
+  assert.strictEqual(longe[longe.length - 1].key, '2035-06');
+  const passada = L.monthWheelOptions('2026-12', '2026-12', 17);
+  assert.strictEqual(passada[0].key, '2027-01');
+  assert.ok(!passada.some(o => o.isViewed));
+  assert.strictEqual(passada[passada.length - 1].key, '2032-01');
+});
+test('v0.4.1: wheelItemStyle — gradiente do centro para fora', () => {
+  const c = L.wheelItemStyle(0);
+  assert.strictEqual(c.fontSize, 31);
+  assert.strictEqual(c.weight, 800);
+  assert.strictEqual(c.opacity, 1);
+  assert.strictEqual(c.tilt, 0);
+  const sizes = [0, 0.5, 1, 1.5, 2, 3, 6].map(d => L.wheelItemStyle(d).fontSize);
+  for (let i = 1; i < sizes.length; i++) {
+    assert.ok(sizes[i] <= sizes[i - 1], 'tamanho não cresce ao afastar');
+  }
+  const ops = [0, 1, 2, 3, 6, 20].map(d => L.wheelItemStyle(d).opacity);
+  for (let i = 1; i < ops.length; i++) {
+    assert.ok(ops[i] <= ops[i - 1], 'opacidade não cresce ao afastar');
+  }
+  assert.ok(L.wheelItemStyle(20).opacity >= 0.12, 'piso de opacidade');
+  assert.strictEqual(L.wheelItemStyle(1).fontSize, 23.5);
+  assert.strictEqual(L.wheelItemStyle(-1).fontSize, 23.5, 'simétrico');
+  assert.strictEqual(L.wheelItemStyle(2).tilt, -26);
+  assert.strictEqual(L.wheelItemStyle(-2).tilt, 26);
+  assert.strictEqual(L.wheelItemStyle(99).tilt, -39, 'inclinação com teto');
 });
 
 /* v0.4.0: "Nesta vigência" dinâmico — pendência > ocorrência > zerado. */

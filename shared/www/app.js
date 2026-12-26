@@ -179,9 +179,13 @@
     $('modal-backdrop').hidden = false;
     modalOpen = true;
     if (onMount) onMount($('modal-body'), foot);
-    var first = $('modal-body').querySelector('input, select, button:not([disabled])');
-    if (first) first.focus({ preventScroll: true });
-    else $('modal-close').focus({ preventScroll: true });
+    /* Se o onMount já focou algo dentro do modal (ex.: a roda de
+       meses), não rouba o foco para o primeiro botão/X. */
+    if (!$('modal').contains(document.activeElement)) {
+      var first = $('modal-body').querySelector('input, select, button:not([disabled])');
+      if (first) first.focus({ preventScroll: true });
+      else $('modal-close').focus({ preventScroll: true });
+    }
   }
   function closeModal() {
     modalCloseGuard = null;
@@ -2020,61 +2024,137 @@
   function shiftPeriod(delta) {
     viewPeriodKey = L.shiftPeriodKey(viewPeriodKey, delta); render();
   }
-  /* Seletor de mês (v0.4.0): tocar no mês do topo abre o modal com a
-     lista rolável de vigências (±5 anos), no material do tema — o
-     modal já é vidro translúcido com blur nos Liquid Glass, opaco
-     nos temas opacos e acompanha o degradê via tokens. Abre rolado
-     até a vigência exibida; a atual (a de hoje) vem marcada. */
+  /* Roda seletora de mês (v0.4.1, protótipo aprovado pelo dono):
+     tocar no mês do topo abre a roda centralizada sem contorno —
+     selecionado maior no centro, vizinhos encolhendo e apagando dos
+     dois lados, escala/opacidade dinâmicas durante a rolagem e snap
+     no mês central ao parar. Começa em janeiro/2027 (nada de
+     passado) e vai 5 anos à frente; vigência anterior continua
+     alcançável só pelas setas ‹ › — se a exibida for anterior, a
+     roda abre centrada em jan/2027. Confirmar troca a vigência no
+     app inteiro; Cancelar/X/toque fora/voltar fecham sem trocar.
+     Material por tema pelo modal existente (vidro translúcido com
+     blur, opacos opacos, degradê via tokens, Corinthians
+     monocromático pela banda em --accent-soft). */
+  var MONTHS_SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun',
+                      'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  function wheelRangeLabel(o) {
+    var a = L.parseISO(o.start), b = L.parseISO(o.end);
+    return a.d + ' de ' + MONTHS_SHORT[a.m - 1] + ' de ' + a.y +
+      ' a ' + b.d + ' de ' + MONTHS_SHORT[b.m - 1] + ' de ' + b.y;
+  }
   function openMonthPicker() {
     var s = settings();
     var currentKey = L.periodForDate(todayISO(), s.closingDay).key;
-    var opts = L.monthOptions(viewPeriodKey, currentKey, s.closingDay, 60);
-    var html = '<p class="modal-subtitle">Vigência de referência ' +
-      '(fecha dia ' + s.closingDay + ').</p>' +
-      '<div class="month-list" role="listbox" aria-label="Meses de referência">' +
-      opts.map(function (o) {
-        return '<button type="button" class="month-option' +
-          (o.isViewed ? ' viewed' : '') + '" role="option" data-month="' +
-          o.key + '" aria-selected="' + o.isViewed + '" aria-label="' +
-          esc(capitalize(o.label)) + ', de ' + L.formatDateBR(o.start) +
-          ' a ' + L.formatDateBR(o.end) +
+    var opts = L.monthWheelOptions(viewPeriodKey, currentKey, s.closingDay);
+    var initial = 0;
+    opts.forEach(function (o, i) { if (o.isViewed) initial = i; });
+    var html = '<p class="modal-subtitle wheel-hint">Role para escolher a vigência</p>' +
+      '<div class="month-wheel-wrap">' +
+      '<div class="month-wheel-band" aria-hidden="true"></div>' +
+      '<div class="month-wheel" id="month-wheel" role="listbox" tabindex="0" ' +
+      'aria-label="Mês de referência. Role ou use as setas para escolher a vigência.">' +
+      opts.map(function (o, i) {
+        return '<div class="month-wheel-item" role="option" id="month-opt-' + i +
+          '" data-index="' + i + '" data-month="' + o.key +
+          '" aria-selected="' + (i === initial) + '" aria-label="' +
+          esc(capitalize(L.MONTHS[o.month - 1]) + ' de ' + o.year) +
+          ', vigência de ' + esc(wheelRangeLabel(o)) +
           (o.isCurrent ? ', vigência atual' : '') +
           (o.isViewed ? ', exibida agora' : '') + '">' +
-          '<span class="m-check" aria-hidden="true">' +
-          (o.isViewed ? '✓' : '') + '</span>' +
-          '<span><span class="m-label">' + esc(capitalize(o.label)) +
-          '</span><br><span class="m-range">' +
-          L.formatDateShort(o.start) + ' a ' + L.formatDateBR(o.end) +
-          '</span></span>' +
-          (o.isCurrent ? '<span class="m-tag">atual</span>' : '') +
-          '</button>';
-      }).join('') + '</div>';
-    openModal('Escolher vigência', html, function (body) {
-      var viewed = body.querySelector('.month-option.viewed');
-      if (viewed) {
-        viewed.scrollIntoView({ block: 'center' });
-        viewed.focus({ preventScroll: true });
-      }
-      Array.prototype.forEach.call(
-        body.querySelectorAll('.month-option'), function (el) {
-          el.addEventListener('click', function () {
-            viewPeriodKey = el.dataset.month;
-            closeModal();
-            render();
-            haptic('light');
-          });
+          '<span class="mw-name">' +
+          esc(capitalize(L.MONTHS[o.month - 1]) + ' de ' + o.year) +
+          (o.isCurrent ? ' <span class="mw-tag">atual</span>' : '') +
+          '</span>' +
+          '<span class="mw-range">' + esc(wheelRangeLabel(o)) + '</span>' +
+          '</div>';
+      }).join('') + '</div></div>';
+    openModal('Mês de referência', html, function (body, foot) {
+      var wheel = body.querySelector('#month-wheel');
+      var items = Array.prototype.slice.call(
+        wheel.querySelectorAll('.month-wheel-item'));
+      var itemH = items[0].offsetHeight || 58;
+      var selected = initial;
+      var reduced = window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      function paint() {
+        var center = wheel.scrollTop / itemH;
+        items.forEach(function (el, i) {
+          var st = L.wheelItemStyle(i - center);
+          var name = el.querySelector('.mw-name');
+          name.style.fontSize = st.fontSize + 'px';
+          name.style.fontWeight = st.weight;
+          el.style.opacity = st.opacity;
+          el.style.transform = 'rotateX(' + st.tilt + 'deg)';
+          el.classList.toggle('centered', i === selected);
         });
-      body.addEventListener('keydown', function (e) {
-        if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-        var items = Array.prototype.slice.call(
-          body.querySelectorAll('.month-option'));
-        var i = items.indexOf(document.activeElement);
-        if (i < 0) return;
-        e.preventDefault();
-        var next = items[i + (e.key === 'ArrowDown' ? 1 : -1)];
-        if (next) next.focus();
+        wheel.setAttribute('aria-activedescendant', 'month-opt-' + selected);
+      }
+      function syncSelected() {
+        var idx = Math.max(0, Math.min(items.length - 1,
+          Math.round(wheel.scrollTop / itemH)));
+        if (idx !== selected) {
+          selected = idx;
+          items.forEach(function (el, i) {
+            el.setAttribute('aria-selected', i === selected);
+          });
+        }
+        paint();
+      }
+      function goTo(idx, smooth) {
+        idx = Math.max(0, Math.min(items.length - 1, idx));
+        wheel.scrollTo({
+          top: idx * itemH,
+          behavior: smooth && !reduced ? 'smooth' : 'auto'
+        });
+        selected = idx;
+        items.forEach(function (el, i) {
+          el.setAttribute('aria-selected', i === selected);
+        });
+        paint();
+      }
+      var raf = 0;
+      wheel.addEventListener('scroll', function () {
+        if (raf) return;
+        raf = requestAnimationFrame(function () { raf = 0; syncSelected(); });
+      }, { passive: true });
+      items.forEach(function (el, i) {
+        el.addEventListener('click', function () {
+          /* Tocar num vizinho rola até ele; tocar no central confirma. */
+          if (i === selected &&
+              Math.abs(wheel.scrollTop - i * itemH) < 2) confirmPick();
+          else goTo(i, true);
+        });
       });
-    });
+      function confirmPick() {
+        viewPeriodKey = opts[selected].key;
+        closeModal();
+        render();
+        haptic('light');
+      }
+      wheel.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+          e.preventDefault(); goTo(selected + 1, true);
+        } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+          e.preventDefault(); goTo(selected - 1, true);
+        } else if (e.key === 'Home') {
+          e.preventDefault(); goTo(0, true);
+        } else if (e.key === 'End') {
+          e.preventDefault(); goTo(items.length - 1, true);
+        } else if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault(); confirmPick();
+        }
+        /* Escape cai no handler global (voltar): fecha sem trocar. */
+      });
+      foot.querySelector('#wheel-cancel')
+        .addEventListener('click', closeModal);
+      foot.querySelector('#wheel-confirm')
+        .addEventListener('click', confirmPick);
+      goTo(initial, false);
+      wheel.focus({ preventScroll: true });
+    },
+    '<button type="button" class="btn secondary" id="wheel-cancel">Cancelar</button>' +
+    '<button type="button" class="btn primary" id="wheel-confirm">Confirmar</button>');
   }
   $('period-label-btn').addEventListener('click', openMonthPicker);
   $('list-period-btn').addEventListener('click', openMonthPicker);

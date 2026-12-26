@@ -97,27 +97,74 @@ main {
 .period-range-btn { min-height: 48px; margin-top: -8px; }
 .period-chev { width: 18px; height: 18px; flex: none; color: var(--muted); }
 .period-range-btn .period-chev { width: 15px; height: 15px; }
-/* Lista rolável do seletor de mês: material do modal do tema (vidro
-   translúcido com blur, opaco nos opacos, degradê onde o tema é
-   degradê via --modal-sheen/--surface). */
-.month-list { display: flex; flex-direction: column; }
-.month-option {
-  display: flex; align-items: center; gap: 10px; width: 100%;
-  min-height: 48px; padding: 8px 12px; text-align: left;
-  background: none; border: none; border-radius: var(--radius-sm);
-  border-top: var(--border-width) solid var(--border);
-  color: var(--text); font-size: 15px; overflow-wrap: break-word;
+/* Roda seletora de mês (v0.4.1, protótipo aprovado): sem caixa nem
+   contorno — nomes centrados flutuando no material do modal,
+   selecionado maior no centro sobre banda sutil sem borda pesada,
+   vizinhos menores e apagados (escala/opacidade dinâmicas via JS +
+   wheelItemStyle). Material por tema: a banda usa --accent-soft
+   (turquesa suave nos temas coloridos, branco/cinza no Corinthians
+   monocromático, azul suave no alto contraste) e o intervalo usa
+   --accent. Rolagem nativa com snap e inércia; overscroll contido
+   para não arrastar a página atrás. */
+.wheel-hint { text-align: center; margin-bottom: 2px; }
+.month-wheel-wrap {
+  position: relative;
+  --wheel-h: min(372px, 52dvh);
+  --wheel-item: 58px;
 }
-.month-option:first-child { border-top: none; }
-.month-option .m-label { font-weight: 700; }
-.month-option .m-range { color: var(--muted); font-size: 13px; }
-.month-option .m-tag {
-  margin-left: auto; flex: none; font-size: 12px; font-weight: 800;
-  color: var(--accent);
+.month-wheel-band {
+  position: absolute; left: 6px; right: 6px; top: 50%;
+  height: 68px; transform: translateY(-50%);
+  border-radius: 18px; background: var(--accent-soft);
+  /* Banda bem sutil como no protótipo (~13% do acento), derivada do
+     token para acompanhar cada tema; fallback acima. */
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+  pointer-events: none;
 }
-.month-option.viewed { background: var(--accent-soft); }
-.month-option.viewed .m-label { font-weight: 800; }
-.month-option .m-check { flex: none; width: 20px; text-align: center; color: var(--accent); font-weight: 800; }
+.month-wheel {
+  position: relative; height: var(--wheel-h);
+  overflow-y: auto; overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  padding-block: calc((var(--wheel-h) - var(--wheel-item)) / 2);
+  perspective: 640px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%);
+  scrollbar-width: none;
+}
+.month-wheel::-webkit-scrollbar { display: none; }
+/* Foco da roda indicado na banda, sem desenhar caixa/contorno ao
+   redor da lista (o protótipo aprovado não tem contorno). */
+.month-wheel:focus-visible { outline: none; }
+.month-wheel-wrap:focus-within .month-wheel-band {
+  box-shadow: inset 0 0 0 2px var(--focus), inset 0 1px 0 var(--glass-highlight);
+}
+.month-wheel-item {
+  height: var(--wheel-item); min-height: 48px;
+  scroll-snap-align: center;
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; text-align: center;
+  color: var(--text); cursor: pointer; overflow: visible;
+  transform-origin: center center;
+}
+.month-wheel-item .mw-name {
+  display: block; line-height: 1.15; overflow-wrap: break-word;
+  max-width: 100%;
+}
+.month-wheel-item .mw-tag {
+  font-size: 12px; font-weight: 800; color: var(--accent);
+  vertical-align: middle;
+}
+.month-wheel-item .mw-range {
+  display: block; font-size: 12.5px; font-weight: 600;
+  color: var(--accent); margin-top: 3px; letter-spacing: .02em;
+  visibility: hidden; overflow-wrap: break-word; max-width: 100%;
+}
+.month-wheel-item.centered .mw-range { visibility: visible; }
+.month-wheel-item.centered { z-index: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .month-wheel { scroll-behavior: auto; }
+}
 .period-nav { display: flex; gap: 6px; flex: none; margin-left: auto; }
 .nav-btn {
   background: transparent; color: var(--text);

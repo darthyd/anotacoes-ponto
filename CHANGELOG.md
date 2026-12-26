@@ -1,5 +1,34 @@
 # Changelog
 
+## v0.4.1 — 2026-12-26
+
+**Roda seletora de mês** (protótipo aprovado pelo dono, substituindo
+a lista da v0.4.0): tocar no mês do topo abre a roda centralizada
+sem contorno/caixa — nomes centrados flutuando no material do modal,
+mês selecionado maior e forte no centro sobre banda sutil sem borda
+pesada, vizinhos progressivamente menores e mais apagados dos dois
+lados, com escala/opacidade/inclinação dinâmicas conforme a posição
+durante a rolagem e snap no mês central ao parar. Sob o mês
+selecionado, o intervalo da vigência; título "Mês de referência",
+dica "Role para escolher a vigência" e Cancelar/Confirmar no rodapé.
+Abre com a vigência exibida no centro; Confirmar (ou Enter, ou tocar
+no mês já central) troca a vigência no app inteiro e fecha;
+Cancelar, X, toque fora, Escape e voltar do Android fecham sem
+trocar; tocar num vizinho rola até ele. A lista **começa em
+janeiro/2027** ("a gente não vai trabalhar com coisas passadas") e
+vai até 5 anos à frente da vigência mais distante entre a atual e a
+exibida; vigência anterior a jan/2027 continua alcançável só pelas
+setas ‹ › do cabeçalho (se a exibida for anterior, a roda abre
+centrada em jan/2027). Material por tema pelo modal existente:
+Liquid Glass translúcido com blur e saturação, opacos opacos,
+degradê onde o tema é degradê e Corinthians monocromático (banda e
+destaque em branco/cinza, derivados do token de acento). Acessível:
+listbox com aria-activedescendant, foco contido e indicado na banda
+(sem caixa ao redor da lista), setas/Home/End movem o centro, alvo
+de 58px por item, rolagem com inércia e overscroll contido,
+prefers-reduced-motion sem animação brusca. Lógica pura testável:
+`monthWheelOptions` e `wheelItemStyle` em `logic.js`.
+
 ## v0.4.0 — 2026-12-26
 
 Leva de quatro itens autorizada pelo dono (capturas dele no S25):

@@ -37,8 +37,8 @@
   /* Versão do app (seção Sobre dos Ajustes). Bump de versão atualiza
      junto: manifesto Android, build.sh, projeto iOS e estas constantes
      (ver AGENTS.md) — o teste de temas confere que não divergem. */
-  var APP_VERSION = '0.4.0';
-  var APP_VERSION_CODE = 24;
+  var APP_VERSION = '0.4.1';
+  var APP_VERSION_CODE = 25;
 
   /* Contato do desenvolvedor (seção Sobre). O mailto é a única
      navegação externa permitida: Android e iOS interceptam só este
@@ -131,14 +131,22 @@
     var r = parseISO(addMonthsClamp(toISO(+p[0], +p[1], 1), delta));
     return r.y + '-' + pad(r.m);
   }
-  /* Opções do seletor de mês: vigências ao redor da exibida (±5 anos
-     por padrão), com a vigência atual (a de hoje) e a exibida
-     marcadas. A lista do modal abre rolada até a exibida. */
-  function monthOptions(viewedKey, currentKey, closingDay, radius) {
-    var r = radius == null ? 60 : radius;
+  /* Roda seletora de mês (v0.4.1, protótipo aprovado pelo dono):
+     começa em janeiro/2027 — "a gente não vai trabalhar com coisas
+     passadas" — e vai até 5 anos à frente da vigência mais distante
+     entre a atual (a de hoje) e a exibida. Vigência anterior a
+     jan/2027 não entra na roda: continua alcançável só pelas setas
+     ‹ › do cabeçalho (navegação existente não quebra); se a exibida
+     for anterior, a roda abre centrada em jan/2027, o item mais
+     próximo. A atual e a exibida vêm marcadas. */
+  var MONTH_WHEEL_START = '2027-01';
+  function monthWheelOptions(viewedKey, currentKey, closingDay) {
+    var start = MONTH_WHEEL_START;
+    var far = viewedKey > currentKey ? viewedKey : currentKey;
+    if (far < start) far = start;
+    var end = shiftPeriodKey(far, 60);
     var opts = [];
-    for (var d = -r; d <= r; d++) {
-      var key = shiftPeriodKey(viewedKey, d);
+    for (var key = start; ; key = shiftPeriodKey(key, 1)) {
       var p = periodByKey(key, closingDay);
       opts.push({
         key: key, year: p.year, month: p.month,
@@ -146,8 +154,41 @@
         isCurrent: key === currentKey,
         isViewed: key === viewedKey
       });
+      if (key === end) break;
     }
     return opts;
+  }
+  /* Estilo de um item da roda pela distância (em itens, pode ser
+     fracionária durante a rolagem) até o centro: selecionado maior e
+     forte, vizinhos progressivamente menores e apagados, com leve
+     inclinação de roda. Interpolação linear entre âncoras do
+     protótipo aprovado; além de 3 itens, mantém o menor tamanho e
+     segue apagando até o piso. */
+  var WHEEL_ANCHORS = [
+    { size: 31, weight: 800, opacity: 1 },
+    { size: 23.5, weight: 650, opacity: 0.72 },
+    { size: 19, weight: 600, opacity: 0.46 },
+    { size: 16, weight: 550, opacity: 0.28 }
+  ];
+  function wheelItemStyle(distance) {
+    var d = Math.abs(+distance || 0);
+    var a, b, t;
+    if (d >= WHEEL_ANCHORS.length - 1) {
+      a = WHEEL_ANCHORS[WHEEL_ANCHORS.length - 1];
+      return {
+        fontSize: a.size, weight: a.weight,
+        opacity: Math.max(0.12, a.opacity - (d - 3) * 0.08),
+        tilt: Math.max(-3, Math.min(3, +distance || 0)) * -13 || 0
+      };
+    }
+    var i = Math.floor(d);
+    a = WHEEL_ANCHORS[i]; b = WHEEL_ANCHORS[i + 1]; t = d - i;
+    return {
+      fontSize: a.size + (b.size - a.size) * t,
+      weight: Math.round(a.weight + (b.weight - a.weight) * t),
+      opacity: a.opacity + (b.opacity - a.opacity) * t,
+      tilt: Math.max(-3, Math.min(3, +distance || 0)) * -13 || 0
+    };
   }
 
   /* Resumo dinâmico "Nesta vigência" (v0.4.0): todos os tipos entram
@@ -1029,7 +1070,8 @@
     addMonthsClamp: addMonthsClamp, effectiveClosing: effectiveClosing,
     periodForDate: periodForDate, periodByKey: periodByKey,
     shiftPeriodKey: shiftPeriodKey, defaultDateForPeriod: defaultDateForPeriod,
-    monthOptions: monthOptions, vigenciaSummary: vigenciaSummary,
+    monthWheelOptions: monthWheelOptions,
+    wheelItemStyle: wheelItemStyle, MONTH_WHEEL_START: MONTH_WHEEL_START, vigenciaSummary: vigenciaSummary,
     noteDays: noteDays, notesInPeriod: notesInPeriod, sortNotes: sortNotes,
     baselineFor: baselineFor, quotaUsage: quotaUsage,
     latestAbonadaDate: latestAbonadaDate,

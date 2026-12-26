@@ -821,10 +821,10 @@ try {
   assert.ok(indexHtml.includes('id="period-label-btn"') &&
     indexHtml.includes('id="list-period-btn"'),
     'mês do topo não é tocável (Início/Anotações)');
-  assert.ok(appJs.includes('openMonthPicker') && appJs.includes('monthOptions'),
+  assert.ok(appJs.includes('openMonthPicker') && appJs.includes('monthWheelOptions'),
     'seletor de mês ausente no app.js');
-  assert.ok(appCss.includes('.month-option') && appCss.includes('min-height: 48px'),
-    'opções do seletor de mês sem alvo de 48px');
+  assert.ok(appCss.includes('.month-wheel-item') && appCss.includes('min-height: 48px'),
+    'itens da roda do seletor de mês sem alvo de 48px');
   const modal = appCss.match(/\.modal \{[^}]*\}/)[0];
   assert.ok(modal.includes('background-color: var(--modal-bg)') &&
     modal.includes('backdrop-filter: blur(var(--blur))'),
@@ -846,6 +846,49 @@ try {
   console.log('ok - v0.4.0: sem vazamento sob o botão, Corinthians monocromático, seletor de mês, vigência dinâmica');
 } catch (e) {
   console.error('FALHOU - v0.4.0\n ', e.message);
+  process.exitCode = 1;
+}
+
+/* v0.4.1: roda seletora de mês — sem contorno, snap, banda por token
+   (Corinthians monocromático), acessibilidade e sem lista antiga. */
+try {
+  const appCss = fs.readFileSync(path.join(__dirname, '../shared/www/app.css'), 'utf8');
+  const appJs = fs.readFileSync(path.join(__dirname, '../shared/www/app.js'), 'utf8');
+  assert.ok(!appCss.includes('.month-list') && !appJs.includes('monthOptions'),
+    'lista antiga do seletor de mês continua no código');
+  const wheel = appCss.match(/\.month-wheel \{[^}]*\}/)[0];
+  assert.ok(wheel.includes('scroll-snap-type: y mandatory') &&
+    wheel.includes('overscroll-behavior: contain') &&
+    wheel.includes('mask-image: linear-gradient'),
+    'roda sem snap/contenção/fade nas pontas');
+  assert.ok(!/border/.test(wheel), 'roda com contorno/caixa');
+  const band = appCss.match(/\.month-wheel-band \{[^}]*\}/)[0];
+  assert.ok(band.includes('color-mix(in srgb, var(--accent) 14%') &&
+    !/border:/.test(band),
+    'banda da roda fora do token ou com borda pesada');
+  const gray = c => {
+    const rgb = parseColor(c);
+    return rgb && Math.max(...rgb.slice(0, 3)) - Math.min(...rgb.slice(0, 3)) < 0.02;
+  };
+  assert.ok(gray(themes['corinthians']['--accent-soft']) &&
+    gray(themes['corinthians']['--accent']),
+    'Corinthians: banda/destaque da roda coloridos');
+  assert.ok(appJs.includes("openModal('Mês de referência'") &&
+    appJs.includes('Role para escolher a vigência') &&
+    appJs.includes('id="wheel-cancel">Cancelar') &&
+    appJs.includes('id="wheel-confirm">Confirmar'),
+    'roda sem título/dica/Cancelar/Confirmar do protótipo');
+  assert.ok(appJs.includes('role="listbox"') &&
+    appJs.includes('aria-activedescendant') &&
+    appJs.includes("'ArrowDown'") && appJs.includes("'Enter'") &&
+    appJs.includes('prefers-reduced-motion'),
+    'roda sem aria/teclado/movimento reduzido');
+  assert.ok(appJs.includes('wheelItemStyle'),
+    'escala dinâmica da roda não usa a lógica pura');
+  passed++;
+  console.log('ok - v0.4.1: roda seletora de mês sem contorno, snap e banda por tema');
+} catch (e) {
+  console.error('FALHOU - v0.4.1\n ', e.message);
   process.exitCode = 1;
 }
 

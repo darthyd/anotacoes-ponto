@@ -23,7 +23,7 @@ variável embutida offline (`shared/www/fonts/`, licença OFL junto).
   guarda antes uma cópia dedicada do estado atual, restaurável em
   Ajustes → Backup e nunca sobrescrita pelos salvamentos do dia a dia. A data
   do último backup fica só no aparelho, fora do arquivo exportado.
-- Versão atual: **0.4.0** (Android versionCode 24 / iOS build 24),
+- Versão atual: **0.4.1** (Android versionCode 25 / iOS build 25),
   package/bundle `click.oliveira.anotacoesponto`. O major é 0
   enquanto as funcionalidades básicas estão em desenvolvimento;
   vira 1.0.0 quando estabilizarem. O versionCode/build sempre
@@ -136,7 +136,10 @@ e-mail do aparelho, sem permissão nova e sem rede no app.
 - Passar de qualquer limite **avisa e pede confirmação, sem bloquear**.
 
 Exibição: Início com logo, mês/ano da vigência e navegação ‹ › entre
-vigências, card "Fecha em X dias" com barra de progresso, primeira
+vigências (tocar no mês abre a roda seletora de mês — centralizada,
+sem contorno, selecionado maior no centro e vizinhos encolhendo/
+apagando ao rolar, com snap; começa em janeiro/2027 e vai 5 anos à
+frente, vigências anteriores só pelas setas ‹ ›), card "Fecha em X dias" com barra de progresso, primeira
 pendência em destaque com "Marcar resolvida" (pendências antigas
 continuam alcançáveis), saldos lado a lado com número grande e bloco
 "Nesta vigência" tocável para filtrar a lista. Em Anotações, busca e
