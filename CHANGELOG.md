@@ -1,5 +1,29 @@
 # Changelog
 
+## v0.6.4 — 2026-12-26
+
+Suíte de testes expandida com edge cases (pedido do dono antes de
+subir ao GitHub): fechamentos 1/28/29/30/31 em fevereiro bissexto e
+não bissexto, contiguidade das vigências para todo fechamento,
+virada de ano e ano da cota nas bordas, cotas no limite e acima,
+máximo por vigência 0/1/2, saldo inicial maior que a cota,
+intervalo do temporário nas bordas de mês/ano e com gozo futuro,
+folga aniversário na virada do ano, falta outra com motivo só
+espaços/longo, atestado com todos os períodos e faixa de 1 minuto,
+digital/hora extra hoje e amanhã, durações extremas, backup com
+lixo/campos extras/ids duplicados ou ausentes/500 anotações,
+resumo vazio, busca com acento e caixa, ordenação estável, roda de
+meses fora do alcance e pares de contraste AA que faltavam. Lógica:
+66 → 91 testes; temas: 35 testes com 21 pares de contraste a mais
+por tema.
+
+Bug pego pelo teste novo e corrigido: com o máximo de abonadas por
+vigência configurado em 0 nos Ajustes, o destaque de disponibilidade
+do formulário dizia "Pode tirar nesta vigência" enquanto o aviso de
+máximo dizia o contrário. Agora informa "Máximo de 0 abonadas por
+vigência nos Ajustes" junto do saldo. Nenhuma outra mudança de
+comportamento.
+
 ## v0.6.3 — 2026-12-26
 
 A referência compacta de pendências do Início desceu para logo antes

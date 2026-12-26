@@ -66,7 +66,21 @@ const PAIRS = [['--text', '--surface'], ['--text', '--bg'], ['--muted', '--surfa
   ['--text', '--nav-bg'], ['--muted', '--input-bg'],
   ['--type-digital', '--surface'], ['--type-atestado', '--surface'],
   ['--type-falta', '--surface'],
-  ['--type-hora_extra', '--surface'], ['--type-hora_compensada', '--surface']];
+  ['--type-hora_extra', '--surface'], ['--type-hora_compensada', '--surface'],
+  /* Edge cases v0.6.4: pares texto/fundo que a interface usa e a suíte
+     ainda não conferia (cabeçalho, toast, superfícies fortes/suaves,
+     campo de entrada, botão de perigo, destaque suave, selo pendente
+     sobre o card, ícones Documentos/Resumo, fundo da página e foco). */
+  ['--header-text', '--header-bg'], ['--toast-text', '--toast-bg'],
+  ['--text', '--surface-strong'], ['--text', '--surface-soft'],
+  ['--muted', '--surface-strong'], ['--muted', '--surface-soft'],
+  ['--text', '--input-bg'], ['--danger', '--danger-bg'],
+  ['--text', '--accent-soft'], ['--accent', '--accent-soft'],
+  ['--pending-text', '--surface'], ['--text', '--note-pending-bg'],
+  ['--muted', '--nav-bg'], ['--type-documentos', '--surface'],
+  ['--type-resumo', '--surface'], ['--accent', '--bg'],
+  ['--alert', '--bg'], ['--warn-text', '--bg'], ['--danger', '--bg'],
+  ['--focus', '--surface'], ['--focus', '--bg']];
 
 let passed = 0;
 const concrete = L.THEMES.filter(t => t.id !== 'sistema').map(t => t.id);

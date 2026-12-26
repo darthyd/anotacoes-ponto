@@ -98,8 +98,8 @@
   /* Versão do app (seção Sobre dos Ajustes). Bump de versão atualiza
      junto: manifesto Android, build.sh, projeto iOS e estas constantes
      (ver AGENTS.md) — o teste de temas confere que não divergem. */
-  var APP_VERSION = '0.6.3';
-  var APP_VERSION_CODE = 35;
+  var APP_VERSION = '0.6.4';
+  var APP_VERSION_CODE = 36;
 
   /* Contato do desenvolvedor (seção Sobre). O mailto é a única
      navegação externa permitida: Android e iOS interceptam só este
@@ -637,7 +637,12 @@
     }
     var balA = quotaBalance(notes, settings, 'abonada', period.year,
       settings.closingDay);
-    var max = Math.max(1, settings.abonadaMaxPerPeriod || 1);
+    /* Máximo 0 é configurável nos Ajustes: respeitar o 0 (só ausência
+       do campo cai no padrão 1) para a disponibilidade não dizer
+       "pode tirar" quando o aviso de máximo diz o contrário. */
+    var max = settings.abonadaMaxPerPeriod === undefined ||
+      settings.abonadaMaxPerPeriod === null
+      ? 1 : Math.max(0, settings.abonadaMaxPerPeriod);
     var inPeriod = notesInPeriod(notes, period, settings.closingDay)
       .filter(function (n) { return absenceKindOf(n) === 'abonada'; })
       .reduce(function (sum, n) { return sum + noteDays(n); }, 0);
@@ -646,6 +651,9 @@
     var saldo = balA.remaining <= 0
       ? 'sem saldo em ' + period.year
       : restamText(balA.remaining, balA.quota, period.year);
+    if (max === 0) {
+      return 'Máximo de 0 abonadas por vigência nos Ajustes · ' + saldo;
+    }
     if (inPeriod >= max) {
       return (max === 1
         ? 'Já usou a desta vigência'
