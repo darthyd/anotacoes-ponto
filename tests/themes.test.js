@@ -941,5 +941,19 @@ try {
   process.exitCode = 1;
 }
 
+
+try {
+  const appJs = fs.readFileSync(path.join(__dirname, '../shared/www/app.js'), 'utf8');
+  assert.ok(appJs.includes('L.allowsMultiDay(draft)'),
+    'formulário não consulta allowsMultiDay (abonada sem vários dias)');
+  assert.ok(appJs.includes('canMulti ? multiDaySwitchHTML()'),
+    'interruptor Vários dias aparece mesmo para abonada');
+  passed++;
+  console.log('ok - v0.5.2: abonada sem opção Vários dias no formulário');
+} catch (e) {
+  console.error('FALHOU - v0.5.2\n ', e.message);
+  process.exitCode = 1;
+}
+
 console.log('\n' + passed + ' testes de tema passaram' +
   (process.exitCode ? ' (com falhas acima)' : ''));

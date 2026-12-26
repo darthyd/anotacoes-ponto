@@ -24,7 +24,7 @@ variável embutida offline (`shared/www/fonts/`, licença OFL junto).
   guarda antes uma cópia dedicada do estado atual, restaurável em
   Ajustes → Backup e nunca sobrescrita pelos salvamentos do dia a dia. A data
   do último backup fica só no aparelho, fora do arquivo exportado.
-- Versão atual: **0.5.1** (Android versionCode 27 / iOS build 27),
+- Versão atual: **0.5.2** (Android versionCode 28 / iOS build 28),
   package/bundle `click.oliveira.anotacoesponto`. O major é 0
   enquanto as funcionalidades básicas estão em desenvolvimento;
   vira 1.0.0 quando estabilizarem. O versionCode/build sempre
@@ -157,7 +157,8 @@ bloquear e Cancelar/Salvar fixos — no Registro de Digital há chips de
 Outro), guardados no campo `reason` da anotação (backups antigos sem o
 campo migram; importação rejeita tipo errado nomeando a anotação; o
 motivo aparece no detalhe, na lista, na busca e no resumo). Uma data só
-por padrão (interruptor "Vários dias" para intervalo) e dia da semana
+por padrão (interruptor "Vários dias" para intervalo — exceto
+abonada, que é de um dia só, 1 por vigência) e dia da semana
 sob o campo. Resumo da vigência visual com hierarquia por tipo e saldos,
 Copiar texto/Compartilhar fixos — o texto copiado continua cronológico
 por tipo, com totais e saldos. Nota de vários dias pertence à vigência

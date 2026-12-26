@@ -892,4 +892,30 @@ test('v0.5.0: disponibilidade da folha Faltas e busca por subtipo/motivo', () =>
 });
 
 
+test('v0.5.2: abonada é de um dia só (sem vários dias)', () => {
+  assert.strictEqual(L.allowsMultiDay({ type: 'falta', absenceKind: 'abonada' }), false);
+  assert.strictEqual(L.allowsMultiDay({ type: 'abonada' }), false);
+  ['justificada','folga_aniversario','licenca','outra'].forEach(k =>
+    assert.strictEqual(L.allowsMultiDay({ type: 'falta', absenceKind: k }), true, k));
+  assert.strictEqual(L.allowsMultiDay({ type: 'atestado' }), true);
+  const erros = L.validateNote({ type: 'falta', absenceKind: 'abonada',
+    date: '2027-01-10', endDate: '2027-01-12' }, '2026-12-26');
+  assert.ok(erros.endDate && erros.endDate.includes('um dia só'), JSON.stringify(erros));
+  assert.deepStrictEqual(L.validateNote({ type: 'falta', absenceKind: 'justificada',
+    date: '2027-01-10', endDate: '2027-01-12' }, '2026-12-26'), {});
+  /* Migração/importação antiga: abonada de vários dias colapsa p/ 1 dia
+     sem recusar o backup (regra nova não invalida anotação antiga). */
+  const st = L.sanitizeState({ notes: [
+    { id: 'a', type: 'abonada', date: '2027-01-10', endDate: '2027-01-12' },
+    { id: 'b', type: 'falta', absenceKind: 'abonada', date: '2027-02-10', endDate: '2027-02-11' },
+    { id: 'c', type: 'falta', absenceKind: 'licenca', date: '2027-03-10', endDate: '2027-03-12' }
+  ]});
+  assert.strictEqual(st.notes[0].endDate, '2027-01-10');
+  assert.strictEqual(st.notes[1].endDate, '2027-02-10');
+  assert.strictEqual(st.notes[2].endDate, '2027-03-12');
+  assert.strictEqual(L.noteDays({ type: 'falta', absenceKind: 'abonada',
+    date: '2027-01-10', endDate: '2027-01-12' }), 1);
+});
+
+
 console.log('\n' + passed + ' testes passaram' + (process.exitCode ? ' (com falhas acima)' : ''));

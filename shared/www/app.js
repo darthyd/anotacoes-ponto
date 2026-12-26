@@ -1062,7 +1062,11 @@
     if (!draft.atestadoPeriod) draft.atestadoPeriod = 'dia';
     /* Um dia por padrão: intervalo só quando "Vários dias" está ligado.
        Editar anotação de vários dias já abre com o controle ligado. */
-    draft.multiDay = !!(existing && draft.endDate && draft.endDate > draft.date);
+    draft.multiDay = !!(existing && L.allowsMultiDay(draft) &&
+      draft.endDate && draft.endDate > draft.date);
+    if (!L.allowsMultiDay(draft) && L.RANGE_TYPES[draft.type]) {
+      draft.endDate = draft.date;
+    }
     /* Declarado ANTES do openModal: o onMount grava o snapshot inicial
        aqui, e um `var initialSnapshot = null` depois do openModal rodava
        em seguida e apagava o snapshot — a confirmação de descarte nunca
@@ -1214,12 +1218,16 @@
                 '<div class="total-preview" id="f-total" aria-live="polite"></div>'
               : '');
         }
+        var canMulti = L.allowsMultiDay(draft);
+        if (!canMulti) { draft.multiDay = false; draft.endDate = draft.date; }
         html = head + (draft.multiDay
           ? '<div class="field-row">' +
             fieldHTML('f-date', 'De', 'date') +
             fieldHTML('f-enddate', 'Até', 'date') + '</div>'
           : fieldHTML('f-date', 'Data', 'date')) +
-          multiDaySwitchHTML() +
+          (canMulti ? multiDaySwitchHTML() :
+            '<div class="hint">Abonada é de um dia só — só pode haver ' +
+            '1 por vigência.</div>') +
           dateShortcutsHTML() +
           (draft.multiDay
             ? '<div class="hint">Vários dias contam todos na vigência da data inicial.</div>' +

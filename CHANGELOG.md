@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.5.2 — 2026-12-26
+
+Abonada não tem mais opção "Vários dias": é de um dia só, porque só
+pode haver 1 por vigência (regra do dono). No formulário de Faltas
+com subtipo Abonada o interruptor some (fica o aviso da regra) e a
+data é única; trocar o subtipo para Abonada colapsa um intervalo já
+preenchido para o dia inicial. Justificada, folga aniversário,
+licença, outra e atestado mantêm vários dias. Validação rejeita
+abonada com data final maior; anotação/backup antigo de abonada com
+vários dias não é recusado — colapsa para o dia inicial na leitura e
+conta 1 dia nas cotas e no widget.
+
 ## v0.5.1 — 2026-12-26
 
 Correção visual: no cartão "Nesta vigência" do Início, o nome do

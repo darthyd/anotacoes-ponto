@@ -84,12 +84,19 @@
   var MONTHS = ['janeiro','fevereiro','março','abril','maio','junho','julho',
                 'agosto','setembro','outubro','novembro','dezembro'];
   var RANGE_TYPES = { atestado: true, falta: true };
+  /* Abonada é de um dia só (só pode haver 1 por vigência — regra do
+     dono, v0.5.2): sem opção "Vários dias" no formulário. Os demais
+     subtipos de falta e o atestado mantêm intervalo. */
+  function allowsMultiDay(note) {
+    return !!(note && RANGE_TYPES[note.type] &&
+      absenceKindOf(note) !== 'abonada');
+  }
 
   /* Versão do app (seção Sobre dos Ajustes). Bump de versão atualiza
      junto: manifesto Android, build.sh, projeto iOS e estas constantes
      (ver AGENTS.md) — o teste de temas confere que não divergem. */
-  var APP_VERSION = '0.5.1';
-  var APP_VERSION_CODE = 27;
+  var APP_VERSION = '0.5.2';
+  var APP_VERSION_CODE = 28;
 
   /* Contato do desenvolvedor (seção Sobre). O mailto é a única
      navegação externa permitida: Android e iOS interceptam só este
@@ -335,6 +342,7 @@
   }
 
   function noteDays(note) {
+    if (absenceKindOf(note) === 'abonada') return 1;
     if ((RANGE_TYPES[note.type] || absenceKindOf(note)) &&
         note.endDate && note.endDate >= note.date) {
       return diffDays(note.date, note.endDate) + 1;
@@ -828,6 +836,12 @@
     }
     seenIds[id] = true;
     var endDate = isValidISO(raw.endDate) && raw.endDate >= raw.date ? raw.endDate : raw.date;
+    /* Abonada antiga de vários dias (backup/dado anterior à v0.5.2)
+       colapsa para o dia inicial na leitura — não recusa a anotação,
+       só passa a contar o 1 dia que a regra permite. */
+    var kind = legacyKind || (type === 'falta' && ABSENCE_KINDS[raw.absenceKind]
+      ? raw.absenceKind : '');
+    if (kind === 'abonada') endDate = raw.date;
     return {
       id: id,
       type: type,
@@ -1133,6 +1147,10 @@
       if (draft.reason && !REASONS[draft.reason]) errors.reason = 'Escolha um motivo válido.';
     }
     if (draft.type === 'falta') {
+      if (draft.absenceKind === 'abonada' && isValidISO(draft.date) &&
+          isValidISO(draft.endDate) && draft.endDate > draft.date) {
+        errors.endDate = 'Abonada é de um dia só — só pode haver 1 por vigência.';
+      }
       if (!ABSENCE_KINDS[draft.absenceKind]) {
         errors.absenceKind = 'Escolha o tipo da falta.';
       } else if (draft.absenceKind === 'outra' &&
@@ -1248,7 +1266,7 @@
     atestadoPeriodOf: atestadoPeriodOf,
     atestadoPeriodLabel: atestadoPeriodLabel,
     faltasSummary: faltasSummary,
-    RANGE_TYPES: RANGE_TYPES,
+    RANGE_TYPES: RANGE_TYPES, allowsMultiDay: allowsMultiDay,
     pad: pad, toISO: toISO, parseISO: parseISO, isValidISO: isValidISO,
     daysInMonth: daysInMonth, addDays: addDays, diffDays: diffDays,
     addMonthsClamp: addMonthsClamp, effectiveClosing: effectiveClosing,

@@ -211,6 +211,8 @@ public class PontoWidgetProvider extends AppWidgetProvider {
     }
 
     private int noteDays(JSONObject note, LocalDate date) {
+        // Abonada é de um dia só (v0.5.2), mesmo em dado antigo.
+        if ("abonada".equals(absenceKind(note))) return 1;
         String type = note.optString("type");
         if (!type.equals("atestado") && !type.equals("falta")
                 && !type.equals("abonada") && !type.equals("justificada")) {
