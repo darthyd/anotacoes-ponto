@@ -50,5 +50,12 @@ node tests/logic.test.js && node tests/themes.test.js
   `APP_VERSION`/`APP_VERSION_CODE` de `shared/www/logic.js` (seção
   Sobre dos Ajustes) + `CHANGELOG.md` + tag. O teste de temas confere
   que constante, manifesto e `build.sh` não divergem.
+- **Esquema de versão**: major **0** enquanto as funcionalidades
+  básicas estão em desenvolvimento (0.3.10, 0.3.11, 0.4.0…); vira
+  **1.0.0** quando estabilizarem. O `versionCode`/build **sempre
+  cresce**, independente do nome da versão — é ele que o Android usa
+  para aceitar a atualização por cima. As tags antigas
+  `v1.0.0`–`v2.3.10` são histórico da numeração anterior à
+  renumeração para 0.x (2026-12-26): não apagar nem renomear.
 - Documentação limpa e sem referência obsoleta: se mudou o
   comportamento, o README muda junto.

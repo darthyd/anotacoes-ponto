@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.3.10 — 2026-12-26
+
+Renumeração da versão: o major volta para **0** porque as
+funcionalidades básicas ainda estão em pleno desenvolvimento —
+não fazia sentido já estar num major 2. A sequência continua de
+onde estava (0.3.10, depois 0.3.11, 0.4.0…) e vira 1.0.0 quando
+as funcionalidades básicas estabilizarem. O versionCode/build
+**não** volta: segue crescente (20), pois é ele que o Android usa
+para aceitar a atualização por cima preservando os dados. As tags
+e entradas anteriores (`v1.0.0`–`v2.3.10`) ficam como histórico
+da numeração antiga. Nenhuma mudança de comportamento nesta
+versão — só o número exibido (seção Sobre: "Versão 0.3.10
+(build 20)").
+
 ## v2.3.10 — 2026-12-26
 
 Feedback de captura real no Liquid Glass escuro: a seta de voltar

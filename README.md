@@ -23,8 +23,12 @@ variável embutida offline (`shared/www/fonts/`, licença OFL junto).
   guarda antes uma cópia dedicada do estado atual, restaurável em
   Ajustes → Backup e nunca sobrescrita pelos salvamentos do dia a dia. A data
   do último backup fica só no aparelho, fora do arquivo exportado.
-- Versão atual: **2.3.9** (Android versionCode 18 / iOS build 18),
-  package/bundle `click.oliveira.anotacoesponto`.
+- Versão atual: **0.3.10** (Android versionCode 20 / iOS build 20),
+  package/bundle `click.oliveira.anotacoesponto`. O major é 0
+  enquanto as funcionalidades básicas estão em desenvolvimento;
+  vira 1.0.0 quando estabilizarem. O versionCode/build sempre
+  cresce, independente do nome da versão (as tags `v1.0.0`–`v2.3.10`
+  são o histórico da numeração anterior à renumeração para 0.x).
 
 ## Estrutura do repositório (monorepo)
 
@@ -206,7 +210,9 @@ preservados; a v2 migra os dados da v1 automaticamente).
 
 ## Git e próximos passos (GitHub)
 
-O repositório local já está versionado (`v1.0.0` baseline até a `v2.3.9` atual; o ciclo 1 de melhoria foi
+O repositório local já está versionado (`v1.0.0` baseline, histórico
+até a `v2.3.10` e, após a renumeração para major 0, a `v0.3.10`
+atual; o ciclo 1 de melhoria foi
 aprovado na rodada 3 — ver `docs/melhorias/ciclo-01/avaliacao.md`; o
 aceite da v2.2.0 está em `docs/aceite-v2.2.0.md`). Os commits foram feitos com a identidade local genérica
 `Basílio (Muse) <muse@local>` — ajuste `git config user.name/email`
